@@ -13,6 +13,8 @@ export const LIVES = 3;
 export const HINTS = 3;
 /** Tunable playtest scoring. Unused hints share `hints` by how much each one would have told. */
 export const SCORE = { solved: 300, hints: 400, life: 100, attempt: 25, holeInOne: 100 } as const;
+/** Point values a round is scored with; the score calculator edits a copy. */
+export type ScoreTable = { solved: number; life: number; attempt: number; holeInOne: number };
 /** A proposal that this share of the answer pool says gives positions away for free ("니다"). */
 export const FREE_PROPOSAL_SHARE = 0.75;
 
@@ -205,20 +207,20 @@ export interface ScoreLine {
 }
 
 /** Run-end style score lines of a finished round; a failed round scores nothing. */
-export function scoreLines(round: Round, points: Record<HintKey, number>): ScoreLine[] {
+export function scoreLines(round: Round, points: Record<HintKey, number>, table: ScoreTable = SCORE): ScoreLine[] {
   if (!round.solved) return [{ key: "failed", label: "실패", value: 0 }];
-  const lines: ScoreLine[] = [{ key: "solved", label: "정답", value: SCORE.solved }];
+  const lines: ScoreLine[] = [{ key: "solved", label: "정답", value: table.solved }];
   for (const key of HINT_KEYS) {
     if (!round.hintsUsed.includes(key)) lines.push({ key: `hint-${key}`, label: "아낀 힌트", hint: key, value: points[key] });
   }
   if (round.livesLeft > 0) {
-    lines.push({ key: "lives", label: "남은 라이프", count: round.livesLeft, value: round.livesLeft * SCORE.life });
+    lines.push({ key: "lives", label: "남은 라이프", count: round.livesLeft, value: round.livesLeft * table.life });
   }
   if (round.attempts > 0) {
-    lines.push({ key: "attempts", label: "문구 시도", count: round.attempts, value: -round.attempts * SCORE.attempt });
+    lines.push({ key: "attempts", label: "문구 시도", count: round.attempts, value: -round.attempts * table.attempt });
   }
   if (round.attempts === 0 && round.submissions === 1 && round.hintsUsed.length === 0) {
-    lines.push({ key: "hole-in-one", label: "홀인원", value: SCORE.holeInOne });
+    lines.push({ key: "hole-in-one", label: "홀인원", value: table.holeInOne });
   }
   return lines;
 }

@@ -16,7 +16,6 @@ import {
   HINT_KEYS,
   LIVES,
   cardText,
-  conflicts,
   hintPoints,
   hintValue,
   isRefusedProposal,
@@ -30,8 +29,10 @@ import {
 } from "@/lib/blank-card";
 import { seededRandom } from "@/lib/beta-art-quiz";
 import { playPurchaseFailedWiggle } from "@/lib/merchant-feedback";
-import { gameStroke } from "@/lib/sts2-card-style";
+import { matchEntities } from "@/lib/chemical-utils";
+import type { EntityInfo } from "@/components/patch-note-renderer";
 import { HintRoulette, type HintOption } from "./hint-roulette";
+import { BlankCardScoreCalculator } from "./score-calculator";
 import { BlankCardScoreBoard } from "./score-board";
 
 // Near-black grayscale: darker than any game frame (curse frames sit at v=0.55), so a ghost never reads as a real value.
@@ -42,13 +43,7 @@ const ROTATE_MS = 700;
 const SPEEDS = [1, 2, 4, 8, 16] as const;
 const DEFAULT_SPEED = 4;
 const CARD_WIDTH = 300;
-const CANDIDATE_WIDTH = 116;
 const HIDDEN_RUN = { color: "transparent", textShadow: "none" } as const;
-/** combat-sim: a card that cannot be played shows its cost in STS red with a dark red outline. */
-const UNPLAYABLE_COST = "#FF5555";
-const UNPLAYABLE_COST_OUTLINE = "#501717";
-/** combat-sim playable highlight. */
-const PLAYABLE_GLOW = "0 0 10px 7px rgba(0, 244, 252, 0.98)";
 const HEART_SRC = "/images/sts2/ui/topbar/top_bar_heart.png";
 
 const HINT_LABEL: Record<HintKey, string> = { cost: "비용", color: "캐릭터", rarity: "희귀도", type: "유형" };
@@ -183,6 +178,10 @@ export default function BlankCardGame({
         filter: key === "rarity" && value === "기본" ? "brightness(0.7)" : undefined,
       })),
   ])) as Record<HintKey, HintOption[]>, [rotation, valueLabel]);
+  const cardEntities = useMemo<EntityInfo[]>(
+    () => cards.map((card) => ({ id: card.id, nameKo: card.name, nameEn: card.nameEn, imageUrl: card.imageUrl, color: card.color, type: "card" })),
+    [cards],
+  );
   const keywordNames = useMemo(
     () => keywords.map((keyword) => keyword.name).filter((name) => poolTexts.some((text) => matchProposal(text, name).length > 0)),
     [keywords, poolTexts],
@@ -333,12 +332,6 @@ export default function BlankCardGame({
     },
   }), [slotStarts, runState, flight, revealed]);
 
-  const known = useMemo(() => ({
-    hints,
-    present: [opening.text, ...proposals.filter((p) => p.hit).map((p) => p.text)].filter(Boolean),
-    absent: proposals.filter((p) => !p.hit).map((p) => p.text),
-    wrongGuesses,
-  }), [hints, proposals, wrongGuesses, opening]);
 
   const loseLife = () => {
     setLives(lives - 1);
@@ -483,10 +476,12 @@ export default function BlankCardGame({
     if (!q) return [];
     return cards.filter((card) => card.name.toLowerCase().includes(q) || card.nameEn.toLowerCase().includes(q)).slice(0, limit);
   };
-  const candidates = searchCards(guessQuery, 40)
-    .map((card) => ({ card, fits: conflicts(card, texts.get(card.id)!, known).length === 0 }))
-    .sort((left, right) => Number(right.fits) - Number(left.fits))
-    .slice(0, 6);
+  // The toybox pickers' search (prefix, 초성, then fuzzy), minus the cards already guessed.
+  const answerChoices = matchEntities(
+    normalizeProposal(guessQuery),
+    cardEntities.filter((entity) => !wrongGuesses.includes(entity.id)),
+    12,
+  );
 
   const lines = status === "playing"
     ? []
@@ -525,7 +520,6 @@ export default function BlankCardGame({
                 />
               ))}
             </span>
-            <span className="text-xs text-zinc-400">문구 시도 {attempts} · 정답 제출 {submissions}</span>
           </div>
           {/* A lighter table keeps the near-black ghost readable. */}
           <div
@@ -588,7 +582,7 @@ export default function BlankCardGame({
 
               <form ref={formRef} onSubmit={onWordSubmit} className="flex flex-col gap-2">
                 <label htmlFor="blank-card-word" className="text-sm text-zinc-400">문구</label>
-                <div className="relative flex gap-2">
+                <div className="flex gap-2">
                   <input
                     id="blank-card-word"
                     ref={wordInputRef}
@@ -596,6 +590,9 @@ export default function BlankCardGame({
                     onChange={(event) => setWord(event.target.value)}
                     onFocus={() => setWordFocus(true)}
                     onBlur={() => setWordFocus(false)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") event.currentTarget.blur();
+                    }}
                     placeholder="아무 말이나 쳐 보세요"
                     autoComplete="off"
                     className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-3 py-2 text-base outline-none focus:border-amber-400"
@@ -607,24 +604,28 @@ export default function BlankCardGame({
                   >
                     제안
                   </button>
-                  {keywordSuggestions.length > 0 && (
-                    // The compendium's keyword entries, title only: as wide as the longest name.
-                    <ul className="absolute left-0 top-full z-30 mt-1 inline-flex max-h-72 flex-col items-stretch overflow-y-auto">
-                      {keywordSuggestions.map((name) => (
-                        <li key={name}>
-                          <button
-                            type="button"
-                            onMouseDown={(event) => event.preventDefault()}
-                            onClick={() => submitWord(name)}
-                            className="block w-full text-left hover:brightness-125"
-                          >
-                            <GameHoverTip title={name} compact style={{ paddingRight: 14 }} />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
                 </div>
+                {keywordSuggestions.length > 0 && (
+                  // The compendium's keyword entries, title only, as a grid so the whole list shows without scrolling.
+                  // In the flow, not over the answer box: a click meant for it must not propose a keyword.
+                  <ul
+                    className="grid gap-0.5"
+                    style={{ gridTemplateColumns: "repeat(auto-fill, minmax(5.25rem, 1fr))" }}
+                  >
+                    {keywordSuggestions.map((name) => (
+                      <li key={name}>
+                        <button
+                          type="button"
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => submitWord(name)}
+                          className="block w-full text-left hover:brightness-125"
+                        >
+                          <GameHoverTip title={name} compact style={{ width: "100%" }} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {proposals.length > 0 && (
                   <ul className="flex flex-wrap gap-1.5 text-sm">
                     {proposals.map((p) => (
@@ -648,39 +649,25 @@ export default function BlankCardGame({
                   autoComplete="off"
                   className="rounded border border-zinc-700 bg-zinc-900 px-3 py-2 text-base outline-none focus:border-amber-400"
                 />
-                {candidates.length > 0 && (
-                  <ul className="flex flex-wrap gap-3 pt-1">
-                    {candidates.map(({ card, fits }) => {
-                      const guessed = wrongGuesses.includes(card.id);
-                      const unplayableCost = !fits && (card.isXCost || card.cost >= 0)
-                        ? (
-                          <span style={{ color: UNPLAYABLE_COST, ...gameStroke(UNPLAYABLE_COST_OUTLINE, CANDIDATE_WIDTH, 16) }}>
-                            {card.isXCost ? "X" : card.cost}
+                {answerChoices.length > 0 && (
+                  // Card art and name only, like the toybox pickers' result rows.
+                  <ul className="grid grid-cols-2 gap-1">
+                    {answerChoices.map((entity) => (
+                      <li key={entity.id}>
+                        <button
+                          type="button"
+                          onClick={() => submitAnswer(cards.find((card) => card.id === entity.id)!)}
+                          className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 text-left transition-[transform,border-color,background-color] duration-150 hover:-translate-y-0.5 hover:border-primary/20 hover:bg-primary/10"
+                        >
+                          <span className="flex h-9 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-black/25">
+                            {entity.imageUrl && (
+                              <StaticImage src={entity.imageUrl} alt="" width={96} height={72} className="h-full w-full object-cover" />
+                            )}
                           </span>
-                        )
-                        : undefined;
-                      return (
-                        <li key={card.id}>
-                          <button
-                            type="button"
-                            onClick={() => submitAnswer(card)}
-                            disabled={guessed}
-                            aria-label={card.name}
-                            className={`block rounded-[7px] transition-transform hover:-translate-y-1 ${guessed ? "opacity-30" : ""}`}
-                            style={{ boxShadow: fits && !guessed ? PLAYABLE_GLOW : undefined }}
-                          >
-                            <CardTile
-                              card={card}
-                              showUpgrade={false}
-                              showBeta={false}
-                              width={CANDIDATE_WIDTH}
-                              interactive={false}
-                              costContent={unplayableCost}
-                            />
-                          </button>
-                        </li>
-                      );
-                    })}
+                          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{entity.nameKo}</span>
+                        </button>
+                      </li>
+                    ))}
                   </ul>
                 )}
                 {wrongGuesses.length > 0 && (
@@ -751,6 +738,13 @@ export default function BlankCardGame({
           </details>
         </section>
       </div>
+      <BlankCardScoreCalculator
+        answerName={answer.name}
+        points={points}
+        hintLabels={HINT_LABEL}
+        hintIcon={(key) => hintOptions[key][0]?.icon ?? CURSE_ICON}
+        iconFor={lineIcon}
+      />
     </main>
   );
 }
