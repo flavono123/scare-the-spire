@@ -22,11 +22,13 @@ import {
   isRefusedProposal,
   matchProposal,
   normalizeProposal,
+  randomFragment,
   scoreLines,
   totalScore,
   type HintKey,
   type ScoreLine,
 } from "@/lib/blank-card";
+import { seededRandom } from "@/lib/beta-art-quiz";
 import { playPurchaseFailedWiggle } from "@/lib/merchant-feedback";
 import { gameStroke } from "@/lib/sts2-card-style";
 import { HintRoulette, type HintOption } from "./hint-roulette";
@@ -137,12 +139,14 @@ export default function BlankCardGame({
   colorLabels,
   version,
   initialCardId,
+  seed,
 }: {
   cards: CodexCard[];
   keywords: CodexKeyword[];
   colorLabels: Record<string, string>;
   version: string;
-  initialCardId?: string;
+  initialCardId: string;
+  seed: number;
 }) {
   const say = useMerchantSay();
   const texts = useMemo(() => new Map(cards.map((card) => [card.id, cardText(card)])), [cards]);
@@ -185,6 +189,8 @@ export default function BlankCardGame({
   );
 
   const [answer, setAnswer] = useState<CodexCard>(() => pickAnswer(cards, initialCardId));
+  // A random 2-3 letter run of the text sits in place from the start.
+  const [opening, setOpening] = useState(() => randomFragment(texts.get(answer.id)!, seededRandom(seed)));
   const [hints, setHints] = useState<Partial<Record<HintKey, string>>>({});
   const [lives, setLives] = useState(LIVES);
   const [hurt, setHurt] = useState(0);
@@ -192,8 +198,8 @@ export default function BlankCardGame({
   const [submissions, setSubmissions] = useState(0);
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [wrongGuesses, setWrongGuesses] = useState<string[]>([]);
-  const [revealed, setRevealed] = useState<Set<number>>(() => new Set());
-  const [landed, setLanded] = useState<Set<number>>(() => new Set());
+  const [revealed, setRevealed] = useState<Set<number>>(() => new Set(opening.offsets));
+  const [landed, setLanded] = useState<Set<number>>(() => new Set(opening.offsets));
   const [flight, setFlight] = useState<Flight | null>(null);
   const [status, setStatus] = useState<Status>("playing");
   const [tick, setTick] = useState(0);
@@ -329,10 +335,10 @@ export default function BlankCardGame({
 
   const known = useMemo(() => ({
     hints,
-    present: proposals.filter((p) => p.hit).map((p) => p.text),
+    present: [opening.text, ...proposals.filter((p) => p.hit).map((p) => p.text)].filter(Boolean),
     absent: proposals.filter((p) => !p.hit).map((p) => p.text),
     wrongGuesses,
-  }), [hints, proposals, wrongGuesses]);
+  }), [hints, proposals, wrongGuesses, opening]);
 
   const loseLife = () => {
     setLives(lives - 1);
@@ -405,7 +411,9 @@ export default function BlankCardGame({
   const newRound = (next?: CodexCard) => {
     clearClones();
     const nextAnswer = next ?? pickAnswer(cards);
+    const nextOpening = randomFragment(texts.get(nextAnswer.id)!);
     setAnswer(nextAnswer);
+    setOpening(nextOpening);
     setHints({});
     setLives(LIVES);
     setHurt(0);
@@ -413,8 +421,8 @@ export default function BlankCardGame({
     setSubmissions(0);
     setProposals([]);
     setWrongGuesses([]);
-    setRevealed(new Set());
-    setLanded(new Set());
+    setRevealed(new Set(nextOpening.offsets));
+    setLanded(new Set(nextOpening.offsets));
     setFlight(null);
     setStatus("playing");
     setWord("");

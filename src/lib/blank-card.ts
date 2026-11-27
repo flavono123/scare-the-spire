@@ -84,6 +84,34 @@ export function cardText(card: CodexCard): CardText {
   return { slots, plain, icons };
 }
 
+export interface Fragment {
+  offsets: number[];
+  /** The fragment as a proposal would say it ("도를 얻"). */
+  text: string;
+}
+
+/**
+ * A random run of 2–3 letters (Hangul, digits, Latin) of the card text, shown from
+ * the start. Spaces and line breaks between the letters don't count ("방어도를 얻을"
+ * can give "도를 얻"); punctuation and icons end a run.
+ */
+export function randomFragment(text: CardText, random: () => number = Math.random): Fragment {
+  const letters: number[] = [];
+  for (let i = 0; i < text.plain.length; i += 1) {
+    if (/[가-힣A-Za-z0-9]/.test(text.plain[i])) letters.push(i);
+  }
+  const runs = (length: number) => letters
+    .slice(0, Math.max(0, letters.length - length + 1))
+    .map((_, start) => letters.slice(start, start + length))
+    .filter((offsets) => offsets.every((offset, i) => i === 0 || /^\s*$/.test(text.plain.slice(offsets[i - 1] + 1, offset))));
+  const choices = random() < 0.5 && runs(3).length > 0 ? runs(3) : runs(2);
+  const offsets = choices[Math.floor(random() * choices.length)] ?? [];
+  return {
+    offsets,
+    text: offsets.length ? text.plain.slice(offsets[0], offsets[offsets.length - 1] + 1).replace(/\s+/g, " ") : "",
+  };
+}
+
 export function normalizeProposal(raw: string): string {
   return raw.trim().replace(/\s+/g, " ");
 }

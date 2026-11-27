@@ -7,6 +7,11 @@ import { getCodexCards, getCodexKeywords } from "@/lib/codex-data";
 import { isBlankCardAnswer } from "@/lib/blank-card";
 import BlankCardGame from "./blank-card-game";
 
+/** A fresh seed per request: this server component renders once per round. */
+function drawSeed(): number {
+  return Math.floor(Math.random() * 2 ** 32);
+}
+
 export default async function BlankCardDevPage({ cardId }: { cardId?: string }) {
   const [cards, keywords, gameCopy, characters] = await Promise.all([
     getCodexCards({ gameLocale: "kor" }),
@@ -16,6 +21,11 @@ export default async function BlankCardDevPage({ cardId }: { cardId?: string }) 
       .then((raw) => JSON.parse(raw) as { id: string; name: string }[]),
   ]);
   const pool = cards.filter(isBlankCardAnswer);
+  // One server-drawn seed picks the answer and its opening fragment, so the browser hydrates the same round.
+  const seed = drawSeed();
+  const answerId = pool.some((card) => card.id === cardId?.toUpperCase())
+    ? cardId!.toUpperCase()
+    : pool[seed % pool.length].id;
   const colorLabels: Record<string, string> = {
     ...Object.fromEntries(characters.map((c) => [c.id.toLowerCase(), c.name])),
     colorless: "무색",
@@ -30,7 +40,8 @@ export default async function BlankCardDevPage({ cardId }: { cardId?: string }) 
         keywords={keywords}
         colorLabels={colorLabels}
         version={sts2Meta.version}
-        initialCardId={cardId?.toUpperCase()}
+        initialCardId={answerId}
+        seed={seed}
       />
     </VexingPuzzleboxEffects>
   );
