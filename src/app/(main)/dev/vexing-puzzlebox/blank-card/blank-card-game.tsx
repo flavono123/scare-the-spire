@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { CardTile } from "@/components/codex/card-tile";
 import {
   CARD_TYPE_FILTER_ICONS,
@@ -12,6 +12,7 @@ import StaticImage from "@/components/ui/static-image";
 import { useMerchantSay } from "@/components/vexing-puzzlebox/merchant-feedback";
 import type { CodexCard, CodexKeyword, MonsterSpineAsset } from "@/lib/codex-types";
 import { MonsterSpineStage } from "@/components/codex/monster-spine-stage";
+import { BlankCardCopyPanel } from "./copy-panel";
 import type { GameLocale } from "@/lib/i18n";
 import {
   HINTS,
@@ -100,10 +101,17 @@ interface InkFx {
   blurPx: number;
   nibPx: number;
 }
-/** The Inklet's eye: the one light in its ink, and the game's accent. */
-const INKLET_EYE = "#dcef8c";
-const INK_FX: InkFx = { letterMs: 170, gapMs: 120, settleMs: 450, ink: INKLET_EYE, glowPx: 10, blurPx: 1.5, nibPx: 7 };
+/** spire-gold (--primary), the accent of the word box and the ink. */
+const SPIRE_GOLD = "#efc851";
+const INK_FX: InkFx = { letterMs: 170, gapMs: 120, settleMs: 450, ink: SPIRE_GOLD, glowPx: 10, blurPx: 1.5, nibPx: 7 };
 const INKLET_FALLBACK = "/images/sts2/monsters-render/inklet.webp";
+/** md: the two-column layout, where the Inklet's Spine stands under the inputs. */
+const WIDE_QUERY = "(min-width: 768px)";
+function subscribeWide(onChange: () => void) {
+  const query = window.matchMedia(WIDE_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
 
 interface Flight {
   id: number;
@@ -227,6 +235,10 @@ export default function BlankCardGame({
   const [inkFx, setInkFx] = useState<InkFx>(INK_FX);
   const [inkletAttack, setInkletAttack] = useState(0);
   const inkletRef = useRef<HTMLDivElement>(null);
+  const inkletIconRef = useRef<HTMLDivElement>(null);
+  const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE_QUERY).matches, () => true);
+  /** Where the Inklet is on this screen: its stage under the inputs, or its icon in the word row. */
+  const inkletAnchor = () => inkletRef.current ?? inkletIconRef.current;
   const [status, setStatus] = useState<Status>("playing");
   const [tick, setTick] = useState(0);
   const [speed, setSpeed] = useState<number>(DEFAULT_SPEED);
@@ -419,7 +431,7 @@ export default function BlankCardGame({
     if (status !== "playing" || flight || !proposal || !form) return;
     if (isRefusedProposal(proposal, poolTexts)) {
       playPurchaseFailedWiggle(form);
-      say("forbidden", inkletRef.current ?? form);
+      say("forbidden", inkletAnchor() ?? form);
       return;
     }
     if (proposals.some((p) => p.text === proposal)) {
@@ -432,13 +444,13 @@ export default function BlankCardGame({
     setWord("");
     if (hits.length === 0) {
       playPurchaseFailedWiggle(form);
-      say("failure", inkletRef.current ?? form);
+      say("failure", inkletAnchor() ?? form);
       loseLife();
       return;
     }
     const fresh = hits.filter((offset) => !revealed.has(offset));
     if (fresh.length > 0) {
-      say("success", inkletRef.current ?? form);
+      say("success", inkletAnchor() ?? form);
       flightCounter.current += 1;
       setLanded(new Set());
       setFlight({ id: flightCounter.current, indices: new Set(fresh) });
@@ -461,7 +473,8 @@ export default function BlankCardGame({
     // A wrong card, fitting or not, is the shop's "not enough gold" wiggle on the blank card.
     if (tileRef.current) playPurchaseFailedWiggle(tileRef.current);
     setWrongGuesses((current) => [...current, card.id]);
-    if (inkletRef.current) say("failure", inkletRef.current);
+    const anchor = inkletAnchor();
+    if (anchor) say("failure", anchor);
     loseLife();
   };
 
@@ -581,6 +594,8 @@ export default function BlankCardGame({
         .blank-card-hint-pop { animation: blank-card-hint-pop 320ms ease-out; }
         @keyframes blank-card-score-line { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
         .blank-card-score-line { animation: blank-card-score-line 300ms ease-out; }
+        @keyframes blank-card-inklet-jab { 0%, 100% { transform: none; } 30% { transform: translateX(10px) rotate(12deg) scale(1.15); } 60% { transform: translateX(-3px); } }
+        .blank-card-inklet-jab { animation: blank-card-inklet-jab 380ms ease-out; }
       `}</style>
       <div className="mx-auto flex max-w-4xl flex-col items-center gap-8 md:flex-row md:items-start md:justify-center">
         <section className="flex flex-col items-center gap-3">
@@ -599,7 +614,7 @@ export default function BlankCardGame({
             </span>
             <span className="flex items-center gap-1.5 text-xs">
               {gameLocale !== "kor" && (
-                <span lang="ko" className="rounded border border-amber-400/40 px-1.5 py-0.5 text-amber-200">
+                <span lang="ko" className="rounded border border-primary/40 px-1.5 py-0.5 text-primary">
                   한국어 전용 <span lang="en">· Korean only</span>
                 </span>
               )}
@@ -612,21 +627,6 @@ export default function BlankCardGame({
             className="relative rounded-2xl px-8 py-6"
             style={{ background: "radial-gradient(circle at 50% 40%, #4a4f5c 0%, #262a33 75%)" }}
           >
-            <div
-              ref={inkletRef}
-              className="pointer-events-none absolute -left-4 -top-12 z-20 h-24 w-20 md:-left-24 md:-top-6 md:h-40 md:w-32"
-              aria-hidden="true"
-            >
-              <MonsterSpineStage
-                asset={inklet}
-                fallbackImageUrl={INKLET_FALLBACK}
-                monsterName="잉클릿"
-                selectedMoveId={inkletAttack > 0 ? "ATTACK" : null}
-                selectedMoveNonce={inkletAttack}
-                showLoadingLabel={false}
-                className="relative h-full w-full"
-              />
-            </div>
             {hurt > 0 && <div key={`hurt-${hurt}`} className="beta-quiz-hurt pointer-events-none absolute inset-0 z-10 rounded-2xl" aria-hidden="true" />}
             <div ref={tileRef}>
               {status === "playing" ? (
@@ -666,8 +666,21 @@ export default function BlankCardGame({
           ) : (
             <>
               <form ref={formRef} onSubmit={onWordSubmit} className="flex flex-col gap-2">
-                <label htmlFor="blank-card-word" className="text-base font-semibold" style={{ color: INKLET_EYE }}>문구</label>
+                <label htmlFor="blank-card-word" className="text-base font-semibold text-primary">문구</label>
                 <div className="flex gap-2">
+                  {!wide && (
+                    // Phones get the Inklet as an icon in the word row; it jabs instead of playing its Spine attack.
+                    <div ref={inkletIconRef} className="flex w-10 shrink-0 items-center justify-center" aria-hidden="true">
+                      <StaticImage
+                        key={inkletAttack}
+                        src={INKLET_FALLBACK}
+                        alt=""
+                        width={80}
+                        height={80}
+                        className={`h-10 w-10 object-contain ${inkletAttack > 0 ? "blank-card-inklet-jab" : ""}`}
+                      />
+                    </div>
+                  )}
                   <input
                     id="blank-card-word"
                     ref={wordInputRef}
@@ -680,14 +693,12 @@ export default function BlankCardGame({
                     }}
                     placeholder="두 글자 이상의 아무 글자로 예측해보세요"
                     autoComplete="off"
-                    className="min-w-0 flex-1 rounded border-2 bg-[#1a1d10] px-3 py-2.5 text-lg text-[#f4f9dc] outline-none placeholder:text-[#8a9360]"
-                    style={{ borderColor: wordFocus ? INKLET_EYE : "#6b7440" }}
+                    className="min-w-0 flex-1 rounded border-2 border-primary/50 bg-zinc-900 px-3 py-2.5 text-lg text-zinc-100 outline-none focus:border-primary"
                   />
                   <button
                     type="submit"
                     disabled={Boolean(flight)}
-                    className="rounded px-4 text-base font-semibold text-[#1a1d10] hover:brightness-110 disabled:opacity-40"
-                    style={{ background: INKLET_EYE }}
+                    className="rounded bg-primary px-4 text-base font-semibold text-black hover:brightness-110 disabled:opacity-40"
                   >
                     제안
                   </button>
@@ -767,6 +778,20 @@ export default function BlankCardGame({
                   </ul>
                 )}
               </div>
+
+              {wide && (
+                <div ref={inkletRef} className="pointer-events-none h-40 w-full" aria-hidden="true">
+                  <MonsterSpineStage
+                    asset={inklet}
+                    fallbackImageUrl={INKLET_FALLBACK}
+                    monsterName="잉클릿"
+                    selectedMoveId={inkletAttack > 0 ? "ATTACK" : null}
+                    selectedMoveNonce={inkletAttack}
+                    showLoadingLabel={false}
+                    className="relative h-full w-full"
+                  />
+                </div>
+              )}
 
               <HintRoulette
                 options={hintOptions}
@@ -857,6 +882,9 @@ export default function BlankCardGame({
         iconFor={lineIcon}
       />
       <InkFxPanel value={inkFx} onChange={setInkFx} />
+      <BlankCardCopyPanel
+        scoreLabels={[...scoreLines({ solved: true, hintsUsed: [], attempts: 0, submissions: 1, livesLeft: 1 }, points).map((line) => line.label), "실패"]}
+      />
     </main>
   );
 }

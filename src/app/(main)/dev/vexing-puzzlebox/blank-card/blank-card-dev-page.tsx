@@ -1,14 +1,13 @@
 import fs from "fs/promises";
 import path from "path";
 import sts2Meta from "../../../../../../data/sts2/meta.json";
-import { MerchantFeedbackProvider } from "@/components/vexing-puzzlebox/merchant-feedback";
 import { VexingPuzzleboxEffects } from "@/components/vexing-puzzlebox/vexing-puzzlebox-effects";
 import { getVexingPuzzleboxGameCopy } from "@/lib/borrowed-game-copy";
 import { getCodexCards, getCodexKeywords } from "@/lib/codex-data";
 import { isBlankCardAnswer } from "@/lib/blank-card";
 import { isGameLocale } from "@/lib/i18n";
 import type { MonsterSpineAsset } from "@/lib/codex-types";
-import { INKLET_LINES } from "./inklet-lines";
+import { InkletLinesProvider } from "./inklet-lines-provider";
 import BlankCardGame from "./blank-card-game";
 
 /** A fresh seed per request: this server component renders once per round. */
@@ -42,7 +41,7 @@ export default async function BlankCardDevPage({ cardId, locale }: { cardId?: st
   // The 짜퍼 effects give the merchant's bubble and the puzzlebox sounds.
   return (
     <VexingPuzzleboxEffects gameCopy={gameCopy}>
-      <MerchantFeedbackProvider lines={INKLET_LINES} silent>
+      <InkletLinesProvider>
       <BlankCardGame
         inklet={inklet}
         cards={pool}
@@ -53,7 +52,7 @@ export default async function BlankCardDevPage({ cardId, locale }: { cardId?: st
         seed={seed}
         gameLocale={locale && isGameLocale(locale) ? locale : "kor"}
       />
-      </MerchantFeedbackProvider>
+      </InkletLinesProvider>
     </VexingPuzzleboxEffects>
   );
 }
