@@ -62,6 +62,8 @@ async function main() {
   // One syllable and near-universal endings are refused; content words are not.
   const texts = pool.map(cardText);
   assert.ok(isRefusedProposal("다", texts));
+  assert.ok(isRefusedProposal("3", texts));
+  assert.ok(isRefusedProposal("A", texts));
   assert.ok(isRefusedProposal("니다", texts));
   assert.ok(!isRefusedProposal("습니다", texts));
   assert.ok(!isRefusedProposal("피해", texts));

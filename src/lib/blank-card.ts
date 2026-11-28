@@ -183,10 +183,10 @@ export function hintPoints(cards: CodexCard[]): Record<HintKey, number> {
   ) as Record<HintKey, number>;
 }
 
-/** Proposals refused without a cost: one Hangul syllable, or text nearly every answer says. */
+/** Proposals refused without a cost: fewer than two letters, or text nearly every answer says. */
 export function isRefusedProposal(proposal: string, pool: CardText[]): boolean {
   const query = normalizeProposal(proposal);
-  if (/^[가-힣]$/.test(query)) return true;
+  if ([...query.replace(/\s/g, "")].length < 2) return true;
   const saying = pool.filter((text) => matchProposal(text, query).length > 0).length;
   return saying >= pool.length * FREE_PROPOSAL_SHARE;
 }
