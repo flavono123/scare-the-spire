@@ -27,8 +27,10 @@ resource "cloudflare_ruleset" "custom_firewall" {
     {
       # Meta's crawler arrives as a verified bot with a desktop Chrome user agent, outside the AI
       # Crawler category; only its link preview fetcher (facebookexternalhit) gets through.
+      # OpenAI's and Anthropic's search bots crawl every locale and RSC payload and spent most of
+      # the Workers quota on their own; OAI-SearchBot is filed as a search engine, so match by name.
       description = "ai crawlers"
-      expression  = "(cf.verified_bot_category eq \"AI Crawler\") or (ip.src.asnum eq 32934 and not http.user_agent contains \"facebookexternalhit\")"
+      expression  = "(cf.verified_bot_category in {\"AI Crawler\" \"AI Search\"}) or (cf.client.bot and http.user_agent contains \"OAI-SearchBot\") or (ip.src.asnum eq 32934 and not http.user_agent contains \"facebookexternalhit\")"
       action      = "block"
       enabled     = true
     },
