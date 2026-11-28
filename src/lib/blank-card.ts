@@ -223,7 +223,6 @@ export function scoreLines(round: Round, points: Record<HintKey, number>, table:
   lines.push({
     key: "attempts",
     label: "시도",
-    count: round.attempts,
     value: Math.max(0, table.attemptCap - round.attempts * table.attempt),
   });
   if (round.attempts === 0 && round.submissions === 1 && round.hintsUsed.length === 0) {
