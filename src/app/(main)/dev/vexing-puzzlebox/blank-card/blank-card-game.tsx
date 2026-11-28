@@ -11,6 +11,7 @@ import { GameHoverTip } from "@/components/codex/hover-tip";
 import StaticImage from "@/components/ui/static-image";
 import { useMerchantSay } from "@/components/vexing-puzzlebox/merchant-feedback";
 import type { CodexCard, CodexKeyword } from "@/lib/codex-types";
+import type { GameLocale } from "@/lib/i18n";
 import {
   HINTS,
   HINT_KEYS,
@@ -135,6 +136,7 @@ export default function BlankCardGame({
   version,
   initialCardId,
   seed,
+  gameLocale,
 }: {
   cards: CodexCard[];
   keywords: CodexKeyword[];
@@ -142,6 +144,8 @@ export default function BlankCardGame({
   version: string;
   initialCardId: string;
   seed: number;
+  /** The visitor's locale. The game is Korean only, which a non-Korean visitor sees marked. */
+  gameLocale: GameLocale;
 }) {
   const say = useMerchantSay();
   const texts = useMemo(() => new Map(cards.map((card) => [card.id, cardText(card)])), [cards]);
@@ -520,6 +524,14 @@ export default function BlankCardGame({
                 />
               ))}
             </span>
+            <span className="flex items-center gap-1.5 text-xs">
+              {gameLocale !== "kor" && (
+                <span lang="ko" className="rounded border border-amber-400/40 px-1.5 py-0.5 text-amber-200">
+                  한국어 전용 <span lang="en">· Korean only</span>
+                </span>
+              )}
+              <span className="rounded border border-zinc-600 bg-zinc-900 px-1.5 py-0.5 font-mono text-zinc-200">v{version}</span>
+            </span>
           </div>
           {/* A lighter table keeps the near-black ghost readable. */}
           <div
@@ -553,11 +565,6 @@ export default function BlankCardGame({
         </section>
 
         <section className="flex w-full max-w-sm flex-col gap-5">
-          <h1 className="flex items-baseline gap-2 text-lg font-bold">
-            빈 카드
-            <span className="font-mono text-xs font-normal text-zinc-500">v{version}</span>
-          </h1>
-
           {status !== "playing" ? (
             <BlankCardScoreBoard
               key={`${answer.id}-${status}`}
@@ -570,18 +577,8 @@ export default function BlankCardGame({
             />
           ) : (
             <>
-              <HintRoulette
-                options={hintOptions}
-                answer={Object.fromEntries(HINT_KEYS.map((key) => [key, hintValue(answer, key)])) as Record<HintKey, string>}
-                revealed={hints}
-                hintsLeft={HINTS - hintsUsed.length}
-                disabled={status !== "playing"}
-                labels={HINT_LABELS}
-                onReveal={revealHint}
-              />
-
               <form ref={formRef} onSubmit={onWordSubmit} className="flex flex-col gap-2">
-                <label htmlFor="blank-card-word" className="text-sm text-zinc-400">문구</label>
+                <label htmlFor="blank-card-word" className="text-base font-semibold text-zinc-200">문구</label>
                 <div className="flex gap-2">
                   <input
                     id="blank-card-word"
@@ -595,12 +592,12 @@ export default function BlankCardGame({
                     }}
                     placeholder="아무 말이나 쳐 보세요"
                     autoComplete="off"
-                    className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-3 py-2 text-base outline-none focus:border-amber-400"
+                    className="min-w-0 flex-1 rounded border border-zinc-600 bg-zinc-900 px-3 py-2.5 text-lg outline-none focus:border-amber-400"
                   />
                   <button
                     type="submit"
                     disabled={Boolean(flight)}
-                    className="rounded border border-zinc-600 bg-zinc-800 px-4 text-sm hover:border-zinc-400 disabled:opacity-40"
+                    className="rounded border border-amber-500/60 bg-amber-500/15 px-4 text-base text-amber-100 hover:border-amber-300 disabled:opacity-40"
                   >
                     제안
                   </button>
@@ -641,7 +638,7 @@ export default function BlankCardGame({
               </form>
 
               <div className="flex flex-col gap-2">
-                <label htmlFor="blank-card-guess" className="text-sm text-zinc-400">정답</label>
+                <label htmlFor="blank-card-guess" className="text-base font-semibold text-zinc-200">정답</label>
                 <input
                   id="blank-card-guess"
                   value={guessQuery}
@@ -680,6 +677,16 @@ export default function BlankCardGame({
                   </ul>
                 )}
               </div>
+
+              <HintRoulette
+                options={hintOptions}
+                answer={Object.fromEntries(HINT_KEYS.map((key) => [key, hintValue(answer, key)])) as Record<HintKey, string>}
+                revealed={hints}
+                hintsLeft={HINTS - hintsUsed.length}
+                disabled={status !== "playing"}
+                labels={HINT_LABELS}
+                onReveal={revealHint}
+              />
             </>
           )}
 

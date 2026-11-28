@@ -5,6 +5,7 @@ import { VexingPuzzleboxEffects } from "@/components/vexing-puzzlebox/vexing-puz
 import { getVexingPuzzleboxGameCopy } from "@/lib/borrowed-game-copy";
 import { getCodexCards, getCodexKeywords } from "@/lib/codex-data";
 import { isBlankCardAnswer } from "@/lib/blank-card";
+import { isGameLocale } from "@/lib/i18n";
 import BlankCardGame from "./blank-card-game";
 
 /** A fresh seed per request: this server component renders once per round. */
@@ -12,7 +13,8 @@ function drawSeed(): number {
   return Math.floor(Math.random() * 2 ** 32);
 }
 
-export default async function BlankCardDevPage({ cardId }: { cardId?: string }) {
+/** `locale` stands in for the visitor's game locale (`?locale=eng`) until the game has a localized route. */
+export default async function BlankCardDevPage({ cardId, locale }: { cardId?: string; locale?: string }) {
   const [cards, keywords, gameCopy, characters] = await Promise.all([
     getCodexCards({ gameLocale: "kor" }),
     getCodexKeywords({ gameLocale: "kor" }),
@@ -42,6 +44,7 @@ export default async function BlankCardDevPage({ cardId }: { cardId?: string }) 
         version={sts2Meta.version}
         initialCardId={answerId}
         seed={seed}
+        gameLocale={locale && isGameLocale(locale) ? locale : "kor"}
       />
     </VexingPuzzleboxEffects>
   );

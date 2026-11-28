@@ -6,11 +6,12 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function DevBlankCardPage({ searchParams }: { searchParams: Promise<{ card?: string }> }) {
+export default async function DevBlankCardPage({ searchParams }: { searchParams: Promise<{ card?: string; locale?: string }> }) {
   // DEV_TOOLS_BUILD is inlined at build time, so production builds drop this branch.
   if (process.env.DEV_TOOLS_BUILD === "1") {
     const { default: BlankCardDevPage } = await import("./blank-card-dev-page");
-    return <BlankCardDevPage cardId={(await searchParams).card} />;
+    const { card, locale } = await searchParams;
+    return <BlankCardDevPage cardId={card} locale={locale} />;
   }
   notFound();
 }

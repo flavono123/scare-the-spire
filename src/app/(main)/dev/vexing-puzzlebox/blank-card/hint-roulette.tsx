@@ -15,7 +15,7 @@ export interface HintOption {
 }
 
 /** Long rows (11 costs) shrink so the opened roulette still fits a 375px phone. */
-const rowMetrics = (count: number) => (count > 9 ? { size: 24, gap: 2 } : { size: 28, gap: 4 });
+const rowMetrics = (count: number) => (count > 9 ? { size: 20, gap: 2 } : { size: 24, gap: 3 });
 const LOOPS = 2;
 const SLOWEST_STEP_MS = 260;
 const FASTEST_STEP_MS = 45;
@@ -100,12 +100,12 @@ export function HintRoulette({
   };
 
   return (
-    <div className="rounded-lg border border-zinc-700 bg-zinc-900/70">
+    <div className="rounded-lg border border-zinc-800 bg-zinc-900/50">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between px-3 py-2 text-sm text-zinc-300"
+        className="flex w-full items-center justify-between px-3 py-1.5 text-xs text-zinc-400"
       >
         <span>힌트</span>
         <span className="flex items-center gap-2">
@@ -118,7 +118,7 @@ export function HintRoulette({
         </span>
       </button>
       {open && (
-        <ul className="flex flex-col gap-2 px-3 pb-3">
+        <ul className="flex flex-col gap-1 px-2 pb-2">
           {HINT_KEYS.map((key) => {
             const row = options[key];
             const shown = revealed[key];
@@ -142,7 +142,7 @@ export function HintRoulette({
                   disabled={!usable && !active}
                   aria-label={labels[key]}
                   onAnimationEnd={() => setPopped((current) => (current === key ? null : current))}
-                  className={`flex w-full items-center rounded-md px-2 py-1.5 ${
+                  className={`flex w-full items-center rounded-md px-2 py-1 ${
                     usable ? "hover:bg-zinc-800" : ""
                   } ${popped === key ? "blank-card-hint-pop" : ""} ${!usable && !settled ? "opacity-40" : ""}`}
                 >
