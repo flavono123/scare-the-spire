@@ -204,6 +204,7 @@ export default function BlankCardGame({
   const [revealed, setRevealed] = useState<Set<number>>(() => new Set(opening.offsets));
   const [landed, setLanded] = useState<Set<number>>(() => new Set(opening.offsets));
   const [flight, setFlight] = useState<Flight | null>(null);
+  const [landing, setLanding] = useState<"write" | "fly">("write");
   const [status, setStatus] = useState<Status>("playing");
   const [tick, setTick] = useState(0);
   const [speed, setSpeed] = useState<number>(DEFAULT_SPEED);
@@ -243,7 +244,8 @@ export default function BlankCardGame({
     setFlight((current) => (current?.id === landing.id ? null : current));
   }, []);
 
-  // Each newly matched run flies from the word box to the exact spot the card's own layout gives it.
+  // Each newly matched run reaches the exact spot the card's own layout gives it: written in stroke by
+  // stroke (an ink nib runs along it), or flown in from the word box.
   useLayoutEffect(() => {
     if (!flight) return;
     const nodes = [...(cardRef.current?.querySelectorAll<HTMLElement>(`[data-flight="${flight.id}"]`) ?? [])];
@@ -254,6 +256,7 @@ export default function BlankCardGame({
     }
     let remaining = nodes.length;
     const animations: Animation[] = [];
+    let writeAt = 0;
     nodes.forEach((node, i) => {
       const target = node.getBoundingClientRect();
       const own = getComputedStyle(node);
@@ -277,16 +280,56 @@ export default function BlankCardGame({
       });
       document.body.appendChild(clone);
       clones.current.push(clone);
-      const dx = from.left + from.width / 2 - (target.left + target.width / 2);
-      const dy = from.top + from.height / 2 - (target.top + target.height / 2);
-      const animation = clone.animate(
-        [
-          { transform: `translate(${dx}px, ${dy}px) scale(1.9)`, opacity: 0 },
-          { transform: `translate(${dx * 0.35}px, ${dy * 0.35 - 48}px) scale(1.5)`, opacity: 1, offset: 0.5 },
-          { transform: "translate(0, 0) scale(1)", opacity: 1 },
-        ],
-        { duration: 720, delay: i * 90, easing: "cubic-bezier(0.25, 0.8, 0.3, 1)", fill: "backwards" },
-      );
+      let animation: Animation;
+      if (landing === "write") {
+        const duration = Math.max(140, (node.textContent?.length ?? 1) * 85);
+        clone.style.textShadow = "0 0 6px rgba(150, 100, 255, 0.85)";
+        animation = clone.animate(
+          [
+            { clipPath: "inset(-30% 100% -30% 0)", filter: "blur(0.8px)" },
+            { clipPath: "inset(-30% 0 -30% 0)", filter: "blur(0)" },
+          ],
+          { duration, delay: writeAt, easing: "linear", fill: "backwards" },
+        );
+        const nib = document.createElement("span");
+        Object.assign(nib.style, {
+          position: "fixed",
+          left: `${target.left}px`,
+          top: `${target.top + target.height * 0.7}px`,
+          width: "5px",
+          height: "5px",
+          borderRadius: "9999px",
+          background: "#efe6ff",
+          boxShadow: "0 0 6px 2px rgba(150, 100, 255, 0.9)",
+          opacity: "0",
+          pointerEvents: "none",
+          zIndex: "81",
+        });
+        document.body.appendChild(nib);
+        clones.current.push(nib);
+        const stroke = nib.animate(
+          [
+            { transform: "translate(0, 0)", opacity: 1 },
+            { transform: `translate(${target.width}px, -2px)`, opacity: 1, offset: 0.92 },
+            { transform: `translate(${target.width}px, -2px)`, opacity: 0 },
+          ],
+          { duration, delay: writeAt, easing: "linear" },
+        );
+        stroke.onfinish = () => nib.remove();
+        animations.push(stroke);
+        writeAt += duration + 40;
+      } else {
+        const dx = from.left + from.width / 2 - (target.left + target.width / 2);
+        const dy = from.top + from.height / 2 - (target.top + target.height / 2);
+        animation = clone.animate(
+          [
+            { transform: `translate(${dx}px, ${dy}px) scale(1.9)`, opacity: 0 },
+            { transform: `translate(${dx * 0.35}px, ${dy * 0.35 - 48}px) scale(1.5)`, opacity: 1, offset: 0.5 },
+            { transform: "translate(0, 0) scale(1)", opacity: 1 },
+          ],
+          { duration: 720, delay: i * 90, easing: "cubic-bezier(0.25, 0.8, 0.3, 1)", fill: "backwards" },
+        );
+      }
       animation.onfinish = () => {
         clone.remove();
         clones.current = clones.current.filter((item) => item !== clone);
@@ -299,7 +342,7 @@ export default function BlankCardGame({
     return () => animations.forEach((animation) => {
       if (animation.playState !== "finished") animation.cancel();
     });
-  }, [flight, land]);
+  }, [flight, land, landing]);
 
   const runState = useCallback(
     (offset: number) => {
@@ -590,7 +633,7 @@ export default function BlankCardGame({
                     onKeyDown={(event) => {
                       if (event.key === "Escape") event.currentTarget.blur();
                     }}
-                    placeholder="아무 말이나 쳐 보세요"
+                    placeholder="두 글자 이상의 아무 글자로 예측해보세요"
                     autoComplete="off"
                     className="min-w-0 flex-1 rounded border border-zinc-600 bg-zinc-900 px-3 py-2.5 text-lg outline-none focus:border-amber-400"
                   />
@@ -712,6 +755,20 @@ export default function BlankCardGame({
                     className={`rounded px-2 py-0.5 ${speed === value ? "bg-amber-500/20 text-amber-200" : "bg-zinc-800 hover:bg-zinc-700"}`}
                   >
                     ×{value}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <span>문구 등장</span>
+                {(["write", "fly"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setLanding(value)}
+                    aria-pressed={landing === value}
+                    className={`rounded px-2 py-0.5 ${landing === value ? "bg-amber-500/20 text-amber-200" : "bg-zinc-800 hover:bg-zinc-700"}`}
+                  >
+                    {value === "write" ? "필기" : "날아오기"}
                   </button>
                 ))}
               </div>
