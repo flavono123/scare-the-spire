@@ -56,6 +56,7 @@ export function BlankCardScoreCalculator({
   const [table, setTable] = useState<ScoreTable>({
     solved: SCORE.solved,
     life: SCORE.life,
+    attemptCap: SCORE.attemptCap,
     attempt: SCORE.attempt,
     holeInOne: SCORE.holeInOne,
   });
@@ -103,8 +104,8 @@ export function BlankCardScoreCalculator({
               );
             })}
           </div>
-          <NumberField label="남은 라이프" value={livesLeft} min={0} onChange={setLivesLeft} />
-          <NumberField label="문구 시도" value={attempts} min={0} onChange={setAttempts} />
+          <NumberField label="라이프" value={livesLeft} min={0} onChange={setLivesLeft} />
+          <NumberField label="시도" value={attempts} min={0} onChange={setAttempts} />
           <NumberField label="정답 제출" value={submissions} min={0} onChange={setSubmissions} />
         </div>
         <div className="flex flex-col gap-2">
@@ -113,13 +114,14 @@ export function BlankCardScoreCalculator({
           {HINT_KEYS.map((key) => (
             <NumberField
               key={key}
-              label={`아낀 힌트 · ${hintLabels[key]}`}
+              label={hintLabels[key]}
               value={points[key]}
               onChange={(value) => setPoints((current) => ({ ...current, [key]: value }))}
             />
           ))}
-          <NumberField label="남은 라이프 1개당" value={table.life} onChange={setTableValue("life")} />
-          <NumberField label="문구 시도 1번당 (−)" value={table.attempt} onChange={setTableValue("attempt")} />
+          <NumberField label="라이프 1개당" value={table.life} onChange={setTableValue("life")} />
+          <NumberField label="시도 상한" value={table.attemptCap} onChange={setTableValue("attemptCap")} />
+          <NumberField label="시도 1번당 (−)" value={table.attempt} onChange={setTableValue("attempt")} />
           <NumberField label="홀인원" value={table.holeInOne} onChange={setTableValue("holeInOne")} />
         </div>
         <div className="flex flex-col gap-2">

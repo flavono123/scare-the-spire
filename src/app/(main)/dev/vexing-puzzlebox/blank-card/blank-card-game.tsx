@@ -14,6 +14,7 @@ import type { CodexCard, CodexKeyword } from "@/lib/codex-types";
 import {
   HINTS,
   HINT_KEYS,
+  HINT_LABELS,
   LIVES,
   cardText,
   hintPoints,
@@ -46,7 +47,6 @@ const CARD_WIDTH = 300;
 const HIDDEN_RUN = { color: "transparent", textShadow: "none" } as const;
 const HEART_SRC = "/images/sts2/ui/topbar/top_bar_heart.png";
 
-const HINT_LABEL: Record<HintKey, string> = { cost: "비용", color: "캐릭터", rarity: "희귀도", type: "유형" };
 const VALUE_ORDER: Record<HintKey, string[]> = {
   cost: ["0", "1", "2", "3", "4", "5", "6", "9", "12", "X", ""],
   color: ["ironclad", "silent", "defect", "necrobinder", "regent", "fool", "colorless", "curse", "token"],
@@ -576,7 +576,7 @@ export default function BlankCardGame({
                 revealed={hints}
                 hintsLeft={HINTS - hintsUsed.length}
                 disabled={status !== "playing"}
-                labels={HINT_LABEL}
+                labels={HINT_LABELS}
                 onReveal={revealHint}
               />
 
@@ -741,7 +741,7 @@ export default function BlankCardGame({
       <BlankCardScoreCalculator
         answerName={answer.name}
         points={points}
-        hintLabels={HINT_LABEL}
+        hintLabels={HINT_LABELS}
         hintIcon={(key) => hintOptions[key][0]?.icon ?? CURSE_ICON}
         iconFor={lineIcon}
       />

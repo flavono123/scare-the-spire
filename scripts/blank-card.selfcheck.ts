@@ -45,11 +45,18 @@ async function main() {
   // Unused hints are worth more the more they would have told: the character splits the pool most.
   const points = hintPoints(pool);
   assert.ok(points.color > points.cost && points.color > points.type, JSON.stringify(points));
+  assert.equal(new Set(Object.values(points)).size, 4, `no two hints tie: ${JSON.stringify(points)}`);
   const best = scoreLines({ solved: true, hintsUsed: [], attempts: 0, submissions: 1, livesLeft: 3 }, points);
   assert.ok(best.some((line) => line.key === "hole-in-one"));
-  assert.equal(totalScore(best), SCORE.solved + SCORE.hints + 3 * SCORE.life + SCORE.holeInOne + (Object.values(points).reduce((a, b) => a + b, 0) - SCORE.hints));
+  assert.equal(best.find((line) => line.hint === "cost")?.label, "에너지");
+  assert.equal(totalScore(best), SCORE.solved + Object.values(points).reduce((a, b) => a + b, 0) + 3 * SCORE.life + SCORE.attemptCap + SCORE.holeInOne);
   const hinted = scoreLines({ solved: true, hintsUsed: ["color"], attempts: 2, submissions: 2, livesLeft: 2 }, points);
   assert.ok(!hinted.some((line) => line.hint === "color") && !hinted.some((line) => line.key === "hole-in-one"));
+  // Attempts spend a fixed allowance and stop at 0: 8 and 10 attempts both score nothing.
+  const attemptLine = (attempts: number) => scoreLines({ solved: true, hintsUsed: [], attempts, submissions: 1, livesLeft: 1 }, points).find((line) => line.key === "attempts")?.value;
+  assert.equal(attemptLine(3), SCORE.attemptCap - 3 * SCORE.attempt);
+  assert.equal(attemptLine(8), 0);
+  assert.equal(attemptLine(10), 0);
   assert.equal(totalScore(scoreLines({ solved: false, hintsUsed: [], attempts: 9, submissions: 3, livesLeft: 0 }, points)), 0);
 
   // One syllable and near-universal endings are refused; content words are not.

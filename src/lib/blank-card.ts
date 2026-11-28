@@ -11,15 +11,19 @@ import {
 
 export const LIVES = 3;
 export const HINTS = 3;
-/** Tunable playtest scoring. Unused hints share `hints` by how much each one would have told. */
-export const SCORE = { solved: 300, hints: 400, life: 100, attempt: 25, holeInOne: 100 } as const;
+/**
+ * Tunable playtest scoring. Unused hints share `hints` by how much each one would have told;
+ * attempts take `attempt` each off `attemptCap`, down to 0.
+ */
+export const SCORE = { solved: 300, hints: 400, life: 100, attemptCap: 200, attempt: 25, holeInOne: 100 } as const;
 /** Point values a round is scored with; the score calculator edits a copy. */
-export type ScoreTable = { solved: number; life: number; attempt: number; holeInOne: number };
+export type ScoreTable = { solved: number; life: number; attemptCap: number; attempt: number; holeInOne: number };
 /** A proposal that this share of the answer pool says gives positions away for free ("니다"). */
 export const FREE_PROPOSAL_SHARE = 0.75;
 
 export type HintKey = "cost" | "color" | "rarity" | "type";
 export const HINT_KEYS: readonly HintKey[] = ["cost", "color", "rarity", "type"];
+export const HINT_LABELS: Record<HintKey, string> = { cost: "에너지", color: "캐릭터", rarity: "희귀도", type: "유형" };
 
 const ANSWER_COLORS = new Set([
   "ironclad", "silent", "defect", "necrobinder", "regent", "fool", "colorless", "curse", "token",
@@ -165,7 +169,7 @@ export function conflicts(card: CodexCard, text: CardText, known: Knowledge): Co
   return reasons;
 }
 
-/** Points an unused hint is worth: `SCORE.hints` split by each hint's entropy over the answer pool. */
+/** Points an unused hint is worth: `SCORE.hints` split by each hint's entropy over the answer pool, in steps of 5 so no two tie. */
 export function hintPoints(cards: CodexCard[]): Record<HintKey, number> {
   const entropy = (key: HintKey) => {
     const counts = new Map<string, number>();
@@ -175,7 +179,7 @@ export function hintPoints(cards: CodexCard[]): Record<HintKey, number> {
   const bits = Object.fromEntries(HINT_KEYS.map((key) => [key, entropy(key)])) as Record<HintKey, number>;
   const total = HINT_KEYS.reduce((sum, key) => sum + bits[key], 0);
   return Object.fromEntries(
-    HINT_KEYS.map((key) => [key, Math.round((SCORE.hints * bits[key]) / total / 10) * 10]),
+    HINT_KEYS.map((key) => [key, Math.round((SCORE.hints * bits[key]) / total / 5) * 5]),
   ) as Record<HintKey, number>;
 }
 
@@ -206,19 +210,22 @@ export interface ScoreLine {
   value: number;
 }
 
-/** Run-end style score lines of a finished round; a failed round scores nothing. */
+/** Run-end style score lines of a finished round; a failed round scores nothing. An unused hint is an attribute the player worked out, so it is named by itself. */
 export function scoreLines(round: Round, points: Record<HintKey, number>, table: ScoreTable = SCORE): ScoreLine[] {
   if (!round.solved) return [{ key: "failed", label: "실패", value: 0 }];
   const lines: ScoreLine[] = [{ key: "solved", label: "정답", value: table.solved }];
   for (const key of HINT_KEYS) {
-    if (!round.hintsUsed.includes(key)) lines.push({ key: `hint-${key}`, label: "아낀 힌트", hint: key, value: points[key] });
+    if (!round.hintsUsed.includes(key)) lines.push({ key: `hint-${key}`, label: HINT_LABELS[key], hint: key, value: points[key] });
   }
   if (round.livesLeft > 0) {
-    lines.push({ key: "lives", label: "남은 라이프", count: round.livesLeft, value: round.livesLeft * table.life });
+    lines.push({ key: "lives", label: "라이프", count: round.livesLeft, value: round.livesLeft * table.life });
   }
-  if (round.attempts > 0) {
-    lines.push({ key: "attempts", label: "문구 시도", count: round.attempts, value: -round.attempts * table.attempt });
-  }
+  lines.push({
+    key: "attempts",
+    label: "시도",
+    count: round.attempts,
+    value: Math.max(0, table.attemptCap - round.attempts * table.attempt),
+  });
   if (round.attempts === 0 && round.submissions === 1 && round.hintsUsed.length === 0) {
     lines.push({ key: "hole-in-one", label: "홀인원", value: table.holeInOne });
   }
