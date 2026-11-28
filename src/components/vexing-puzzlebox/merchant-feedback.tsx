@@ -55,9 +55,12 @@ export function useMerchantSay(): MerchantSay {
 
 export function MerchantFeedbackProvider({
   lines: linesByKind,
+  silent = false,
   children,
 }: {
   lines: Record<MerchantLineKind, string[]>;
+  /** Another speaker borrows the bubble without the merchant's voice. */
+  silent?: boolean;
   children: ReactNode;
 }) {
   const [bubble, setBubble] = useState<MerchantBubble | null>(null);
@@ -69,7 +72,7 @@ export function MerchantFeedbackProvider({
   const say = useCallback<MerchantSay>((kind, anchor) => {
     const lines = linesByKind[kind];
     if (lines.length === 0) return;
-    playSound(MERCHANT_VOICE[kind]);
+    if (!silent) playSound(MERCHANT_VOICE[kind]);
     const rect = anchor.getBoundingClientRect();
     const left = Math.min(
       Math.max(BUBBLE_GUTTER_PX, rect.left + rect.width / 2 - BUBBLE_WIDTH_PX * BUBBLE_TAIL_SHARE),
@@ -87,7 +90,7 @@ export function MerchantFeedbackProvider({
     });
     if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
     hideTimer.current = window.setTimeout(() => setBubble(null), BUBBLE_LIFETIME_MS);
-  }, [linesByKind, playSound]);
+  }, [linesByKind, playSound, silent]);
 
   useEffect(() => () => {
     if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);

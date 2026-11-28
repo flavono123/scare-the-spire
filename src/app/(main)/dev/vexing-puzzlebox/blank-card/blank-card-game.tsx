@@ -10,7 +10,8 @@ import {
 import { GameHoverTip } from "@/components/codex/hover-tip";
 import StaticImage from "@/components/ui/static-image";
 import { useMerchantSay } from "@/components/vexing-puzzlebox/merchant-feedback";
-import type { CodexCard, CodexKeyword } from "@/lib/codex-types";
+import type { CodexCard, CodexKeyword, MonsterSpineAsset } from "@/lib/codex-types";
+import { MonsterSpineStage } from "@/components/codex/monster-spine-stage";
 import type { GameLocale } from "@/lib/i18n";
 import {
   HINTS,
@@ -89,6 +90,21 @@ interface Proposal {
   hit: boolean;
 }
 
+/** The write-in's tunables, edited live from the 필기 연출 panel. */
+interface InkFx {
+  letterMs: number;
+  gapMs: number;
+  settleMs: number;
+  ink: string;
+  glowPx: number;
+  blurPx: number;
+  nibPx: number;
+}
+/** The Inklet's eye: the one light in its ink, and the game's accent. */
+const INKLET_EYE = "#dcef8c";
+const INK_FX: InkFx = { letterMs: 170, gapMs: 120, settleMs: 450, ink: INKLET_EYE, glowPx: 10, blurPx: 1.5, nibPx: 7 };
+const INKLET_FALLBACK = "/images/sts2/monsters-render/inklet.webp";
+
 interface Flight {
   id: number;
   indices: Set<number>;
@@ -137,6 +153,7 @@ export default function BlankCardGame({
   initialCardId,
   seed,
   gameLocale,
+  inklet,
 }: {
   cards: CodexCard[];
   keywords: CodexKeyword[];
@@ -146,6 +163,8 @@ export default function BlankCardGame({
   seed: number;
   /** The visitor's locale. The game is Korean only, which a non-Korean visitor sees marked. */
   gameLocale: GameLocale;
+  /** The Inklet's Spine asset; null falls back to its still. */
+  inklet: MonsterSpineAsset | null;
 }) {
   const say = useMerchantSay();
   const texts = useMemo(() => new Map(cards.map((card) => [card.id, cardText(card)])), [cards]);
@@ -205,6 +224,9 @@ export default function BlankCardGame({
   const [landed, setLanded] = useState<Set<number>>(() => new Set(opening.offsets));
   const [flight, setFlight] = useState<Flight | null>(null);
   const [landing, setLanding] = useState<"write" | "fly">("write");
+  const [inkFx, setInkFx] = useState<InkFx>(INK_FX);
+  const [inkletAttack, setInkletAttack] = useState(0);
+  const inkletRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<Status>("playing");
   const [tick, setTick] = useState(0);
   const [speed, setSpeed] = useState<number>(DEFAULT_SPEED);
@@ -282,25 +304,28 @@ export default function BlankCardGame({
       clones.current.push(clone);
       let animation: Animation;
       if (landing === "write") {
-        const duration = Math.max(140, (node.textContent?.length ?? 1) * 85);
-        clone.style.textShadow = "0 0 6px rgba(150, 100, 255, 0.85)";
+        const duration = Math.max(inkFx.letterMs, (node.textContent?.length ?? 1) * inkFx.letterMs);
+        const total = duration + inkFx.settleMs;
+        const wet = { color: inkFx.ink, textShadow: `0 0 ${inkFx.glowPx}px ${inkFx.ink}` };
+        // The stroke lays down wet ink, then it dries into the card's own text color.
         animation = clone.animate(
           [
-            { clipPath: "inset(-30% 100% -30% 0)", filter: "blur(0.8px)" },
-            { clipPath: "inset(-30% 0 -30% 0)", filter: "blur(0)" },
+            { ...wet, clipPath: "inset(-30% 100% -30% 0)", filter: `blur(${inkFx.blurPx}px)` },
+            { ...wet, clipPath: "inset(-30% 0 -30% 0)", filter: "blur(0)", offset: duration / total },
+            { color: parent.color, textShadow: "0 0 8px rgba(0,0,0,0.9)", clipPath: "inset(-30% 0 -30% 0)", filter: "blur(0)" },
           ],
-          { duration, delay: writeAt, easing: "linear", fill: "backwards" },
+          { duration: total, delay: writeAt, easing: "linear", fill: "backwards" },
         );
         const nib = document.createElement("span");
         Object.assign(nib.style, {
           position: "fixed",
           left: `${target.left}px`,
           top: `${target.top + target.height * 0.7}px`,
-          width: "5px",
-          height: "5px",
+          width: `${inkFx.nibPx}px`,
+          height: `${inkFx.nibPx}px`,
           borderRadius: "9999px",
-          background: "#efe6ff",
-          boxShadow: "0 0 6px 2px rgba(150, 100, 255, 0.9)",
+          background: inkFx.ink,
+          boxShadow: `0 0 ${inkFx.glowPx}px 2px ${inkFx.ink}`,
           opacity: "0",
           pointerEvents: "none",
           zIndex: "81",
@@ -317,7 +342,7 @@ export default function BlankCardGame({
         );
         stroke.onfinish = () => nib.remove();
         animations.push(stroke);
-        writeAt += duration + 40;
+        writeAt += duration + inkFx.gapMs;
       } else {
         const dx = from.left + from.width / 2 - (target.left + target.width / 2);
         const dy = from.top + from.height / 2 - (target.top + target.height / 2);
@@ -342,7 +367,7 @@ export default function BlankCardGame({
     return () => animations.forEach((animation) => {
       if (animation.playState !== "finished") animation.cancel();
     });
-  }, [flight, land, landing]);
+  }, [flight, land, landing, inkFx]);
 
   const runState = useCallback(
     (offset: number) => {
@@ -380,7 +405,9 @@ export default function BlankCardGame({
   }), [slotStarts, runState, flight, revealed]);
 
 
+  // The Inklet strikes whenever a life goes.
   const loseLife = () => {
+    setInkletAttack((value) => value + 1);
     setLives(lives - 1);
     setHurt((value) => value + 1);
     if (lives - 1 <= 0) setStatus("lost");
@@ -392,7 +419,7 @@ export default function BlankCardGame({
     if (status !== "playing" || flight || !proposal || !form) return;
     if (isRefusedProposal(proposal, poolTexts)) {
       playPurchaseFailedWiggle(form);
-      say("forbidden", form);
+      say("forbidden", inkletRef.current ?? form);
       return;
     }
     if (proposals.some((p) => p.text === proposal)) {
@@ -405,11 +432,13 @@ export default function BlankCardGame({
     setWord("");
     if (hits.length === 0) {
       playPurchaseFailedWiggle(form);
+      say("failure", inkletRef.current ?? form);
       loseLife();
       return;
     }
     const fresh = hits.filter((offset) => !revealed.has(offset));
     if (fresh.length > 0) {
+      say("success", inkletRef.current ?? form);
       flightCounter.current += 1;
       setLanded(new Set());
       setFlight({ id: flightCounter.current, indices: new Set(fresh) });
@@ -432,6 +461,7 @@ export default function BlankCardGame({
     // A wrong card, fitting or not, is the shop's "not enough gold" wiggle on the blank card.
     if (tileRef.current) playPurchaseFailedWiggle(tileRef.current);
     setWrongGuesses((current) => [...current, card.id]);
+    if (inkletRef.current) say("failure", inkletRef.current);
     loseLife();
   };
 
@@ -582,6 +612,21 @@ export default function BlankCardGame({
             className="relative rounded-2xl px-8 py-6"
             style={{ background: "radial-gradient(circle at 50% 40%, #4a4f5c 0%, #262a33 75%)" }}
           >
+            <div
+              ref={inkletRef}
+              className="pointer-events-none absolute -left-4 -top-12 z-20 h-24 w-20 md:-left-24 md:-top-6 md:h-40 md:w-32"
+              aria-hidden="true"
+            >
+              <MonsterSpineStage
+                asset={inklet}
+                fallbackImageUrl={INKLET_FALLBACK}
+                monsterName="잉클릿"
+                selectedMoveId={inkletAttack > 0 ? "ATTACK" : null}
+                selectedMoveNonce={inkletAttack}
+                showLoadingLabel={false}
+                className="relative h-full w-full"
+              />
+            </div>
             {hurt > 0 && <div key={`hurt-${hurt}`} className="beta-quiz-hurt pointer-events-none absolute inset-0 z-10 rounded-2xl" aria-hidden="true" />}
             <div ref={tileRef}>
               {status === "playing" ? (
@@ -621,7 +666,7 @@ export default function BlankCardGame({
           ) : (
             <>
               <form ref={formRef} onSubmit={onWordSubmit} className="flex flex-col gap-2">
-                <label htmlFor="blank-card-word" className="text-base font-semibold text-zinc-200">문구</label>
+                <label htmlFor="blank-card-word" className="text-base font-semibold" style={{ color: INKLET_EYE }}>문구</label>
                 <div className="flex gap-2">
                   <input
                     id="blank-card-word"
@@ -635,12 +680,14 @@ export default function BlankCardGame({
                     }}
                     placeholder="두 글자 이상의 아무 글자로 예측해보세요"
                     autoComplete="off"
-                    className="min-w-0 flex-1 rounded border border-zinc-600 bg-zinc-900 px-3 py-2.5 text-lg outline-none focus:border-amber-400"
+                    className="min-w-0 flex-1 rounded border-2 bg-[#1a1d10] px-3 py-2.5 text-lg text-[#f4f9dc] outline-none placeholder:text-[#8a9360]"
+                    style={{ borderColor: wordFocus ? INKLET_EYE : "#6b7440" }}
                   />
                   <button
                     type="submit"
                     disabled={Boolean(flight)}
-                    className="rounded border border-amber-500/60 bg-amber-500/15 px-4 text-base text-amber-100 hover:border-amber-300 disabled:opacity-40"
+                    className="rounded px-4 text-base font-semibold text-[#1a1d10] hover:brightness-110 disabled:opacity-40"
+                    style={{ background: INKLET_EYE }}
                   >
                     제안
                   </button>
@@ -681,13 +728,13 @@ export default function BlankCardGame({
               </form>
 
               <div className="flex flex-col gap-2">
-                <label htmlFor="blank-card-guess" className="text-base font-semibold text-zinc-200">정답</label>
+                <label htmlFor="blank-card-guess" className="text-base font-semibold text-zinc-400">정답</label>
                 <input
                   id="blank-card-guess"
                   value={guessQuery}
                   onChange={(event) => setGuessQuery(event.target.value)}
                   autoComplete="off"
-                  className="rounded border border-zinc-700 bg-zinc-900 px-3 py-2 text-base outline-none focus:border-amber-400"
+                  className="rounded border border-zinc-800 bg-transparent px-3 py-2 text-base text-zinc-300 outline-none focus:border-zinc-500"
                 />
                 {answerChoices.length > 0 && (
                   // Card art and name only, like the toybox pickers' result rows.
@@ -809,6 +856,49 @@ export default function BlankCardGame({
         hintIcon={(key) => hintOptions[key][0]?.icon ?? CURSE_ICON}
         iconFor={lineIcon}
       />
+      <InkFxPanel value={inkFx} onChange={setInkFx} />
     </main>
+  );
+}
+
+const INK_FIELDS: { key: Exclude<keyof InkFx, "ink">; label: string; step: number }[] = [
+  { key: "letterMs", label: "글자당 (ms)", step: 10 },
+  { key: "gapMs", label: "줄 사이 (ms)", step: 10 },
+  { key: "settleMs", label: "마르는 시간 (ms)", step: 50 },
+  { key: "glowPx", label: "번짐 (px)", step: 1 },
+  { key: "blurPx", label: "흐림 (px)", step: 0.5 },
+  { key: "nibPx", label: "펜촉 (px)", step: 1 },
+];
+
+/** Live tunables of the write-in, below the score calculator. */
+function InkFxPanel({ value, onChange }: { value: InkFx; onChange: (next: InkFx) => void }) {
+  return (
+    <section className="mx-auto mt-6 max-w-4xl rounded-lg border border-dashed border-zinc-700 p-4 text-sm text-zinc-300">
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-bold text-zinc-100">필기 연출</h2>
+        <button type="button" onClick={() => onChange(INK_FX)} className="rounded bg-zinc-800 px-2 py-0.5 hover:bg-zinc-700">
+          기본값
+        </button>
+      </div>
+      <div className="mt-4 grid gap-2 sm:grid-cols-2 md:grid-cols-4">
+        {INK_FIELDS.map(({ key, label, step }) => (
+          <label key={key} className="flex items-center justify-between gap-3">
+            <span>{label}</span>
+            <input
+              type="number"
+              min={0}
+              step={step}
+              value={value[key]}
+              onChange={(event) => onChange({ ...value, [key]: Number(event.target.value) || 0 })}
+              className="w-20 rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-right text-zinc-100 outline-none focus:border-amber-400"
+            />
+          </label>
+        ))}
+        <label className="flex items-center justify-between gap-3">
+          <span>잉크 색</span>
+          <input type="color" value={value.ink} onChange={(event) => onChange({ ...value, ink: event.target.value })} className="h-7 w-14 bg-transparent" />
+        </label>
+      </div>
+    </section>
   );
 }
