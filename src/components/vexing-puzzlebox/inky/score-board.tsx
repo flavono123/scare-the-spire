@@ -38,7 +38,7 @@ export function InkyScoreBoard({
 
   return (
     <div className="flex w-full flex-col items-center gap-2 rounded-lg border border-zinc-700 bg-black/60 p-4" data-blank-card-score={total}>
-      <div className={cn("font-game-title text-3xl [text-shadow:0_2px_0_#000]", solved ? "text-[#efc851]" : "text-center text-xl text-red-100")}>
+      <div className={cn("font-game-title text-3xl [text-shadow:0_2px_0_#000]", solved ? "text-[#efc851]" : "break-keep text-center text-xl text-red-100")}>
         {solved ? answerName : <RichText text={lossBanner} />}
       </div>
       {!solved && (

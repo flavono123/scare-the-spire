@@ -104,11 +104,11 @@ async function main() {
   assert.equal(decodeShare("AAAAAAAAAAAA"), null);
 
   // Launch day opens #1-#8 (the 7 days before and the day itself) at midnight KST, then one a day.
-  assert.equal(openPuzzleCount(Date.parse("2026-11-30T14:59:00Z"), 656), 0);
-  assert.equal(openPuzzleCount(Date.parse("2026-11-30T15:00:00Z"), 656), 8);
-  assert.equal(openPuzzleCount(Date.parse("2026-12-02T15:00:00Z"), 656), 10);
-  assert.equal(puzzleDate(1), "2026-11-24");
-  assert.equal(puzzleDate(8), "2026-12-01");
+  assert.equal(openPuzzleCount(Date.parse("2026-11-28T14:59:00Z"), 656), 0);
+  assert.equal(openPuzzleCount(Date.parse("2026-11-28T15:00:00Z"), 656), 8);
+  assert.equal(openPuzzleCount(Date.parse("2026-11-30T15:00:00Z"), 656), 10);
+  assert.equal(puzzleDate(1), "2026-11-22");
+  assert.equal(puzzleDate(8), "2026-11-29");
 
   console.log(`blank-card selfcheck ok (${pool.length} answers)`);
 }

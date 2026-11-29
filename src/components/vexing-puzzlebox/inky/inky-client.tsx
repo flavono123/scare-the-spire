@@ -17,7 +17,6 @@ import {
 } from "@/lib/vexing-puzzlebox-storage";
 import { InkletLinesProvider } from "./inklet-lines-provider";
 import InkyGame, { type InkyRound } from "./inky-game";
-import { InkyTutorial } from "./inky-tutorial";
 
 export const INKY_TOKEN_SRC = "/images/sts2/enchantments/inky.webp";
 
@@ -80,7 +79,8 @@ export function InkyClient({
   const [open, setOpen] = useState(0);
   const [view, setView] = useState<View>({ kind: "list" });
   const [progress, setProgress] = useState<Record<string, InkyProgress>>({});
-  const [tutorial, setTutorial] = useState(false);
+  // Bumped to run the in-game tutorial; the first visit runs it once.
+  const [tutorial, setTutorial] = useState<{ game: string; run: number } | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -96,7 +96,12 @@ export function InkyClient({
     else if (params.has("list")) setView({ kind: "list" });
     else if (requested >= 1 && requested <= count) setView({ kind: "puzzle", puzzle: requested });
     else if (count > 0) setView({ kind: "puzzle", puzzle: count });
-    if (!readInkyTutorialSeen()) setTutorial(true);
+    if (!readInkyTutorialSeen() && count > 0 && !share && !params.has("list")) {
+      // The tutorial runs on the round the visitor lands on, and on no other.
+      const puzzle = requested >= 1 && requested <= count ? requested : count;
+      setTutorial({ game: `p${puzzle}`, run: 1 });
+      markInkyTutorialSeen();
+    }
     setReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [schedule.length, byKey]);
@@ -113,11 +118,6 @@ export function InkyClient({
     window.scrollTo({ top: 0 });
   };
 
-  const closeTutorial = () => {
-    setTutorial(false);
-    markInkyTutorialSeen();
-  };
-
   const statusOf = (puzzle: number): PuzzleStatus => {
     const saved = progress[puzzle];
     const card = byKey.get(schedule[puzzle - 1]);
@@ -131,10 +131,11 @@ export function InkyClient({
 
   if (!ready) return <div className="min-h-[60vh]" aria-busy="true" />;
 
+  const gameKey = view.kind === "puzzle" ? `p${view.puzzle}` : view.kind === "shared" ? `s${view.share.sharedAt}` : "";
   const helpButton = (
     <button
       type="button"
-      onClick={() => setTutorial(true)}
+      onClick={() => setTutorial((current) => ({ game: gameKey, run: (current?.run ?? 0) + 1 }))}
       aria-label="튜토리얼"
       className="ml-auto flex h-8 w-8 items-center justify-center rounded-full border border-zinc-600 text-sm font-bold text-zinc-300 hover:border-primary hover:text-primary"
     >
@@ -162,7 +163,6 @@ export function InkyClient({
         <section className="mx-auto max-w-2xl">
           <div className="mb-3 flex items-center gap-2">
             <h2 className="font-game-title text-lg text-zinc-200">문제 목록</h2>
-            {helpButton}
           </div>
           {open === 0 ? (
             <p className="text-sm text-zinc-400">{formatDate(puzzleDate(INKY_PRELAUNCH + 1))} 0시에 첫 문제가 드러납니다.</p>
@@ -217,7 +217,7 @@ export function InkyClient({
           </nav>
           {round && (
             <InkyGame
-              key={view.kind === "puzzle" ? `p${view.puzzle}` : `s${view.kind === "shared" ? view.share.sharedAt : 0}`}
+              key={gameKey}
               cards={cards}
               keywords={keywords}
               colorLabels={colorLabels}
@@ -229,13 +229,13 @@ export function InkyClient({
                 setProgress((current) => ({ ...current, [view.puzzle]: next }));
               } : undefined}
               copy={copy}
+              tutorialRun={tutorial?.game === gameKey ? tutorial.run : 0}
               gameLocale={gameLocale}
               inklet={inklet}
             />
           )}
         </>
       )}
-      {tutorial && <InkyTutorial onClose={closeTutorial} />}
     </InkletLinesProvider>
   );
 }

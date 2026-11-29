@@ -118,7 +118,6 @@ export const serviceMessages = {
     },
     vexingPuzzlebox: {
       subtitle: "퀴즈 풀고 베타 아트 감상하기",
-      tabsLabel: "짜증나는 퍼즐상자 탭",
       tabConnections: "커넥션스",
       tabBetaArt: "베타 아트",
       heroBetaArt: "정식 출시 전에 쓰인 그림을 감상하고, 무엇의 그림인지 맞혀 보세요!",
@@ -1846,7 +1845,6 @@ export const serviceMessages = {
     },
     vexingPuzzlebox: {
       subtitle: "Solve quizzes and watch beta art",
-      tabsLabel: "Vexing Puzzlebox tabs",
       tabConnections: "Connections",
       tabBetaArt: "Beta Art",
       heroBetaArt: "Look through art drawn before release, and guess what it became!",

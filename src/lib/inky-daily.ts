@@ -3,9 +3,8 @@
 /**
  * The day 잉크투성이 opens: puzzles #1–#8 open together (the 7 days before it, then the day
  * itself), then one more each day at RELEASE_HOUR_KST.
- * shortcut: set to the real release day when it ships, see docs/release/UNRELEASED.md.
  */
-export const INKY_LAUNCH = "2026-12-01";
+export const INKY_LAUNCH = "2026-11-29";
 export const INKY_PRELAUNCH = 7;
 export const RELEASE_HOUR_KST = 0;
 const DAY_MS = 86_400_000;

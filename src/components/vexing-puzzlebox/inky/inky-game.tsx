@@ -43,6 +43,7 @@ import { HintRoulette, type HintOption } from "./hint-roulette";
 import { InkyScoreCalculator } from "./score-calculator";
 import { InkyScoreBoard } from "./score-board";
 import { InkySharePanel } from "./share-panel";
+import { InkyCoach } from "./inky-coach";
 
 // Near-black grayscale: darker than any game frame (curse frames sit at v=0.55), so a ghost never reads as a real value.
 const GHOST_FILTER = "grayscale(1) brightness(0.3)";
@@ -174,6 +175,8 @@ export default function InkyGame({
   onProgress,
   copy,
   dev = false,
+  tutorialRun = 0,
+  onTutorialEnd,
   gameLocale,
   inklet,
 }: {
@@ -188,6 +191,9 @@ export default function InkyGame({
   copy: InkyGameCopy;
   /** The dev page: free rounds, test controls and tuning panels. */
   dev?: boolean;
+  /** Bumped to run the tutorial on this round; 0 never runs it. */
+  tutorialRun?: number;
+  onTutorialEnd?: () => void;
   /** The visitor's locale. The game is Korean only, which a non-Korean visitor sees marked. */
   gameLocale: GameLocale;
   /** The Inklet's Spine asset; null falls back to its still. */
@@ -266,6 +272,18 @@ export default function InkyGame({
   /** Where the Inklet is on this screen: its stage under the inputs, or its icon in the word row. */
   const inkletAnchor = () => inkletRef.current ?? inkletIconRef.current;
   const [status, setStatus] = useState<Status>(played.status);
+  // The tutorial: explain, then a word, then a hint, then the answer box. Each move beat waits
+  // for the move or a skip; nothing forces the suggested word or a hint to be used.
+  const [coach, setCoach] = useState<"intro" | "word" | "hint" | "end" | null>(null);
+  const [coachRun, setCoachRun] = useState(0);
+  if (tutorialRun !== coachRun) {
+    setCoachRun(tutorialRun);
+    setCoach(tutorialRun > 0 && played.status === "playing" ? "intro" : null);
+  }
+  const endCoach = () => {
+    setCoach(null);
+    onTutorialEnd?.();
+  };
   const [tick, setTick] = useState(0);
   const [speed, setSpeed] = useState<number>(DEFAULT_SPEED);
   const [word, setWord] = useState("");
@@ -475,6 +493,11 @@ export default function InkyGame({
     const hits = matchProposal(text, proposal);
     setProposals((current) => [...current, { text: proposal, hit: hits.length > 0 }]);
     save({ proposals: [...proposals.map((p) => p.text), proposal] });
+    if (coach === "word") {
+      // Off the word box, so its keyword chips fold before the hint beat.
+      wordInputRef.current?.blur();
+      setCoach("hint");
+    }
     setWord("");
     if (hits.length === 0) {
       playPurchaseFailedWiggle(form);
@@ -519,6 +542,7 @@ export default function InkyGame({
     if (status !== "playing") return;
     setHints((current) => ({ ...current, [key]: hintValue(answer, key) }));
     save({ hints: [...(Object.keys(hints) as HintKey[]), key] });
+    if (coach === "hint") setCoach("end");
     setFlash((current) => ({ key, n: (current?.n ?? 0) + 1 }));
   };
 
@@ -611,6 +635,19 @@ export default function InkyGame({
     cardEntities.filter((entity) => !wrongGuesses.includes(entity.id)),
     12,
   );
+
+  // The coach's word: a keyword or a two-letter run the card says and the board doesn't show yet.
+  const suggestion = useMemo(() => {
+    if (coach !== "word") return null;
+    const unseen = (word: string) => matchProposal(text, word).some((offset) => !revealed.has(offset));
+    const keyword = keywordNames.find((name) => unseen(name) && !isRefusedProposal(name, poolTexts));
+    if (keyword) return keyword;
+    for (let i = 0; i + 1 < text.plain.length; i += 1) {
+      const pair = text.plain.slice(i, i + 2);
+      if (/^[가-힣]{2}$/.test(pair) && unseen(pair) && !isRefusedProposal(pair, poolTexts)) return pair;
+    }
+    return null;
+  }, [coach, text, revealed, keywordNames, poolTexts]);
 
   const lines = status === "playing"
     ? []
@@ -839,6 +876,7 @@ export default function InkyGame({
 
               <div data-inky-tour="hints">
               <HintRoulette
+                forceOpen={coach === "hint"}
                 options={hintOptions}
                 answer={Object.fromEntries(HINT_KEYS.map((key) => [key, hintValue(answer, key)])) as Record<HintKey, string>}
                 revealed={hints}
@@ -924,6 +962,37 @@ export default function InkyGame({
           )}
         </section>
       </div>
+      {coach && status === "playing" && (
+        coach === "intro" ? (
+          <InkyCoach target="card" title={copy.title} nextLabel="다음" onNext={() => setCoach("word")} onSkip={endCoach}>
+            잉클릿이 카드의 색과 문구를 지워버렸습니다. 남은 글자에서 시작해 지워진 문구를 되살리고, 어떤 카드인지 맞혀 보세요.
+          </InkyCoach>
+        ) : coach === "word" ? (
+          <InkyCoach target="word" title="문구" onSkip={() => setCoach("hint")}>
+            카드에 있을 법한 말을 두 글자 이상 제안합니다. 있으면 그 자리마다 써지고, 없으면 라이프를 하나 잃습니다.
+            {suggestion && (
+              <button
+                type="button"
+                onClick={() => {
+                  setWord(suggestion);
+                  wordInputRef.current?.focus();
+                }}
+                className="mt-1.5 block rounded bg-primary/15 px-2 py-0.5 font-game-text text-primary hover:bg-primary/25"
+              >
+                {suggestion}
+              </button>
+            )}
+          </InkyCoach>
+        ) : coach === "hint" ? (
+          <InkyCoach target="hints" title="힌트" onSkip={() => setCoach("end")}>
+            에너지·캐릭터·희귀도·유형 가운데 3개까지 열 수 있습니다. 열지 않은 힌트는 점수로 돌아옵니다.
+          </InkyCoach>
+        ) : (
+          <InkyCoach target="guess" title="정답" nextLabel="시작" onNext={endCoach}>
+            카드 이름을 찾아 고르면 정답을 냅니다. 틀리면 라이프를 하나 잃습니다. 문제는 매일 0시에 하나씩 쌓입니다.
+          </InkyCoach>
+        )
+      )}
       {dev && (
       <>
       <InkyScoreCalculator

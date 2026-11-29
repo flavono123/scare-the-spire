@@ -26,12 +26,6 @@ export function VexingPuzzleboxShell({
 }) {
   const copy = serviceMessages[serviceLocale].vexingPuzzlebox;
   const places = placesInArea("zzapper").filter((place) => place.kind !== "hub");
-  const tabs = places.map((place) => ({
-    id: place.id,
-    label: placeLabel(place, serviceLocale, gameLocale),
-    href: place.href,
-    icon: place.token,
-  }));
   // Each game heads its page like a Toy Box service: its own token, name, art and line.
   const current = places.find((place) => place.id === active);
   const hero = { connections: copy.guide, "beta-art": copy.heroBetaArt, inky: copy.heroInky, rankings: undefined }[active];
@@ -59,30 +53,8 @@ export function VexingPuzzleboxShell({
             </h1>
             {hero && <h2 className="mt-0.5 font-game-text text-sm text-zinc-300">{hero}</h2>}
           </div>
-        </header>
-        {/* On phones the icon stacks over the label: three labels side by side outgrow 320px. */}
-        <nav className="mt-4 flex items-end gap-3 border-b border-border sm:items-center sm:gap-5" aria-label={copy.tabsLabel}>
-          {tabs.map((tab) => {
-            const selected = tab.id === active;
-            return (
-              <Link
-                key={tab.id}
-                href={localizeHrefWithGameLocale(tab.href, serviceLocale, gameLocale)}
-                prefetch={false}
-                aria-current={selected ? "page" : undefined}
-                className={`relative inline-flex flex-col items-center gap-0.5 pb-2 font-game-title text-xs transition-colors sm:flex-row sm:gap-2 sm:pb-2.5 sm:text-sm ${
-                  selected
-                    ? "font-semibold text-primary"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Image src={tab.icon} alt="" width={48} height={48} className="h-6 w-6 object-contain" />
-                <span className="whitespace-nowrap">{tab.label}</span>
-                {selected && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-primary" />}
-              </Link>
-            );
-          })}
-          <div className="ml-auto pb-1.5">
+          {/* No tabs: each game is its own page, reached from the 짜퍼 hub. */}
+          <div className="ml-auto self-start">
             <PuzzleboxSoundSettings
               title={gameCopy.soundTab}
               musicLabel={gameCopy.musicVolume}
@@ -90,7 +62,7 @@ export function VexingPuzzleboxShell({
               waitingLabel={copy.musicWaiting}
             />
           </div>
-        </nav>
+        </header>
         <div className="mt-5">
           <VexingPuzzleboxEffects gameCopy={gameCopy}>{children}</VexingPuzzleboxEffects>
         </div>

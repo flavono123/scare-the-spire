@@ -63,6 +63,7 @@ export function HintRoulette({
   hintsLeft,
   disabled,
   labels,
+  forceOpen = false,
   onReveal,
 }: {
   options: Record<HintKey, HintOption[]>;
@@ -71,9 +72,12 @@ export function HintRoulette({
   hintsLeft: number;
   disabled: boolean;
   labels: Record<HintKey, string>;
+  /** The tutorial's hint beat keeps the rows open. */
+  forceOpen?: boolean;
   onReveal: (key: HintKey) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [opened, setOpen] = useState(false);
+  const open = opened || forceOpen;
   const [spinning, setSpinning] = useState<{ key: HintKey; index: number } | null>(null);
   const [popped, setPopped] = useState<HintKey | null>(null);
   const [peek, setPeek] = useState<HintKey | null>(null);
