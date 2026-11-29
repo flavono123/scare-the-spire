@@ -2,6 +2,7 @@
 // matching, hints, lives and score. No React, so scripts can check it.
 
 import type { CodexCard } from "@/lib/codex-types";
+import { INKY_SCORE } from "@/lib/vexing-puzzlebox-score";
 import { parseDescription } from "@/lib/codex-card-description";
 import {
   getCardDisplayKeywords,
@@ -15,7 +16,14 @@ export const HINTS = 3;
  * Tunable playtest scoring. Unused hints share `hints` by how much each one would have told;
  * attempts take `attempt` each off `attemptCap`, down to 0.
  */
-export const SCORE = { solved: 300, hints: 400, life: 100, attemptCap: 200, attempt: 25, holeInOne: 100 } as const;
+export const SCORE = {
+  solved: INKY_SCORE.solved,
+  hints: 400,
+  life: INKY_SCORE.life,
+  attemptCap: INKY_SCORE.wordCap,
+  attempt: INKY_SCORE.word,
+  holeInOne: INKY_SCORE.holeInOne,
+} as const;
 /** Point values a round is scored with; the score calculator edits a copy. */
 export type ScoreTable = { solved: number; life: number; attemptCap: number; attempt: number; holeInOne: number };
 /** A proposal that this share of the answer pool says gives positions away for free ("니다"). */

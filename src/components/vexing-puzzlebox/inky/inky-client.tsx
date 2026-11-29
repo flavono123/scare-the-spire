@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import StaticImage from "@/components/ui/static-image";
 import { cardText, fragmentAt, openingFragment, replayRound, randomFragment } from "@/lib/blank-card";
@@ -17,10 +18,21 @@ import {
 } from "@/lib/vexing-puzzlebox-storage";
 import { InkletLinesProvider } from "./inklet-lines-provider";
 import InkyGame, { type InkyRound } from "./inky-game";
+import { InkyMaker } from "./maker";
+import { useAuth } from "@/hooks/use-auth";
+import { puzzleboxPlayer, submitPuzzleboxRun, type PuzzleboxSubmitResult } from "@/hooks/use-puzzlebox-scores";
+import { localizeHrefWithGameLocale } from "@/lib/i18n";
+import { INTERNAL_TOKEN_LINK_CLASS } from "@/lib/service-link-classes";
+import { INKY_TOKEN_SRC, RANKINGS_TOKEN_SRC, VEXING_PUZZLEBOX_RANKINGS_HREF } from "@/lib/vexing-puzzlebox";
+import type { InkyRun } from "@/lib/vexing-puzzlebox-score";
+import { serviceMessages } from "@/messages/service";
 
-export const INKY_TOKEN_SRC = "/images/sts2/enchantments/inky.webp";
 
-type View = { kind: "puzzle"; puzzle: number } | { kind: "list" } | { kind: "shared"; share: SharedPuzzle };
+type View =
+  | { kind: "puzzle"; puzzle: number }
+  | { kind: "list" }
+  | { kind: "shared"; share: SharedPuzzle }
+  | { kind: "make"; cardId?: string };
 
 function formatDate(date: string): string {
   const [, month, day] = date.split("-").map(Number);
@@ -81,6 +93,9 @@ export function InkyClient({
   const [progress, setProgress] = useState<Record<string, InkyProgress>>({});
   // Bumped to run the in-game tutorial; the first visit runs it once.
   const [tutorial, setTutorial] = useState<{ game: string; run: number } | null>(null);
+  const { ensureUser } = useAuth();
+  const [submission, setSubmission] = useState<{ puzzle: number; pending: boolean; result: PuzzleboxSubmitResult | null } | null>(null);
+  const rankCopy = serviceMessages.ko.vexingPuzzlebox;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -94,9 +109,10 @@ export function InkyClient({
     setProgress(readInkyProgress());
     if (share && byKey.has(share.cardKey)) setView({ kind: "shared", share });
     else if (params.has("list")) setView({ kind: "list" });
+    else if (params.has("make")) setView({ kind: "make" });
     else if (requested >= 1 && requested <= count) setView({ kind: "puzzle", puzzle: requested });
     else if (count > 0) setView({ kind: "puzzle", puzzle: count });
-    if (!readInkyTutorialSeen() && count > 0 && !share && !params.has("list")) {
+    if (!readInkyTutorialSeen() && count > 0 && !share && !params.has("list") && !params.has("make")) {
       // The tutorial runs on the round the visitor lands on, and on no other.
       const puzzle = requested >= 1 && requested <= count ? requested : count;
       setTutorial({ game: `p${puzzle}`, run: 1 });
@@ -113,8 +129,9 @@ export function InkyClient({
     url.search = "";
     if (keep) url.searchParams.set("now", keep);
     if (next.kind === "list") url.searchParams.set("list", "");
+    if (next.kind === "make") url.searchParams.set("make", "");
     if (next.kind === "puzzle" && next.puzzle !== open) url.searchParams.set("p", String(next.puzzle));
-    window.history.replaceState(window.history.state, "", url.toString().replace("list=", "list"));
+    window.history.replaceState(window.history.state, "", url.toString().replace("list=", "list").replace("make=", "make"));
     window.scrollTo({ top: 0 });
   };
 
@@ -143,12 +160,57 @@ export function InkyClient({
     </button>
   );
 
+  const listButton = (
+    <button type="button" onClick={() => go({ kind: "list" })} className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-300 hover:border-zinc-500">
+      문제 목록
+    </button>
+  );
+  const makeButton = (
+    <button
+      type="button"
+      onClick={() => go({ kind: "make" })}
+      className={`${view.kind === "list" ? "ml-auto " : ""}rounded border border-zinc-700 px-2.5 py-1 text-sm text-zinc-300 hover:border-zinc-500`}
+    >
+      문제 만들기
+    </button>
+  );
+
+  // A daily round ends once: its first finish is what the rankings keep.
+  const submit = (puzzle: number, run: InkyRun) => {
+    setSubmission({ puzzle, pending: true, result: null });
+    void submitPuzzleboxRun({
+      ensureUser,
+      game: "inky",
+      board: puzzle,
+      run,
+      player: puzzleboxPlayer(serviceMessages.ko.comments.defaultNickname),
+    }).then((result) => setSubmission((current) => (current?.puzzle === puzzle ? { puzzle, pending: false, result } : current)));
+  };
+  const rankSlot = (puzzle: number) => (
+    <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs">
+      {submission?.puzzle === puzzle && submission.pending && <span className="text-muted-foreground">{rankCopy.submitting}…</span>}
+      {submission?.puzzle === puzzle && submission.result && (
+        <span className="font-semibold" data-puzzlebox-rank={submission.result.rank}>
+          {rankCopy.rankLine.replace("{rank}", String(submission.result.rank)).replace("{players}", String(submission.result.players))}
+        </span>
+      )}
+      <Link
+        href={`${localizeHrefWithGameLocale(VEXING_PUZZLEBOX_RANKINGS_HREF, "ko", gameLocale)}?game=inky&board=${puzzle}`}
+        prefetch={false}
+        className={INTERNAL_TOKEN_LINK_CLASS}
+      >
+        <StaticImage src={RANKINGS_TOKEN_SRC} alt="" width={58} height={32} className="h-4 w-auto object-contain" />
+        {rankCopy.viewRankings}
+      </Link>
+    </p>
+  );
+
   let round: InkyRound | null = null;
   let heading = "";
   if (view.kind === "puzzle") {
     const card = byKey.get(schedule[view.puzzle - 1]);
     if (card) round = { kind: "daily", puzzle: view.puzzle, answerId: card.id, seed: puzzleSeed(view.puzzle) };
-    heading = `#${view.puzzle} · ${formatDate(puzzleDate(view.puzzle))}`;
+    heading = formatDate(puzzleDate(view.puzzle));
   } else if (view.kind === "shared") {
     const card = byKey.get(view.share.cardKey)!;
     const text = cardText(card);
@@ -159,10 +221,19 @@ export function InkyClient({
 
   return (
     <InkletLinesProvider copy={copy}>
-      {view.kind === "list" ? (
+      {view.kind === "make" ? (
+        <>
+          <nav className="mb-4 flex items-center gap-2 text-sm">
+            {listButton}
+            <span className="font-game-title text-zinc-200">문제 만들기</span>
+          </nav>
+          <InkyMaker key={view.cardId ?? ""} cards={cards} initialCardId={view.cardId} label={copy.randomSentence} />
+        </>
+      ) : view.kind === "list" ? (
         <section className="mx-auto max-w-2xl">
           <div className="mb-3 flex items-center gap-2">
             <h2 className="font-game-title text-lg text-zinc-200">문제 목록</h2>
+            {makeButton}
           </div>
           {open === 0 ? (
             <p className="text-sm text-zinc-400">{formatDate(puzzleDate(INKY_PRELAUNCH + 1))} 0시에 첫 문제가 드러납니다.</p>
@@ -176,8 +247,7 @@ export function InkyClient({
                     className="flex w-full items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-left hover:border-primary/40"
                   >
                     <StatusMark status={statusOf(puzzle)} />
-                    <span className="font-game-title text-zinc-100">#{puzzle}</span>
-                    <span className="text-sm text-zinc-400">{formatDate(puzzleDate(puzzle))}</span>
+                    <span className="font-game-title text-zinc-100">{formatDate(puzzleDate(puzzle))}</span>
                   </button>
                 </li>
               ))}
@@ -187,9 +257,7 @@ export function InkyClient({
       ) : (
         <>
           <nav className="mb-4 flex items-center gap-2 text-sm">
-            <button type="button" onClick={() => go({ kind: "list" })} className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-300 hover:border-zinc-500">
-              문제 목록
-            </button>
+            {listButton}
             {view.kind === "puzzle" && (
               <>
                 <button
@@ -214,6 +282,7 @@ export function InkyClient({
             )}
             <span className="font-game-title text-zinc-200">{heading}</span>
             {helpButton}
+            {makeButton}
           </nav>
           {round && (
             <InkyGame
@@ -230,6 +299,9 @@ export function InkyClient({
               } : undefined}
               copy={copy}
               tutorialRun={tutorial?.game === gameKey ? tutorial.run : 0}
+              onFinish={view.kind === "puzzle" ? (run) => submit(view.puzzle, run) : undefined}
+              rankSlot={view.kind === "puzzle" ? rankSlot(view.puzzle) : undefined}
+              onMake={() => go({ kind: "make", cardId: round!.answerId })}
               gameLocale={gameLocale}
               inklet={inklet}
             />

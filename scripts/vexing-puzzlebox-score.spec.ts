@@ -8,7 +8,16 @@ import {
   scoreConnections,
   type BetaQuizRun,
   type ConnectionsRun,
+  INKY_HINT_KEYS,
+  INKY_HINT_POINTS,
+  INKY_LIVES,
+  INKY_MAX_SCORE,
+  inkyLivesLeft,
+  scoreInky,
+  type InkyRun,
 } from "../src/lib/vexing-puzzlebox-score";
+import { scoreLines, totalScore } from "../src/lib/blank-card";
+import { puzzleboxScoreRun, PuzzleboxRunError } from "../workers/api/d1-write/puzzlebox-score";
 
 // The same cases run against submit_puzzlebox_run's scorer in Supabase, so the page and
 // the server agree on every score. Error cases are runs only the server refuses.
@@ -44,4 +53,43 @@ for (let ms = 0; ms < 11000; ms += 37) {
   assert.ok(betaQuizSpeedBonus(ms) >= betaQuizSpeedBonus(ms + 37), `speed bonus never rises with time (${ms} ms)`);
 }
 
-console.log(`vexing-puzzlebox-score: ${checked} scored cases`);
+// 잉크투성이: the score board's lines, the ranking total and the Worker's scorer agree on every run.
+let inky = 0;
+for (const hintCount of [0, 1, 2, 4]) {
+  for (const words of [0, 1, 3, 8, 12]) {
+    for (const misses of [0, 1, 2, 3]) {
+      for (const guesses of [0, 1, 2, 3]) {
+        for (const solved of [true, false]) {
+          const run: InkyRun = { hints: [...INKY_HINT_KEYS].slice(0, hintCount), words, misses, guesses, solved };
+          let server: ReturnType<typeof puzzleboxScoreRun> | null = null;
+          try {
+            server = puzzleboxScoreRun("inky", run);
+          } catch (error) {
+            assert.ok(error instanceof PuzzleboxRunError);
+          }
+          const lost = misses + guesses - (solved ? 1 : 0);
+          const possible = misses <= words && (solved ? guesses >= 1 && lost < INKY_LIVES : lost === INKY_LIVES);
+          assert.equal(server !== null, possible, `inky ${JSON.stringify(run)}: accepted`);
+          if (!server) continue;
+          const page = scoreInky(run);
+          const lines = scoreLines(
+            { solved, hintsUsed: run.hints, attempts: words, submissions: guesses, livesLeft: inkyLivesLeft(run) },
+            INKY_HINT_POINTS,
+          );
+          assert.equal(page.total, totalScore(lines), `inky ${JSON.stringify(run)}: board`);
+          assert.equal(server.score, page.total, `inky ${JSON.stringify(run)}: server`);
+          assert.equal(server.perfect, page.perfect);
+          assert.ok(page.total <= INKY_MAX_SCORE);
+          inky += 1;
+        }
+      }
+    }
+  }
+}
+assert.equal(scoreInky({ hints: [], words: 0, misses: 0, guesses: 1, solved: true }).total, INKY_MAX_SCORE);
+assert.equal(INKY_MAX_SCORE, 1300);
+for (const bad of [{ hints: ["cost", "cost"], words: 1, misses: 0, guesses: 1, solved: true }, { hints: ["mana"], words: 1, misses: 0, guesses: 1, solved: true }]) {
+  assert.throws(() => puzzleboxScoreRun("inky", bad), PuzzleboxRunError);
+}
+
+console.log(`vexing-puzzlebox-score: ${checked} scored cases, ${inky} 잉크투성이 runs`);

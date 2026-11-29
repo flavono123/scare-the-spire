@@ -36,13 +36,13 @@ import {
   type ScoreLine,
 } from "@/lib/blank-card";
 import { seededRandom } from "@/lib/beta-art-quiz";
+import { INKY_HINT_POINTS, type InkyRun } from "@/lib/vexing-puzzlebox-score";
 import { playPurchaseFailedWiggle } from "@/lib/merchant-feedback";
 import { matchEntities } from "@/lib/chemical-utils";
 import type { EntityInfo } from "@/components/patch-note-renderer";
 import { HintRoulette, type HintOption } from "./hint-roulette";
 import { InkyScoreCalculator } from "./score-calculator";
 import { InkyScoreBoard } from "./score-board";
-import { InkySharePanel } from "./share-panel";
 import { InkyCoach } from "./inky-coach";
 
 // Near-black grayscale: darker than any game frame (curse frames sit at v=0.55), so a ghost never reads as a real value.
@@ -177,6 +177,9 @@ export default function InkyGame({
   dev = false,
   tutorialRun = 0,
   onTutorialEnd,
+  onFinish,
+  rankSlot,
+  onMake,
   gameLocale,
   inklet,
 }: {
@@ -194,6 +197,12 @@ export default function InkyGame({
   /** Bumped to run the tutorial on this round; 0 never runs it. */
   tutorialRun?: number;
   onTutorialEnd?: () => void;
+  /** A round played to its end here (not one replayed finished): the counts the rankings score. */
+  onFinish?: (run: InkyRun) => void;
+  /** Under the score board: the rank once the server answers. */
+  rankSlot?: ReactNode;
+  /** After the round: a custom round of this card to share. */
+  onMake?: () => void;
   /** The visitor's locale. The game is Korean only, which a non-Korean visitor sees marked. */
   gameLocale: GameLocale;
   /** The Inklet's Spine asset; null falls back to its still. */
@@ -202,7 +211,8 @@ export default function InkyGame({
   const say = useMerchantSay();
   const texts = useMemo(() => new Map(cards.map((card) => [card.id, cardText(card)])), [cards]);
   const poolTexts = useMemo(() => [...texts.values()], [texts]);
-  const points = useMemo(() => hintPoints(cards), [cards]);
+  // Ranked rounds score with the frozen points the server uses; the dev page tunes them from the pool.
+  const points = useMemo(() => (dev ? hintPoints(cards) : INKY_HINT_POINTS), [cards, dev]);
   const rotation = useMemo(() => {
     const present = (key: HintKey) => new Set(cards.map((card) => hintValue(card, key)));
     return Object.fromEntries(
@@ -308,6 +318,19 @@ export default function InkyGame({
     guesses: next.guesses ?? guesses,
     hints: next.hints ?? (Object.keys(hints) as HintKey[]),
   });
+  // Reported once, when a round that was under way here ends.
+  const reported = useRef(played.status !== "playing");
+  useEffect(() => {
+    if (status === "playing" || reported.current) return;
+    reported.current = true;
+    onFinish?.({
+      hints: HINT_KEYS.filter((key) => hints[key] !== undefined),
+      words: attempts,
+      misses: proposals.filter((proposal) => !proposal.hit).length,
+      guesses: submissions,
+      solved: status === "won",
+    });
+  }, [status, hints, attempts, proposals, submissions, onFinish]);
   const slotStarts = useMemo(() => new Map(text.slots.map((slot) => [slot.slot, slot.start])), [text]);
   const hintsUsed = HINT_KEYS.filter((key) => hints[key] !== undefined);
 
@@ -571,6 +594,7 @@ export default function InkyGame({
     setLanded(new Set(nextOpening.offsets));
     setFlight(null);
     setStatus("playing");
+    reported.current = false;
     setWord("");
     setGuessQuery("");
     const url = new URL(window.location.href);
@@ -742,7 +766,16 @@ export default function InkyGame({
               iconFor={lineIcon}
               salt={salt}
             />
-            <InkySharePanel text={text} answerId={answer.id} opening={opening} label={copy.randomSentence} />
+            {rankSlot}
+            {onMake && (
+              <button
+                type="button"
+                onClick={onMake}
+                className="rounded border border-primary/40 px-3 py-1.5 text-sm text-primary hover:bg-primary/10"
+              >
+                이 카드로 문제 만들기
+              </button>
+            )}
             </>
           ) : (
             <>

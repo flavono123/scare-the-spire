@@ -3,6 +3,7 @@ export const VEXING_PUZZLEBOX_CONNECTIONS_HREF = "/vexing-puzzlebox/connections"
 export const VEXING_PUZZLEBOX_BETA_ART_HREF = "/vexing-puzzlebox/beta-art";
 export const VEXING_PUZZLEBOX_RANKINGS_HREF = "/vexing-puzzlebox/rankings";
 export const VEXING_PUZZLEBOX_INKY_HREF = "/vexing-puzzlebox/inky";
+export const INKY_TOKEN_SRC = "/images/sts2/enchantments/inky.webp";
 export const VEXING_PUZZLEBOX_TOKEN_SRC = "/images/sts2/relics/vexing_puzzlebox.webp";
 export const VEXING_PUZZLEBOX_BACKGROUND_SRC = "/images/sts2/events/fake_merchant.webp";
 /** 속박의 사슬 (Chains of Binding): four linked rings for four groups of four. */

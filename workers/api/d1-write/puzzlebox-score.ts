@@ -6,6 +6,8 @@
  * outside int4 is an error (22003, also `invalid`).
  */
 
+import { INKY_HINT_KEYS, INKY_LIVES, scoreInky as scoreInkyRun, type InkyHintKey } from "../../../src/lib/vexing-puzzlebox-score";
+
 export class PuzzleboxRunError extends Error {}
 
 type Json = unknown;
@@ -166,6 +168,41 @@ function scoreBetaQuiz(run: Record<string, Json>): ScoredRun {
   };
 }
 
+/**
+ * 잉크투성이 (D1 only, no Supabase twin): the page reports the counts, as connections reports levels.
+ * The checks keep a run possible: lives add up, nothing after the end, every hint at most once.
+ */
+function scoreInky(run: Record<string, Json>): ScoredRun {
+  const hints = run.hints;
+  if (!Array.isArray(hints) || hints.length > INKY_HINT_KEYS.length) fail("hints must be up to four keys");
+  if (hints.some((key, index) => !(INKY_HINT_KEYS as readonly unknown[]).includes(key) || hints.indexOf(key) !== index)) {
+    fail("hints are distinct keys");
+  }
+  const count = (value: Json, max: number, name: string) => {
+    if (!isNumber(value) || !Number.isInteger(value) || value < 0 || value > max) fail(`${name} must be 0 to ${max}`);
+    return value;
+  };
+  const words = count(run.words, 200, "words");
+  const misses = count(run.misses, INKY_LIVES, "misses");
+  const guesses = count(run.guesses, INKY_LIVES, "guesses");
+  if (typeof run.solved !== "boolean") fail("solved must be a boolean");
+  const solved = run.solved;
+  if (misses > words) fail("more misses than words");
+  const lost = misses + guesses - (solved ? 1 : 0);
+  if (solved ? guesses < 1 || lost >= INKY_LIVES : lost !== INKY_LIVES) fail("run is not finished");
+  const normalized = { hints: hints as InkyHintKey[], words, misses, guesses, solved };
+  const { total, perfect } = scoreInkyRun(normalized);
+  return {
+    score: total,
+    perfect,
+    cleared: solved,
+    mistakes: lost,
+    // inky: hints used, kept in the rocks column.
+    rocks: hints.length,
+    run: normalized,
+  };
+}
+
 /** round(numeric): half away from zero, kept as a number (no int4 check). */
 function pgRound(value: number): number {
   if (!Number.isFinite(value)) fail("numeric value out of range");
@@ -177,6 +214,7 @@ export function puzzleboxScoreRun(game: string, run: Json): ScoredRun {
   if (!isObject(run)) fail("run must be an object");
   if (game === "connections") return scoreConnections(run);
   if (game === "beta-quiz") return scoreBetaQuiz(run);
+  if (game === "inky") return scoreInky(run);
   return fail("unknown game");
 }
 

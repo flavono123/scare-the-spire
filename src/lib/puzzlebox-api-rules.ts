@@ -6,7 +6,7 @@
  * RPCs rank nothing else. In a query string that map is `1:4,2:4`.
  */
 
-export const PUZZLEBOX_API_GAMES = ["connections", "beta-quiz"] as const;
+export const PUZZLEBOX_API_GAMES = ["connections", "beta-quiz", "inky"] as const;
 export type PuzzleboxApiGame = (typeof PUZZLEBOX_API_GAMES)[number];
 
 export const PUZZLEBOX_MAX_BOARDS = 500;

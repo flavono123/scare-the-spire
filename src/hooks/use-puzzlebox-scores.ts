@@ -12,7 +12,7 @@ import {
   readStoredUserProfile,
   USER_PROFILE_STORAGE_KEY,
 } from "@/lib/user-profile";
-import type { BetaQuizRun, ConnectionsRun, PuzzleboxGame } from "@/lib/vexing-puzzlebox-score";
+import type { BetaQuizRun, ConnectionsRun, InkyRun, PuzzleboxGame } from "@/lib/vexing-puzzlebox-score";
 
 /** Every board the page knows, with the most it can score. The server ranks nothing else. */
 export type PuzzleboxBoards = Record<string, number>;
@@ -124,7 +124,7 @@ export async function submitPuzzleboxRun(input: {
   ensureUser: () => Promise<string | null>;
   game: PuzzleboxGame;
   board: number;
-  run: ConnectionsRun | BetaQuizRun;
+  run: ConnectionsRun | BetaQuizRun | InkyRun;
   player: ReturnType<typeof puzzleboxPlayer>;
 }): Promise<PuzzleboxSubmitResult | null> {
   try {

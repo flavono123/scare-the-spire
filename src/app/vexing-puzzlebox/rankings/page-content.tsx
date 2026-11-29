@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { RankingsClient } from "@/components/vexing-puzzlebox/rankings-client";
 import { VexingPuzzleboxShell } from "@/components/vexing-puzzlebox/vexing-puzzlebox-shell";
-import { getVexingPuzzleboxGameCopy } from "@/lib/borrowed-game-copy";
+import { getInkyNavTitle, getVexingPuzzleboxGameCopy } from "@/lib/borrowed-game-copy";
+import inkySchedule from "../../../../data/vexing-puzzlebox/inky-schedule.json";
 import { getServiceLocaleForGameLocale, type GameLocale } from "@/lib/i18n";
 import { DEFAULT_ROUTE_GAME_LOCALE } from "@/lib/locale-routing";
 import { VEXING_PUZZLEBOX_PAGE_OG_IMAGE } from "@/lib/page-og-images";
@@ -42,6 +43,7 @@ export async function renderRankingsPage(
       <RankingsClient
         connections={connections}
         quizSets={quizSets}
+        inky={{ title: getInkyNavTitle(gameLocale), total: inkySchedule.cards.length }}
         gameCopy={gameCopy}
         serviceLocale={serviceLocale}
         gameLocale={gameLocale}

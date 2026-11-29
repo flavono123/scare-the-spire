@@ -64,7 +64,7 @@ export async function submitRun(write: D1WriteContext): Promise<Response> {
   if (game === "connections") {
     for (const level of scored.solved ?? []) levelDelta[level] = 1;
     purpleFirst = scored.solved?.[0] === 3 ? 1 : 0;
-  } else {
+  } else if (game === "beta-quiz") {
     const questions = scored.questions ?? 0;
     questionDelta = Array.from({ length: questions }, () => 0);
     pickDelta = Array.from({ length: questions * 4 }, () => 0);
@@ -123,8 +123,12 @@ export async function submitRun(write: D1WriteContext): Promise<Response> {
       game, board, runId, scored.cleared ? 1 : 0, scored.perfect ? 1 : 0, scored.score, scored.mistakes, scored.rocks,
       purpleFirst, scored.speed ?? 0, JSON.stringify(levelDelta), JSON.stringify(questionDelta), JSON.stringify(pickDelta),
     ),
-    outboxStatement({ table: "puzzlebox_runs", op: "insert", match: { id: runId }, payload: readPayload("puzzlebox_runs") }, write.nowMs, exists),
   ];
+  // 잉크투성이 came after Supabase was retired: its rows have no Supabase twin to mirror to.
+  const mirrored = game !== "inky";
+  if (mirrored) {
+    statements.push(outboxStatement({ table: "puzzlebox_runs", op: "insert", match: { id: runId }, payload: readPayload("puzzlebox_runs") }, write.nowMs, exists));
+  }
   // puzzlebox_players has no env in Supabase: only the production Worker mirrors it (design 5.5).
   if (write.dataEnv === "production") {
     statements.push(outboxStatement(
@@ -133,7 +137,7 @@ export async function submitRun(write: D1WriteContext): Promise<Response> {
       exists,
     ));
   }
-  statements.push(
+  if (mirrored) statements.push(
     outboxStatement(
       { table: "puzzlebox_best", op: "upsert", match: { game, board, user_id: write.uid }, payload: readPayload("puzzlebox_best") },
       write.nowMs,
@@ -144,6 +148,8 @@ export async function submitRun(write: D1WriteContext): Promise<Response> {
       write.nowMs,
       { sql: "EXISTS (SELECT 1 FROM puzzlebox_runs WHERE id = ?6 AND attempt = 1)", params: [runId] },
     ),
+  );
+  statements.push(
     // X1e
     stmt(
       "SELECT r.attempt, b.score AS best, b.perfect AS best_perfect, (b.run_id = r.id) AS improved, " +

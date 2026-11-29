@@ -3,7 +3,7 @@
  * same numbers, so a change here needs the matching migration.
  */
 
-export const PUZZLEBOX_GAMES = ["connections", "beta-quiz"] as const;
+export const PUZZLEBOX_GAMES = ["connections", "beta-quiz", "inky"] as const;
 export type PuzzleboxGame = (typeof PUZZLEBOX_GAMES)[number];
 
 export type ScorePartId =
@@ -195,4 +195,44 @@ export function betaQuizMaxScore(questions: number): number {
   return questions * (BETA_QUIZ_CORRECT_POINTS + BETA_QUIZ_SPEED_MAX + maxDisplayBonus(BETA_QUIZ_DISPLAY_BONUS))
     + Math.max(0, questions - BETA_QUIZ_STREAK_FROM + 1) * BETA_QUIZ_STREAK_POINTS
     + BETA_QUIZ_LIVES * BETA_QUIZ_LIFE_POINTS;
+}
+
+// 잉크투성이. The score board (blank-card.ts scoreLines) shows the same numbers line by line.
+export const INKY_LIVES = 3;
+export const INKY_HINT_KEYS = ["cost", "color", "rarity", "type"] as const;
+export type InkyHintKey = (typeof INKY_HINT_KEYS)[number];
+/** Points for each hint left unused, by how much it would have told (entropy over the answer pool, frozen). */
+export const INKY_HINT_POINTS: Record<InkyHintKey, number> = { cost: 90, color: 140, rarity: 95, type: 75 };
+export const INKY_SCORE = { solved: 300, life: 100, wordCap: 200, word: 25, holeInOne: 100 } as const;
+export const INKY_MAX_SCORE = INKY_SCORE.solved
+  + Object.values(INKY_HINT_POINTS).reduce((sum, points) => sum + points, 0)
+  + INKY_LIVES * INKY_SCORE.life + INKY_SCORE.wordCap + INKY_SCORE.holeInOne;
+
+export type InkyRun = {
+  /** Hints revealed, in order. */
+  hints: InkyHintKey[];
+  /** Words proposed (refused ones are not counted). */
+  words: number;
+  /** Words that matched nothing: each cost a life. */
+  misses: number;
+  /** Cards submitted as the answer, the winning one included. */
+  guesses: number;
+  solved: boolean;
+};
+
+export function inkyLivesLeft(run: InkyRun): number {
+  return Math.max(0, INKY_LIVES - run.misses - (run.guesses - (run.solved ? 1 : 0)));
+}
+
+/** The board shows the lines (blank-card.ts scoreLines); ranking needs only the total. */
+export function scoreInky(run: InkyRun): { total: number; perfect: boolean } {
+  if (!run.solved) return { total: 0, perfect: false };
+  const lives = inkyLivesLeft(run);
+  const unused = INKY_HINT_KEYS.filter((key) => !run.hints.includes(key)).reduce((sum, key) => sum + INKY_HINT_POINTS[key], 0);
+  const holeInOne = run.words === 0 && run.guesses === 1 && run.hints.length === 0 ? INKY_SCORE.holeInOne : 0;
+  const words = Math.max(0, INKY_SCORE.wordCap - run.words * INKY_SCORE.word);
+  return {
+    total: INKY_SCORE.solved + unused + lives * INKY_SCORE.life + words + holeInOne,
+    perfect: run.hints.length === 0 && lives === INKY_LIVES,
+  };
 }

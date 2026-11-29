@@ -23,12 +23,18 @@ import { resolveSts2EnergyIcon } from "@/lib/sts2-energy-icons";
 import {
   BETA_ART_TOKEN_SRC,
   CONNECTIONS_TOKEN_SRC,
+  INKY_TOKEN_SRC,
   VEXING_PUZZLEBOX_BETA_ART_HREF,
   VEXING_PUZZLEBOX_CONNECTIONS_HREF,
+  VEXING_PUZZLEBOX_INKY_HREF,
 } from "@/lib/vexing-puzzlebox";
+import { openPuzzleCount, puzzleDate } from "@/lib/inky-daily";
 import {
   betaQuizMaxScore,
   CONNECTIONS_MAX_SCORE,
+  INKY_LIVES,
+  INKY_MAX_SCORE,
+  PUZZLEBOX_GAMES,
   type PuzzleboxGame,
 } from "@/lib/vexing-puzzlebox-score";
 import type { RankingsConnectionsBoard, RankingsQuizSet } from "@/lib/vexing-puzzlebox-types";
@@ -266,6 +272,35 @@ function QuizStats({
   );
 }
 
+/** Lives and hints are kept in the mistakes and rocks columns. */
+function InkyStats({ stats, copy }: { stats: PuzzleboxBoardStats; copy: RankingsCopy }) {
+  return (
+    <>
+      <StatLine icon={<Image src={TROPHY_SRC} alt="" width={64} height={64} className="h-9 w-9 object-contain" />} label={copy.statPlayers}>
+        {copy.peopleValue.replace("{count}", String(stats.players))}
+      </StatLine>
+      <StatLine icon={<Image src={INKY_TOKEN_SRC} alt="" width={64} height={64} className="h-9 w-9 object-contain" />} label={copy.statQuizCleared}>
+        {percent(stats.cleared, stats.players)} · {copy.statAvgScore} {average(stats.score_sum, stats.players)}
+      </StatLine>
+      <StatLine icon={<PerfectBadge size={34} />} label={copy.statInkyPerfect}>
+        {percent(stats.perfect, stats.players)}
+      </StatLine>
+      <StatLine icon={<Image src="/images/sts2/ui/topbar/top_bar_heart.png" alt="" width={64} height={64} className="h-8 w-8 object-contain" />} label={copy.statAvgMistakes}>
+        {average(stats.mistakes_sum, stats.players)} / {INKY_LIVES}
+      </StatLine>
+      <StatLine icon={<Image src="/images/sts2/relics/vexing_puzzlebox.webp" alt="" width={64} height={64} className="h-8 w-8 object-contain" />} label={copy.statAvgHints}>
+        {average(stats.rocks_sum, stats.players)}
+      </StatLine>
+    </>
+  );
+}
+
+/** "11월 29일" / "Nov 29" for a puzzle's KST date. */
+function inkyDate(puzzle: number, serviceLocale: ServiceLocale): string {
+  return new Intl.DateTimeFormat(serviceLocale === "ko" ? "ko-KR" : "en-US", { month: serviceLocale === "ko" ? "long" : "short", day: "numeric", timeZone: "UTC" })
+    .format(new Date(`${puzzleDate(puzzle)}T00:00:00Z`));
+}
+
 /**
  * The puzzlebox rankings, laid out like the game's Daily Challenge screen: the challenge
  * on the left (title, date, statistics where the modifiers sit, the player, and a confirm
@@ -275,12 +310,15 @@ function QuizStats({
 export function RankingsClient({
   connections,
   quizSets,
+  inky,
   gameCopy,
   serviceLocale,
   gameLocale,
 }: {
   connections: RankingsConnectionsBoard[];
   quizSets: RankingsQuizSet[];
+  /** 잉크투성이's name and scheduled puzzle count; which are open is only known in the browser. */
+  inky: { title: string; total: number };
   gameCopy: VexingPuzzleboxGameCopy;
   serviceLocale: ServiceLocale;
   gameLocale: GameLocale;
@@ -299,6 +337,13 @@ export function RankingsClient({
   const connectionsBoards = useMemo<PuzzleboxBoards>(
     () => Object.fromEntries(connections.map((board) => [String(board.number), CONNECTIONS_MAX_SCORE])),
     [connections],
+  );
+  const [inkyOpen, setInkyOpen] = useState(0);
+  /** Open 잉크투성이 puzzles, newest first. */
+  const inkyPuzzles = useMemo(() => Array.from({ length: inkyOpen }, (_, i) => inkyOpen - i), [inkyOpen]);
+  const inkyBoards = useMemo<PuzzleboxBoards>(
+    () => Object.fromEntries(inkyPuzzles.map((puzzle) => [String(puzzle), INKY_MAX_SCORE])),
+    [inkyPuzzles],
   );
   const quizBoards = useMemo<PuzzleboxBoards>(
     () => Object.fromEntries(quizSets.map((set) => [String(set.number), betaQuizMaxScore(set.questions.length)])),
@@ -330,6 +375,24 @@ export function RankingsClient({
         })),
       ];
     }
+    if (game === "inky") {
+      return [
+        {
+          id: null,
+          label: copy.total,
+          title: copy.totalTitle.replace("{game}", inky.title),
+          subtitle: copy.totalBoards.replace("{count}", String(inkyPuzzles.length)),
+          playHref: `${local(VEXING_PUZZLEBOX_INKY_HREF)}?list`,
+        },
+        ...inkyPuzzles.map((puzzle) => ({
+          id: String(puzzle),
+          label: inkyDate(puzzle, serviceLocale),
+          title: `${inky.title} ${inkyDate(puzzle, serviceLocale)}`,
+          subtitle: puzzleDate(puzzle),
+          playHref: `${local(VEXING_PUZZLEBOX_INKY_HREF)}?p=${puzzle}`,
+        })),
+      ];
+    }
     return [
       {
         id: null,
@@ -346,26 +409,38 @@ export function RankingsClient({
         playHref: `${local(VEXING_PUZZLEBOX_BETA_ART_HREF)}?mode=quiz&set=${set.number}`,
       })),
     ];
-  }, [game, connections, quizSets, copy, serviceLocale, gameLocale]);
+  }, [game, connections, quizSets, inky.title, inkyPuzzles, copy, serviceLocale, gameLocale]);
+
+  const boardIds = (target: PuzzleboxGame) => (target === "connections"
+    ? connections.map((board) => String(board.number))
+    : target === "inky"
+      ? inkyPuzzles.map(String)
+      : quizSets.map((set) => String(set.number)));
 
   // ?game=beta-quiz&board=3 (or board=total) opens that board; the score summary links here.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const requestedGame = params.get("game") === "beta-quiz" ? "beta-quiz" : "connections";
+    const requested = params.get("game");
+    const requestedGame: PuzzleboxGame = (PUZZLEBOX_GAMES as readonly string[]).includes(requested ?? "") ? requested as PuzzleboxGame : "connections";
     const requestedBoard = params.get("board");
+    const open = openPuzzleCount(Date.now(), inky.total);
     const ids = requestedGame === "connections"
       ? [null, ...connections.map((board) => String(board.number))]
-      : [null, ...quizSets.map((set) => String(set.number))];
+      : requestedGame === "inky"
+        ? [null, ...Array.from({ length: open }, (_, i) => String(open - i))]
+        : [null, ...quizSets.map((set) => String(set.number))];
     const index = requestedBoard === null ? 1 : requestedBoard === "total" ? 0 : ids.indexOf(requestedBoard);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the board lives in the URL of a static page
+    /* eslint-disable react-hooks/set-state-in-effect -- the board lives in the URL of a static page, the day in the browser */
+    setInkyOpen(open);
     setGame(requestedGame);
     if (index >= 0) setBoardIndex(index);
-  }, [connections, quizSets]);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [connections, quizSets, inky.total]);
 
   const board = boards[Math.min(boardIndex, boards.length - 1)];
   const { data, loading, failed } = usePuzzleboxLeaderboard({
     game,
-    boards: game === "connections" ? connectionsBoards : quizBoards,
+    boards: game === "connections" ? connectionsBoards : game === "inky" ? inkyBoards : quizBoards,
     board: board.id,
     offset,
     aroundMe,
@@ -378,9 +453,7 @@ export function RankingsClient({
     setAroundMe(false);
     playSound("uiClick");
     const url = new URL(window.location.href);
-    const ids = nextGame === "connections"
-      ? connections.map((item) => String(item.number))
-      : quizSets.map((item) => String(item.number));
+    const ids = boardIds(nextGame);
     url.searchParams.set("game", nextGame);
     url.searchParams.set("board", nextIndex === 0 ? "total" : ids[nextIndex - 1] ?? "total");
     window.history.replaceState(window.history.state, "", url);
@@ -399,6 +472,7 @@ export function RankingsClient({
   const games: { id: PuzzleboxGame; label: string; icon: string }[] = [
     { id: "connections", label: copy.gameConnections, icon: CONNECTIONS_TOKEN_SRC },
     { id: "beta-quiz", label: copy.gameBetaQuiz, icon: BETA_ART_TOKEN_SRC },
+    { id: "inky", label: inky.title, icon: INKY_TOKEN_SRC },
   ];
 
   return (
@@ -449,6 +523,7 @@ export function RankingsClient({
                 <ul className="mt-2 space-y-2">
                   {connectionsBoard && <ConnectionsStats stats={stats} board={connectionsBoard} energyIcon={energyIcon} copy={copy} />}
                   {quizSet && <QuizStats stats={stats} set={quizSet} copy={copy} />}
+                  {game === "inky" && <InkyStats stats={stats} copy={copy} />}
                 </ul>
                 <p className="mt-2 text-[11px] text-muted-foreground">{copy.statsNote}</p>
               </>
