@@ -118,6 +118,16 @@ export function randomFragment(text: CardText, random: () => number = Math.rando
   };
 }
 
+/**
+ * A seeded opening that tells something: draws until the fragment isn't what nearly every
+ * card says ("니다"), keeping the last draw if none qualifies.
+ */
+export function openingFragment(text: CardText, pool: CardText[], random: () => number): Fragment {
+  let fragment = randomFragment(text, random);
+  for (let i = 0; i < 12 && isRefusedProposal(fragment.text, pool); i += 1) fragment = randomFragment(text, random);
+  return fragment;
+}
+
 export function normalizeProposal(raw: string): string {
   return raw.trim().replace(/\s+/g, " ");
 }
@@ -233,4 +243,66 @@ export function scoreLines(round: Round, points: Record<HintKey, number>, table:
 
 export function totalScore(lines: ScoreLine[]): number {
   return Math.max(0, lines.reduce((sum, line) => sum + line.value, 0));
+}
+
+export interface PlayedRound {
+  proposals: { text: string; hit: boolean }[];
+  revealed: Set<number>;
+  wrongGuesses: string[];
+  livesLeft: number;
+  status: "playing" | "won" | "lost";
+}
+
+/**
+ * A round rebuilt from what was played: the opening fragment, the proposals and the
+ * answer submissions in order. Saved rounds keep only those, so lives can't be refilled by reloading.
+ */
+export function replayRound(
+  text: CardText,
+  answerId: string,
+  opening: Fragment,
+  proposals: string[],
+  guesses: string[],
+): PlayedRound {
+  const revealed = new Set(opening.offsets);
+  let livesLeft = LIVES;
+  let status: PlayedRound["status"] = "playing";
+  const played: PlayedRound["proposals"] = [];
+  for (const proposal of proposals) {
+    const hits = matchProposal(text, proposal);
+    played.push({ text: proposal, hit: hits.length > 0 });
+    hits.forEach((offset) => revealed.add(offset));
+    if (hits.length === 0) livesLeft -= 1;
+  }
+  const wrongGuesses: string[] = [];
+  for (const guess of guesses) {
+    if (guess === answerId) {
+      status = "won";
+      break;
+    }
+    wrongGuesses.push(guess);
+    livesLeft -= 1;
+  }
+  if (status === "playing" && livesLeft <= 0) status = "lost";
+  return { proposals: played, revealed, wrongGuesses, livesLeft: Math.max(0, livesLeft), status };
+}
+
+/** The fragment spanning `length` characters of the text from `start`, its spaces skipped; null when it holds no letter. */
+export function fragmentAt(text: CardText, start: number, length: number): Fragment | null {
+  if (start < 0 || length < 1 || start + length > text.plain.length) return null;
+  const offsets: number[] = [];
+  for (let i = start; i < start + length; i += 1) {
+    if (!/\s/.test(text.plain[i])) offsets.push(i);
+  }
+  if (!offsets.some((offset) => /[가-힣A-Za-z0-9]/.test(text.plain[offset]))) return null;
+  return { offsets, text: text.plain.slice(start, start + length).replace(/\s+/g, " ") };
+}
+
+/** The first place the card says `query`, as a fragment; null when it doesn't. */
+export function fragmentFromText(text: CardText, query: string): Fragment | null {
+  const normalized = normalizeProposal(query);
+  if (!normalized) return null;
+  const pattern = new RegExp(normalized.split(" ").map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"));
+  const match = pattern.exec(text.plain);
+  return match ? fragmentAt(text, match.index, match[0].length) : null;
 }

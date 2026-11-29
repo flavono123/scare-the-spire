@@ -94,6 +94,13 @@ export const COLORFUL_PHILOSOPHERS_PAGE_OG_IMAGE: PageOgImage = {
   alt: "다채로운 철학자들 — Colorful Philosophers",
 };
 
+export const INKY_PAGE_OG_IMAGE: PageOgImage = {
+  url: "/images/sts2/cards/blade_of_ink.webp",
+  width: 1000,
+  height: 760,
+  alt: "잉크투성이 — 잉크 칼날 Blade of Ink",
+};
+
 export const VEXING_PUZZLEBOX_PAGE_OG_IMAGE: PageOgImage = {
   url: "/images/sts2/events/wood_carvings.webp",
   width: 3440,
@@ -220,6 +227,11 @@ export const PAGE_OG_IMAGE_RULES = [
     pattern: "/vexing-puzzlebox/beta-art",
     label: "짜증나는 퍼즐상자 베타 아트",
     image: VEXING_PUZZLEBOX_PAGE_OG_IMAGE,
+  },
+  {
+    pattern: "/vexing-puzzlebox/inky",
+    label: "짜증나는 퍼즐상자 잉크투성이",
+    image: INKY_PAGE_OG_IMAGE,
   },
   {
     pattern: "/vexing-puzzlebox/rankings",

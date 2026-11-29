@@ -405,6 +405,22 @@
       }
     },
     {
+      "id": "inky",
+      "area": "zzapper",
+      "kind": "game",
+      "href": "/vexing-puzzlebox/inky",
+      "label": {
+        "game": "inky"
+      },
+      "token": "/images/sts2/enchantments/inky.webp",
+      "art": "/images/sts2/cards/blade_of_ink.webp",
+      "search": {
+        "ko": "짜퍼 잉크투성이 잉클릿 빈 카드 맞히기 일일 퀴즈",
+        "en": "inky inklet blank card daily guess quiz"
+      },
+      "exactRoute": true
+    },
+    {
       "id": "rankings",
       "area": "zzapper",
       "kind": "tool",

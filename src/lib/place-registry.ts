@@ -6,6 +6,7 @@ import {
   getPagestormNavTitle,
   getTransfigureNavTitle,
   getVexingPuzzleboxNavTitle,
+  getInkyNavTitle,
 } from "@/lib/borrowed-game-copy";
 import { getCodexNavGameLabel } from "@/lib/codex-nav-game-labels";
 import type { GameLocale, ServiceLocale } from "@/lib/i18n";
@@ -26,6 +27,7 @@ const GAME_LABELS = {
   decisionsDecisions: getDecisionsDecisionsNavTitle,
   pagestorm: getPagestormNavTitle,
   vexingPuzzlebox: getVexingPuzzleboxNavTitle,
+  inky: getInkyNavTitle,
   debate: getDebateNavTitle,
 } as const satisfies Record<string, (gameLocale: GameLocale) => string>;
 

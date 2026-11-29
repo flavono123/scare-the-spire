@@ -8,10 +8,7 @@ import type { VexingPuzzleboxGameCopy } from "@/lib/borrowed-game-copy";
 import { localizeHrefWithGameLocale, type GameLocale, type ServiceLocale } from "@/lib/i18n";
 import { TOYBOX_WIDE_SHELL_CLASS } from "@/lib/toybox-layout";
 import { placeLabel, placesInArea } from "@/lib/place-registry";
-import {
-  VEXING_PUZZLEBOX_BACKGROUND_SRC,
-  VEXING_PUZZLEBOX_TOKEN_SRC,
-} from "@/lib/vexing-puzzlebox";
+import { VEXING_PUZZLEBOX_BACKGROUND_SRC, VEXING_PUZZLEBOX_HREF } from "@/lib/vexing-puzzlebox";
 import { serviceMessages } from "@/messages/service";
 
 export function VexingPuzzleboxShell({
@@ -21,40 +18,46 @@ export function VexingPuzzleboxShell({
   gameLocale,
   children,
 }: {
-  active: "connections" | "beta-art" | "rankings";
+  active: "connections" | "beta-art" | "inky" | "rankings";
   gameCopy: VexingPuzzleboxGameCopy;
   serviceLocale: ServiceLocale;
   gameLocale: GameLocale;
   children: ReactNode;
 }) {
   const copy = serviceMessages[serviceLocale].vexingPuzzlebox;
-  const tabs = placesInArea("zzapper")
-    .filter((place) => place.kind !== "hub")
-    .map((place) => ({
-      id: place.id,
-      label: placeLabel(place, serviceLocale, gameLocale),
-      href: place.href,
-      icon: place.token,
-    }));
+  const places = placesInArea("zzapper").filter((place) => place.kind !== "hub");
+  const tabs = places.map((place) => ({
+    id: place.id,
+    label: placeLabel(place, serviceLocale, gameLocale),
+    href: place.href,
+    icon: place.token,
+  }));
+  // Each game heads its page like a Toy Box service: its own token, name, art and line.
+  const current = places.find((place) => place.id === active);
+  const hero = { connections: copy.guide, "beta-art": copy.heroBetaArt, inky: copy.heroInky, rankings: undefined }[active];
 
   return (
     <div className="relative isolate min-h-[calc(100svh-3rem)]" data-vexing-puzzlebox-page={active}>
-      <ServiceBackground src={VEXING_PUZZLEBOX_BACKGROUND_SRC} />
+      <ServiceBackground src={current?.art ?? VEXING_PUZZLEBOX_BACKGROUND_SRC} />
       <div className={TOYBOX_WIDE_SHELL_CLASS}>
         <header className="flex items-center gap-3">
           <Image
-            src={VEXING_PUZZLEBOX_TOKEN_SRC}
-            alt={gameCopy.title}
+            src={current?.token ?? ""}
+            alt=""
             width={56}
             height={56}
             className="h-14 w-14 shrink-0 object-contain drop-shadow"
           />
           <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">
+              <Link href={localizeHrefWithGameLocale(VEXING_PUZZLEBOX_HREF, serviceLocale, gameLocale)} prefetch={false} className="hover:text-foreground">
+                {gameCopy.title}
+              </Link>
+            </p>
             <h1 className="font-service text-xl font-bold text-primary sm:text-3xl">
-              {gameCopy.title}
+              {current ? placeLabel(current, serviceLocale, gameLocale) : gameCopy.title}
             </h1>
-            <h2 className="mt-0.5 text-sm text-muted-foreground">{copy.subtitle}</h2>
-            {gameCopy.hero && <p className="mt-0.5 text-xs text-red-300/90">{gameCopy.hero}</p>}
+            {hero && <h2 className="mt-0.5 font-game-text text-sm text-zinc-300">{hero}</h2>}
           </div>
         </header>
         {/* On phones the icon stacks over the label: three labels side by side outgrow 320px. */}

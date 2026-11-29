@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { cardKey, decodeShare, encodeShare, openPuzzleCount, puzzleDate } from "../src/lib/inky-daily";
 import { getCodexCards } from "../src/lib/codex-data";
 import {
   SCORE,
@@ -8,7 +9,10 @@ import {
   hintPoints,
   isRefusedProposal,
   matchProposal,
+  fragmentAt,
+  fragmentFromText,
   randomFragment,
+  replayRound,
   scoreLines,
   totalScore,
 } from "../src/lib/blank-card";
@@ -79,6 +83,33 @@ async function main() {
   // "다." ends the first sentence, so its 18 letters give 14 three-letter runs; the fourth (를, 5, 얻) reaches across two spaces.
   const sequence = [0.1, 3.5 / 14];
   assert.equal(randomFragment(backflip, () => sequence.shift() ?? 0).text, "를 5 얻");
+  // A saved round replays to the same lives and status.
+  const bText = cardText(byId.get("BLUDGEON")!);
+  const opening = fragmentFromText(bText, "피해")!;
+  const lostRound = replayRound(bText, "BLUDGEON", opening, ["피해", "방어도", "취약"], ["BASH", "STRIKE"]);
+  assert.equal(lostRound.status, "lost");
+  assert.equal(lostRound.livesLeft, 0);
+  const wonRound = replayRound(bText, "BLUDGEON", opening, ["방어도"], ["BLUDGEON"]);
+  assert.deepEqual([wonRound.status, wonRound.livesLeft], ["won", 2]);
+
+  // Shared fragments round-trip through their span, and the 24-bit card keys never collide.
+  assert.equal(new Set(pool.map((card) => cardKey(card.id))).size, pool.length);
+  const span = { start: opening.offsets[0], length: opening.offsets.at(-1)! - opening.offsets[0] + 1 };
+  assert.deepEqual(fragmentAt(bText, span.start, span.length)?.offsets, opening.offsets);
+  const shared = { cardKey: cardKey("BLUDGEON"), start: span.start, length: span.length, sharedAt: Date.parse("2026-11-29T06:31:00Z") };
+  const code = encodeShare(shared);
+  assert.equal(code.length, 12);
+  assert.ok(!code.includes("BLUDGEON"));
+  assert.deepEqual(decodeShare(code), shared);
+  assert.equal(decodeShare("AAAAAAAAAAAA"), null);
+
+  // Launch day opens #1-#8 (the 7 days before and the day itself) at midnight KST, then one a day.
+  assert.equal(openPuzzleCount(Date.parse("2026-11-30T14:59:00Z"), 656), 0);
+  assert.equal(openPuzzleCount(Date.parse("2026-11-30T15:00:00Z"), 656), 8);
+  assert.equal(openPuzzleCount(Date.parse("2026-12-02T15:00:00Z"), 656), 10);
+  assert.equal(puzzleDate(1), "2026-11-24");
+  assert.equal(puzzleDate(8), "2026-12-01");
+
   console.log(`blank-card selfcheck ok (${pool.length} answers)`);
 }
 

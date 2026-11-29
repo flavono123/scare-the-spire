@@ -121,6 +121,26 @@ export interface PatchBackstabGameCopy {
   transfigureCta: string;
 }
 
+/** 잉크투성이 (짜퍼): the Inklet's bubble lines and banners, borrowed from other speakers of the game. */
+export interface InkyGameCopy {
+  /** enchantments INKY.title */
+  title: string;
+  /** monsters INKLET.name */
+  inkletName: string;
+  /** A word comes back. */
+  successLines: string[];
+  /** A missing word or a wrong card. */
+  failureLines: string[];
+  /** A refused word: one letter, or what nearly every card says. */
+  forbiddenLines: string[];
+  /** FAT_GREMLIN flee banter, when the card is named. */
+  solvedLine: string;
+  /** TABLET_OF_TRUTH.loss with the player and 잉크투성이 filled in. */
+  lossBanner: string;
+  /** THE_ARCHITECT.talk.DEFECT.0-1r.char, the label of a share link's opening fragment. */
+  randomSentence: string;
+}
+
 export interface BorrowedGameCopyPayload {
   chemicalXPlaceholder: string;
   comboPlaceholder: string;
@@ -135,4 +155,5 @@ export interface BorrowedGameCopyPayload {
   pagestorm: PagestormGameCopy;
   debate: DebateGameCopy;
   vexingPuzzlebox: VexingPuzzleboxGameCopy;
+  inky: InkyGameCopy;
 }

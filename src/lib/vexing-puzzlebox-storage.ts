@@ -1,3 +1,4 @@
+import type { HintKey } from "@/lib/blank-card";
 import type { RunDisplay } from "@/lib/vexing-puzzlebox-score";
 
 const STORAGE_KEY = "sts-vexing-puzzlebox-v1";
@@ -19,6 +20,14 @@ export type ConnectionsProgress = {
   shown?: RunDisplay;
 };
 
+/** A 잉크투성이 round as played so far; lives, attempts and status replay from it. */
+export type InkyProgress = {
+  proposals: string[];
+  /** Card ids submitted as the answer, the winning one included. */
+  guesses: string[];
+  hints: HintKey[];
+};
+
 /** The picture / game-language name / English name toggles, as last set. */
 export type StoredItemDisplay = { token: boolean; local: boolean; original: boolean };
 
@@ -33,6 +42,10 @@ type VexingPuzzleboxRecord = {
   scores?: Partial<Record<"connections" | "beta-quiz", Record<string, LocalBestScore>>>;
   /** Toggles by game locale, shared by both games and every board. Missing in older saves. */
   display?: Record<string, StoredItemDisplay>;
+  /** 잉크투성이 rounds by puzzle number. Missing in older saves. */
+  inky?: Record<string, InkyProgress>;
+  /** The 잉크투성이 tutorial opened once on its own. */
+  inkyTutorialSeen?: boolean;
 };
 
 function emptyRecord(): VexingPuzzleboxRecord {
@@ -61,6 +74,26 @@ export function recordLocalScore(
     next = scores;
   });
   return next;
+}
+
+export function readInkyProgress(): Record<string, InkyProgress> {
+  return readVexingPuzzleboxRecord().inky ?? {};
+}
+
+export function writeInkyProgress(puzzle: number, progress: InkyProgress): void {
+  updateVexingPuzzleboxRecord((record) => {
+    record.inky = { ...record.inky, [puzzle]: progress };
+  });
+}
+
+export function readInkyTutorialSeen(): boolean {
+  return readVexingPuzzleboxRecord().inkyTutorialSeen === true;
+}
+
+export function markInkyTutorialSeen(): void {
+  updateVexingPuzzleboxRecord((record) => {
+    record.inkyTutorialSeen = true;
+  });
 }
 
 export function readStoredItemDisplay(gameLocale: string): StoredItemDisplay | null {

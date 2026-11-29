@@ -275,6 +275,8 @@ function mainCases() {
     ...page("/en/vexing-puzzlebox", "service"),
     ...page("/vexing-puzzlebox/connections", "service"),
     ...page("/ja/vexing-puzzlebox/connections", "service"),
+    ...page("/vexing-puzzlebox/inky", "service"),
+    ...page("/en/vexing-puzzlebox/inky", "service"),
     ...page("/toybox", "service"),
     ...page("/en/toybox", "service"),
     ...page("/menu", "service"),

@@ -749,7 +749,6 @@ export function ConnectionsClient({
         />
       ) : (
         <>
-          <p className="mb-3 text-center text-sm font-semibold">{copy.guide}</p>
           <div className="mb-3 flex items-center justify-center gap-3">
             <DisplayToggles
               display={display}

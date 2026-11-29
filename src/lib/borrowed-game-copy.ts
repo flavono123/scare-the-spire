@@ -13,6 +13,7 @@ import type {
   ThisOrThatGameCopy,
   TransfigureGameCopy,
   VexingPuzzleboxGameCopy,
+  InkyGameCopy,
 } from "@/lib/borrowed-game-copy-types";
 
 export type {
@@ -27,6 +28,7 @@ export type {
   ThisOrThatGameCopy,
   TransfigureGameCopy,
   VexingPuzzleboxGameCopy,
+  InkyGameCopy,
 };
 
 const ENGLISH_GAME_LOCALE: GameLocale = "eng";
@@ -119,6 +121,14 @@ export async function getVexingPuzzleboxGameCopy(
   gameLocale: GameLocale,
 ): Promise<VexingPuzzleboxGameCopy> {
   return getBorrowedGameCopy(gameLocale).vexingPuzzlebox;
+}
+
+export async function getInkyGameCopy(gameLocale: GameLocale): Promise<InkyGameCopy> {
+  return getBorrowedGameCopy(gameLocale).inky;
+}
+
+export function getInkyNavTitle(gameLocale: GameLocale): string {
+  return getBorrowedGameCopy(gameLocale).inky.title;
 }
 
 export function getVexingPuzzleboxNavTitle(gameLocale: GameLocale): string {

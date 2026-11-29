@@ -12,7 +12,9 @@ import StaticImage from "@/components/ui/static-image";
 import { useMerchantSay } from "@/components/vexing-puzzlebox/merchant-feedback";
 import type { CodexCard, CodexKeyword, MonsterSpineAsset } from "@/lib/codex-types";
 import { MonsterSpineStage } from "@/components/codex/monster-spine-stage";
-import { BlankCardCopyPanel } from "./copy-panel";
+import { InkyCopyPanel } from "./copy-panel";
+import type { InkyGameCopy } from "@/lib/borrowed-game-copy-types";
+import type { InkyProgress } from "@/lib/vexing-puzzlebox-storage";
 import type { GameLocale } from "@/lib/i18n";
 import {
   HINTS,
@@ -25,9 +27,11 @@ import {
   isRefusedProposal,
   matchProposal,
   normalizeProposal,
-  randomFragment,
+  openingFragment,
+  replayRound,
   scoreLines,
   totalScore,
+  type Fragment,
   type HintKey,
   type ScoreLine,
 } from "@/lib/blank-card";
@@ -36,8 +40,9 @@ import { playPurchaseFailedWiggle } from "@/lib/merchant-feedback";
 import { matchEntities } from "@/lib/chemical-utils";
 import type { EntityInfo } from "@/components/patch-note-renderer";
 import { HintRoulette, type HintOption } from "./hint-roulette";
-import { BlankCardScoreCalculator } from "./score-calculator";
-import { BlankCardScoreBoard } from "./score-board";
+import { InkyScoreCalculator } from "./score-calculator";
+import { InkyScoreBoard } from "./score-board";
+import { InkySharePanel } from "./share-panel";
 
 // Near-black grayscale: darker than any game frame (curse frames sit at v=0.55), so a ghost never reads as a real value.
 const GHOST_FILTER = "grayscale(1) brightness(0.3)";
@@ -120,6 +125,12 @@ interface Flight {
 
 type Status = "playing" | "won" | "lost";
 
+/** What is being played: a daily puzzle, a shared link, or the dev page's free rounds. */
+export type InkyRound =
+  | { kind: "daily"; puzzle: number; answerId: string; seed: number }
+  | { kind: "shared"; answerId: string; opening: Fragment }
+  | { kind: "dev"; answerId: string; seed: number };
+
 function pickAnswer(cards: CodexCard[], id?: string): CodexCard {
   return cards.find((card) => card.id === id) ?? cards[Math.floor(Math.random() * cards.length)];
 }
@@ -153,13 +164,16 @@ function playWhiteFlash(elements: HTMLElement[]): void {
   }
 }
 
-export default function BlankCardGame({
+export default function InkyGame({
   cards,
   keywords,
   colorLabels,
   version,
-  initialCardId,
-  seed,
+  round,
+  saved,
+  onProgress,
+  copy,
+  dev = false,
   gameLocale,
   inklet,
 }: {
@@ -167,8 +181,13 @@ export default function BlankCardGame({
   keywords: CodexKeyword[];
   colorLabels: Record<string, string>;
   version: string;
-  initialCardId: string;
-  seed: number;
+  round: InkyRound;
+  /** A daily round played earlier, replayed into place. */
+  saved?: InkyProgress;
+  onProgress?: (progress: InkyProgress) => void;
+  copy: InkyGameCopy;
+  /** The dev page: free rounds, test controls and tuning panels. */
+  dev?: boolean;
   /** The visitor's locale. The game is Korean only, which a non-Korean visitor sees marked. */
   gameLocale: GameLocale;
   /** The Inklet's Spine asset; null falls back to its still. */
@@ -218,17 +237,24 @@ export default function BlankCardGame({
     [keywords, poolTexts],
   );
 
-  const [answer, setAnswer] = useState<CodexCard>(() => pickAnswer(cards, initialCardId));
-  // A random 2-3 letter run of the text sits in place from the start.
-  const [opening, setOpening] = useState(() => randomFragment(texts.get(answer.id)!, seededRandom(seed)));
-  const [hints, setHints] = useState<Partial<Record<HintKey, string>>>({});
-  const [lives, setLives] = useState(LIVES);
+  const [answer, setAnswer] = useState<CodexCard>(() => pickAnswer(cards, round.answerId));
+  // A 2-3 letter run of the text sits in place from the start: the same one for everyone on a daily puzzle.
+  const [opening, setOpening] = useState(() => (round.kind === "shared"
+    ? round.opening
+    : openingFragment(texts.get(answer.id)!, poolTexts, seededRandom(round.seed))));
+  // A saved round replays into place, lives and all.
+  const [played] = useState(() => replayRound(texts.get(answer.id)!, answer.id, opening, saved?.proposals ?? [], saved?.guesses ?? []));
+  const [hints, setHints] = useState<Partial<Record<HintKey, string>>>(
+    () => Object.fromEntries((saved?.hints ?? []).map((key) => [key, hintValue(answer, key)])) as Partial<Record<HintKey, string>>,
+  );
+  const [lives, setLives] = useState(played.livesLeft);
   const [hurt, setHurt] = useState(0);
-  const [attempts, setAttempts] = useState(0);
-  const [submissions, setSubmissions] = useState(0);
-  const [proposals, setProposals] = useState<Proposal[]>([]);
-  const [wrongGuesses, setWrongGuesses] = useState<string[]>([]);
-  const [revealed, setRevealed] = useState<Set<number>>(() => new Set(opening.offsets));
+  const [attempts, setAttempts] = useState(played.proposals.length);
+  const [submissions, setSubmissions] = useState(saved?.guesses.length ?? 0);
+  const [proposals, setProposals] = useState<Proposal[]>(played.proposals);
+  const [wrongGuesses, setWrongGuesses] = useState<string[]>(played.wrongGuesses);
+  const [guesses, setGuesses] = useState<string[]>(saved?.guesses ?? []);
+  const [revealed, setRevealed] = useState<Set<number>>(() => played.revealed);
   const [landed, setLanded] = useState<Set<number>>(() => new Set(opening.offsets));
   const [flight, setFlight] = useState<Flight | null>(null);
   const [landing, setLanding] = useState<"write" | "fly">("write");
@@ -239,7 +265,7 @@ export default function BlankCardGame({
   const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE_QUERY).matches, () => true);
   /** Where the Inklet is on this screen: its stage under the inputs, or its icon in the word row. */
   const inkletAnchor = () => inkletRef.current ?? inkletIconRef.current;
-  const [status, setStatus] = useState<Status>("playing");
+  const [status, setStatus] = useState<Status>(played.status);
   const [tick, setTick] = useState(0);
   const [speed, setSpeed] = useState<number>(DEFAULT_SPEED);
   const [word, setWord] = useState("");
@@ -257,6 +283,13 @@ export default function BlankCardGame({
   const clones = useRef<HTMLElement[]>([]);
 
   const text = texts.get(answer.id)!;
+
+  // Every proposal, answer and hint is saved as it happens.
+  const save = (next: { proposals?: string[]; guesses?: string[]; hints?: HintKey[] }) => onProgress?.({
+    proposals: next.proposals ?? proposals.map((p) => p.text),
+    guesses: next.guesses ?? guesses,
+    hints: next.hints ?? (Object.keys(hints) as HintKey[]),
+  });
   const slotStarts = useMemo(() => new Map(text.slots.map((slot) => [slot.slot, slot.start])), [text]);
   const hintsUsed = HINT_KEYS.filter((key) => hints[key] !== undefined);
 
@@ -441,6 +474,7 @@ export default function BlankCardGame({
     setAttempts((value) => value + 1);
     const hits = matchProposal(text, proposal);
     setProposals((current) => [...current, { text: proposal, hit: hits.length > 0 }]);
+    save({ proposals: [...proposals.map((p) => p.text), proposal] });
     setWord("");
     if (hits.length === 0) {
       playPurchaseFailedWiggle(form);
@@ -465,8 +499,11 @@ export default function BlankCardGame({
   const submitAnswer = (card: CodexCard) => {
     if (status !== "playing" || wrongGuesses.includes(card.id)) return;
     setSubmissions((value) => value + 1);
+    setGuesses((current) => [...current, card.id]);
+    save({ guesses: [...guesses, card.id] });
     setGuessQuery("");
     if (card.id === answer.id) {
+      if (tileRef.current) say("space", tileRef.current);
       setStatus("won");
       return;
     }
@@ -481,6 +518,7 @@ export default function BlankCardGame({
   const revealHint = (key: HintKey) => {
     if (status !== "playing") return;
     setHints((current) => ({ ...current, [key]: hintValue(answer, key) }));
+    save({ hints: [...(Object.keys(hints) as HintKey[]), key] });
     setFlash((current) => ({ key, n: (current?.n ?? 0) + 1 }));
   };
 
@@ -494,7 +532,7 @@ export default function BlankCardGame({
   const newRound = (next?: CodexCard) => {
     clearClones();
     const nextAnswer = next ?? pickAnswer(cards);
-    const nextOpening = randomFragment(texts.get(nextAnswer.id)!);
+    const nextOpening = openingFragment(texts.get(nextAnswer.id)!, poolTexts, Math.random);
     setAnswer(nextAnswer);
     setOpening(nextOpening);
     setHints({});
@@ -504,6 +542,7 @@ export default function BlankCardGame({
     setSubmissions(0);
     setProposals([]);
     setWrongGuesses([]);
+    setGuesses([]);
     setRevealed(new Set(nextOpening.offsets));
     setLanded(new Set(nextOpening.offsets));
     setFlight(null);
@@ -586,7 +625,7 @@ export default function BlankCardGame({
   };
 
   return (
-    <main className="min-h-screen bg-[#0c0d11] px-4 py-6 text-zinc-100">
+    <div className="text-zinc-100">
       <style>{`
         @keyframes blank-card-land { 0% { text-shadow: 0 0 14px #ffe08a, 0 0 4px #fff; } 100% { text-shadow: inherit; } }
         .blank-card-landed { animation: blank-card-land 900ms ease-out; }
@@ -600,7 +639,7 @@ export default function BlankCardGame({
       <div className="mx-auto flex max-w-4xl flex-col items-center gap-8 md:flex-row md:items-start md:justify-center">
         <section className="flex flex-col items-center gap-3">
           <div className="flex w-full items-center justify-between text-sm">
-            <span className="flex items-center gap-1" aria-label={`라이프 ${lives}`}>
+            <span className="flex items-center gap-1" aria-label={`라이프 ${lives}`} data-inky-tour="lives">
               {Array.from({ length: LIVES }, (_, i) => (
                 <StaticImage
                   key={`${i}-${i === lives ? hurt : 0}`}
@@ -624,6 +663,7 @@ export default function BlankCardGame({
           {/* A lighter table keeps the near-black ghost readable. */}
           <div
             ref={cardRef}
+            data-inky-tour="card"
             className="relative rounded-2xl px-8 py-6"
             style={{ background: "radial-gradient(circle at 50% 40%, #4a4f5c 0%, #262a33 75%)" }}
           >
@@ -654,18 +694,22 @@ export default function BlankCardGame({
 
         <section className="flex w-full max-w-sm flex-col gap-5">
           {status !== "playing" ? (
-            <BlankCardScoreBoard
+            <>
+            <InkyScoreBoard
               key={`${answer.id}-${status}`}
               solved={status === "won"}
+              lossBanner={copy.lossBanner}
               answerName={answer.name}
               lines={lines}
               total={totalScore(lines)}
               iconFor={lineIcon}
               salt={salt}
             />
+            <InkySharePanel text={text} answerId={answer.id} opening={opening} label={copy.randomSentence} />
+            </>
           ) : (
             <>
-              <form ref={formRef} onSubmit={onWordSubmit} className="flex flex-col gap-2">
+              <form ref={formRef} onSubmit={onWordSubmit} className="flex flex-col gap-2" data-inky-tour="word">
                 <label htmlFor="blank-card-word" className="text-base font-semibold text-primary">문구</label>
                 <div className="flex gap-2">
                   {!wide && (
@@ -738,7 +782,7 @@ export default function BlankCardGame({
                 )}
               </form>
 
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2" data-inky-tour="guess">
                 <label htmlFor="blank-card-guess" className="text-base font-semibold text-zinc-400">정답</label>
                 <input
                   id="blank-card-guess"
@@ -793,6 +837,7 @@ export default function BlankCardGame({
                 </div>
               )}
 
+              <div data-inky-tour="hints">
               <HintRoulette
                 options={hintOptions}
                 answer={Object.fromEntries(HINT_KEYS.map((key) => [key, hintValue(answer, key)])) as Record<HintKey, string>}
@@ -802,9 +847,11 @@ export default function BlankCardGame({
                 labels={HINT_LABELS}
                 onReveal={revealHint}
               />
+              </div>
             </>
           )}
 
+          {dev && (
           <button
             type="button"
             onClick={() => newRound()}
@@ -812,7 +859,9 @@ export default function BlankCardGame({
           >
             새 판
           </button>
+          )}
 
+          {dev && (
           <details className="rounded border border-dashed border-zinc-700 px-3 py-2 text-sm text-zinc-400">
             <summary className="cursor-pointer">테스트</summary>
             <div className="mt-3 flex flex-col gap-3">
@@ -872,20 +921,27 @@ export default function BlankCardGame({
               </div>
             </div>
           </details>
+          )}
         </section>
       </div>
-      <BlankCardScoreCalculator
+      {dev && (
+      <>
+      <InkyScoreCalculator
         answerName={answer.name}
+        lossBanner={copy.lossBanner}
         points={points}
         hintLabels={HINT_LABELS}
         hintIcon={(key) => hintOptions[key][0]?.icon ?? CURSE_ICON}
         iconFor={lineIcon}
       />
       <InkFxPanel value={inkFx} onChange={setInkFx} />
-      <BlankCardCopyPanel
+      <InkyCopyPanel
+        copy={copy}
         scoreLabels={[...scoreLines({ solved: true, hintsUsed: [], attempts: 0, submissions: 1, livesLeft: 1 }, points).map((line) => line.label), "실패"]}
       />
-    </main>
+      </>
+      )}
+    </div>
   );
 }
 

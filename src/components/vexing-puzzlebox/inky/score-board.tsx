@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import StaticImage from "@/components/ui/static-image";
-import { gameOverLoseBanner, gameOverQuote } from "@/lib/game-over-copy";
+import { RichText } from "@/components/rich-text";
+import { gameOverQuote } from "@/lib/game-over-copy";
 import type { ScoreLine } from "@/lib/blank-card";
 import { cn } from "@/lib/utils";
 
@@ -10,8 +11,9 @@ import { cn } from "@/lib/utils";
 const BANNER_MS = 900;
 const LINE_MS = 450;
 
-export function BlankCardScoreBoard({
+export function InkyScoreBoard({
   solved,
+  lossBanner,
   answerName,
   lines,
   total,
@@ -19,6 +21,8 @@ export function BlankCardScoreBoard({
   salt,
 }: {
   solved: boolean;
+  /** The 진리의 석판 loss line with 잉크투성이 in it. */
+  lossBanner: string;
   answerName: string;
   lines: ScoreLine[];
   total: number;
@@ -34,8 +38,8 @@ export function BlankCardScoreBoard({
 
   return (
     <div className="flex w-full flex-col items-center gap-2 rounded-lg border border-zinc-700 bg-black/60 p-4" data-blank-card-score={total}>
-      <div className={cn("font-game-title text-3xl [text-shadow:0_2px_0_#000]", solved ? "text-[#efc851]" : "rich-jitter text-red-100")}>
-        {solved ? answerName : gameOverLoseBanner("kor", salt)}
+      <div className={cn("font-game-title text-3xl [text-shadow:0_2px_0_#000]", solved ? "text-[#efc851]" : "text-center text-xl text-red-100")}>
+        {solved ? answerName : <RichText text={lossBanner} />}
       </div>
       {!solved && (
         <>

@@ -1,58 +1,46 @@
-import fs from "fs/promises";
-import path from "path";
 import sts2Meta from "../../../../../../data/sts2/meta.json";
 import { VexingPuzzleboxEffects } from "@/components/vexing-puzzlebox/vexing-puzzlebox-effects";
-import { getVexingPuzzleboxGameCopy } from "@/lib/borrowed-game-copy";
-import { getCodexCards, getCodexKeywords } from "@/lib/codex-data";
-import { isBlankCardAnswer } from "@/lib/blank-card";
+import { InkletLinesProvider } from "@/components/vexing-puzzlebox/inky/inklet-lines-provider";
+import InkyGame from "@/components/vexing-puzzlebox/inky/inky-game";
+import { getInkyGameCopy, getVexingPuzzleboxGameCopy } from "@/lib/borrowed-game-copy";
 import { isGameLocale } from "@/lib/i18n";
-import type { MonsterSpineAsset } from "@/lib/codex-types";
-import { InkletLinesProvider } from "./inklet-lines-provider";
-import BlankCardGame from "./blank-card-game";
+import { getInkyData } from "@/lib/inky-data";
 
 /** A fresh seed per request: this server component renders once per round. */
 function drawSeed(): number {
   return Math.floor(Math.random() * 2 ** 32);
 }
 
-/** `locale` stands in for the visitor's game locale (`?locale=eng`) until the game has a localized route. */
+/** `locale` stands in for the visitor's game locale (`?locale=eng`). Free rounds with the test and tuning panels. */
 export default async function BlankCardDevPage({ cardId, locale }: { cardId?: string; locale?: string }) {
-  const [cards, keywords, gameCopy, characters, inklet] = await Promise.all([
-    getCodexCards({ gameLocale: "kor" }),
-    getCodexKeywords({ gameLocale: "kor" }),
+  const [data, gameCopy, copy] = await Promise.all([
+    getInkyData(),
     getVexingPuzzleboxGameCopy("kor"),
-    fs.readFile(path.join(process.cwd(), "data/sts2/kor/characters.json"), "utf-8")
-      .then((raw) => JSON.parse(raw) as { id: string; name: string }[]),
-    fs.readFile(path.join(process.cwd(), "data/sts2/monster-spine-assets.json"), "utf-8")
-      .then((raw) => (JSON.parse(raw) as MonsterSpineAsset[]).find((asset) => asset.id === "INKLET") ?? null),
+    getInkyGameCopy("kor"),
   ]);
-  const pool = cards.filter(isBlankCardAnswer);
+  const pool = data.cards;
   // One server-drawn seed picks the answer and its opening fragment, so the browser hydrates the same round.
   const seed = drawSeed();
   const answerId = pool.some((card) => card.id === cardId?.toUpperCase())
     ? cardId!.toUpperCase()
     : pool[seed % pool.length].id;
-  const colorLabels: Record<string, string> = {
-    ...Object.fromEntries(characters.map((c) => [c.id.toLowerCase(), c.name])),
-    colorless: "무색",
-    curse: "저주",
-    token: "토큰",
-  };
-  // The 짜퍼 effects give the merchant's bubble and the puzzlebox sounds.
   return (
-    <VexingPuzzleboxEffects gameCopy={gameCopy}>
-      <InkletLinesProvider>
-      <BlankCardGame
-        inklet={inklet}
-        cards={pool}
-        keywords={keywords}
-        colorLabels={colorLabels}
-        version={sts2Meta.version}
-        initialCardId={answerId}
-        seed={seed}
-        gameLocale={locale && isGameLocale(locale) ? locale : "kor"}
-      />
-      </InkletLinesProvider>
-    </VexingPuzzleboxEffects>
+    <main className="min-h-screen bg-[#0c0d11] px-4 py-6">
+      <VexingPuzzleboxEffects gameCopy={gameCopy}>
+        <InkletLinesProvider copy={copy}>
+          <InkyGame
+            inklet={data.inklet}
+            cards={pool}
+            keywords={data.keywords}
+            colorLabels={data.colorLabels}
+            version={sts2Meta.version}
+            round={{ kind: "dev", answerId, seed }}
+            copy={copy}
+            dev
+            gameLocale={locale && isGameLocale(locale) ? locale : "kor"}
+          />
+        </InkletLinesProvider>
+      </VexingPuzzleboxEffects>
+    </main>
   );
 }

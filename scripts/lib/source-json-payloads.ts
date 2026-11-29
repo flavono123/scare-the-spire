@@ -22,6 +22,7 @@ import type {
   ThisOrThatGameCopy,
   TransfigureGameCopy,
   VexingPuzzleboxGameCopy,
+  InkyGameCopy,
 } from "../../src/lib/borrowed-game-copy-types";
 import type { ToyBoxNewsPayload } from "../../src/lib/toy-box-news-types";
 
@@ -770,6 +771,61 @@ async function buildVexingPuzzleboxGameCopy(
   };
 }
 
+/** Korean particle markers such as (이)가 / (은)는 / (을)를, picked by the last syllable before them. */
+function resolveKoreanParticles(text: string): string {
+  return text.replace(/([가-힣])(?:\[\/[a-z]+\])?\((이|은|을)\)(가|는|를)/g, (match, last: string, withFinal: string, withoutFinal: string) => {
+    const hasFinal = (last.charCodeAt(0) - 0xac00) % 28 !== 0;
+    return match.replace(/\((이|은|을)\)(가|는|를)$/, hasFinal ? withFinal : withoutFinal);
+  });
+}
+
+async function buildInkyGameCopy(gameLocale: GameLocale): Promise<InkyGameCopy> {
+  const read = (table: string, key: string) => readGameTextWithEnglishFallback(gameLocale, table, key);
+  const [title, inkletName, successLines, failureLines, forbiddenLines, solvedLine, loss, you, randomSentence] = await Promise.all([
+    read("enchantments", "INKY.title"),
+    read("monsters", "INKLET.name"),
+    Promise.all([
+      read("monsters", "KIN_PRIEST.followersDeathLine"),
+      read("monsters", "MECHA_KNIGHT.SHIELDS_DOWN.dialogue"),
+      read("ancients", "THE_ARCHITECT.talk.FOOL.1-2r.ancient"),
+      read("ancients", "THE_ARCHITECT.talk.FOOL.2-2.ancient"),
+    ]),
+    Promise.all([
+      read("ancients", "THE_ARCHITECT.talk.DEFECT.2-2r.ancient"),
+      read("ancients", "THE_ARCHITECT.talk.FOOL.0-2r.ancient"),
+      read("ancients", "TEZCATARA.talk.REGENT.2-2.ancient"),
+      read("ancients", "THE_ARCHITECT.talk.IRONCLAD.2-0r.ancient"),
+    ]),
+    Promise.all([
+      read("combat_messages", "UNPLAYABLE"),
+      read("combat_messages", "HAND_FULL"),
+      read("combat_messages", "BLOCKED_BY_HOOK"),
+      read("ancients", "THE_ARCHITECT.talk.REGENT.0-1.ancient"),
+    ]),
+    read("monsters", "FAT_GREMLIN.moves.FLEE.banter"),
+    read("events", "TABLET_OF_TRUTH.loss"),
+    // The game has no word for the player here; Korean says 당신 as its events do.
+    Promise.resolve(gameLocale === "kor" ? "당신" : "You"),
+    read("ancients", "THE_ARCHITECT.talk.DEFECT.0-1r.char"),
+  ]);
+  const inklet = inkletName || "Inklet";
+  const fill = (line: string) => resolveKoreanParticles(line.replace("{BlockingHook}", inklet));
+  // 잉크투성이 ends in a vowel, so the template's fixed 을 after {event} becomes 를.
+  const lossBanner = resolveKoreanParticles(
+    loss.replace("{character}", you).replace(/\{event\}(\[\/[a-z]+\])?을/, "{event}$1(을)를").replace("{event}", title),
+  );
+  return {
+    title: title || "Inky",
+    inkletName: inklet,
+    successLines: successLines.filter(Boolean),
+    failureLines: failureLines.filter(Boolean),
+    forbiddenLines: forbiddenLines.filter(Boolean).map(fill),
+    solvedLine: solvedLine || "",
+    lossBanner,
+    randomSentence: randomSentence || "<Random unintelligible sentence>",
+  };
+}
+
 async function buildFeedbackFormGameCopy(
   gameLocale: GameLocale,
 ): Promise<FeedbackFormGameCopy> {
@@ -819,6 +875,7 @@ export async function buildBorrowedGameCopyPayload(): Promise<Record<GameLocale,
         pagestorm,
         debate,
         vexingPuzzlebox,
+        inky,
       ] = await Promise.all([
         readGameTextWithEnglishFallback(
           gameLocale,
@@ -841,6 +898,7 @@ export async function buildBorrowedGameCopyPayload(): Promise<Record<GameLocale,
         buildPagestormGameCopy(gameLocale),
         buildDebateGameCopy(gameLocale),
         buildVexingPuzzleboxGameCopy(gameLocale),
+        buildInkyGameCopy(gameLocale),
       ]);
       return [
         gameLocale,
@@ -858,6 +916,7 @@ export async function buildBorrowedGameCopyPayload(): Promise<Record<GameLocale,
           pagestorm,
           debate,
           vexingPuzzlebox,
+          inky,
         },
       ] as const;
     }),

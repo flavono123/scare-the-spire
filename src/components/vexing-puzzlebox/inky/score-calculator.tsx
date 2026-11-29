@@ -12,7 +12,7 @@ import {
   type ScoreLine,
   type ScoreTable,
 } from "@/lib/blank-card";
-import { BlankCardScoreBoard } from "./score-board";
+import { InkyScoreBoard } from "./score-board";
 
 const NUMBER_CLASS = "w-16 rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-right text-zinc-100 outline-none focus:border-amber-400";
 
@@ -35,14 +35,16 @@ function NumberField({ label, value, min, onChange }: { label: string; value: nu
  * Builds a score screen without playing: the round's counts on one side, the point
  * values on the other, and the game-over board they make.
  */
-export function BlankCardScoreCalculator({
+export function InkyScoreCalculator({
   answerName,
+  lossBanner,
   points: defaultPoints,
   hintLabels,
   hintIcon,
   iconFor,
 }: {
   answerName: string;
+  lossBanner: string;
   points: Record<HintKey, number>;
   hintLabels: Record<HintKey, string>;
   hintIcon: (key: HintKey) => string;
@@ -131,7 +133,8 @@ export function BlankCardScoreCalculator({
               다시 보기
             </button>
           </div>
-          <BlankCardScoreBoard
+          <InkyScoreBoard
+            lossBanner={lossBanner}
             key={replay}
             solved={solved}
             answerName={answerName}
