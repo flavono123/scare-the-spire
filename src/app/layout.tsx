@@ -24,7 +24,8 @@ export const metadata: Metadata = {
   manifest: "/site.webmanifest",
   other: {
     "theme-color": "#1a1a2e",
-    "naver-site-verification": "3a4a92ed4d694d5e3e02163ac553ac6465ec4e5b",
+    // workers.dev property, then scare-the-spire.com; keep both while the old host 301s.
+    "naver-site-verification": ["3a4a92ed4d694d5e3e02163ac553ac6465ec4e5b", "87d77c7fd10963197aa9a359e8437ecf634efc08"],
   },
 };
 
