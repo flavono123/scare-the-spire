@@ -135,6 +135,18 @@
 - QA: 로컬 dev /byrdispatch(제목 아이콘·링크, 초록 점, NEW 3행). 확인 못 함: patch Worker·STS1 Worker 네비는 testbed에서 본다.
 - Commits: `b743c5de`, `b489b0d0`, `3c5c251e`, `e7100ee3`.
 
+### byrdispatch-2026-11-30
+- Feature: 섀소식 2026-11-30(ko·en, 캡처 6장 + 와 초 키 호버 GIF). NEW는 이제 장소 등록부를 손대지 않아도 최신 섀소식의 `### <장소 한국어 이름> (new)` 제목으로 켜진다(`byrdispatchSectionTitle`은 이름이 다를 때만). 이번엔 잉크투성이·점수(STS2)·점수(STS1). 메뉴 아이콘에 새 서비스(초록)와 새 글(노랑) 점이 같이 있으면 둘 다 겹쳐 보인다.
+- Expect: /byrdispatch 맨 위 2026-11-30. /menu와 상단바 메뉴 패널에 잉크투성이·점수 둘에 NEW. 새 글이 있는 상태에서 상단바 메뉴 지도 아이콘에 노란 점이 초록 점 왼쪽에 겹친다.
+- QA: 로컬 dev /byrdispatch(이미지 크기), /menu NEW 3곳, /dev/nav-indicators 두 점(dev 서버가 globals.css를 다시 빌드하지 않아 규칙을 페이지에 넣어 확인), `pnpm byrdispatch:new-check`. 확인 못 함: patch Worker 상단바.
+- Commits: `5c7a2ec6`, `51b47e17`, `49f5e8a7`.
+
+### v0114-ancient-talks
+- Feature: v0.114 풀과 아키텍트·다브·니오우 대사(캐릭터 상세 9개, 다브·니오우 상세에 풀 탭). `scripts/sync-sts2-ancient-dialogues.py`가 로컬라이제이션에서 캐릭터·고대의 존재 대사 목록을 다시 만들고 CI가 `--check`. 네크로바인더 한국어 대사 두 줄 수정 반영. 캐릭터 상세 대사와 아키텍트 이름이 게임 언어 문구로(게임 전용 언어가 영어로 나오던 것 수정).
+- Expect: /compendium/characters/fool 아키텍트 #1 "너는 대체 누구냐?", 다브 #1 "자네 그 밑에 뭘 숨기고 있는 건가?". /compendium/ancients/darv 풀 탭. /ja/compendium/characters/fool アーキテクト.
+- QA: 위 경로(로컬 dev), `validate-sts2-ancient-dialogue.ts`, `codex:validate`. 확인 못 함: 캐릭터 상세의 아키텍트 탭 아이콘은 여전히 글자(아키텍트 그림 없음).
+- Commits: `43ddde3d`.
+
 ### v0113-codex-backfill
 - Feature: v0.113.0 백과사전 백필(worktree `v0113-codex-backfill`을 `a822bf5c`로 병합). 새 캐릭터 풀(6번째 캐릭터: 타입·카드 타일 프레임·에너지 아이콘·필터·`[fool]` 색·캐릭터 페이지), 신규 카드 121·유물 17·포션 3·파워 39·이벤트 5·에포크 9·몬스터 2, 기존 카드 43장 갱신, 변경 기록(카드·유물·몬스터·이벤트·포션·파워), 베타 그림만 있는 유물·파워·에포크의 그림 표시, 티어 리스트·페이지스톰의 노랑/풀 색, 영문 짧은 이름 Fool, 패치 줄 생성과 옛 패치노트 공식 개명 반영, 패치 이력 인덱스 재검증(no-cache). 드레드 모드 값을 걸러 내도록 몬스터·조우 파서 수정.
 - Expect: /compendium/characters에 풀이 6번째로 나오고 /compendium/characters/fool이 체력 77·골드 99·시작 덱을 보인다. /compendium/cards?card=FOOLISH_SHOT 모달이 풀 프레임으로 뜬다. /compendium/relics?relic=bath_robes가 베타 그림으로 뜬다. /patches/0.113.0의 새 이름이 모두 링크된다. /compendium/monsters/infested_prism 패치 이력에 v0.113.0이 있다. 옛 버전 선택 시 새 카드·유물이 보이지 않는다. 정적 파일은 약 16,000개.
