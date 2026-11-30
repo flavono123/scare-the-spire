@@ -10,11 +10,6 @@
 | 이름 | 브랜치 | 목적 | 상태 |
 |---|---|---|---|
 | domain-migration-c54d7b | claude/domain-migration-c54d7b | 도메인 이전(레거시 호스트 안내, 리다이렉트, robots/sitemap) | 11커밋, main보다 332 뒤처짐. 2026-10-26 정기 배포에서 제외 |
-| step3-reads | step3/reads | Supabase 이관 3단계: 읽기를 D1으로(`read.<group>` 플래그, 역사 강의서 요약 목록·R3r 원문) | testbed 확인 끝(모든 그룹 `read.<group>` = d1로 둠). `refactor/supabase-exit`에 병합 대기 |
-| supabase-exit | refactor/supabase-exit | Supabase → D1 이관. 계획은 [SUPABASE_EXIT_PLAN.md](../SUPABASE_EXIT_PLAN.md) 7절 | 2~5단계 코드를 2026-11-09 운영에 냈다(`438e5e86`). 운영은 5단계(모든 `source.<group>` = d1, 동기화 꺼짐, 쿠키 신원, 직접 쓰기 닫힘)다. 6단계 클라이언트 정리는 작업 묶음 WP0~WP-W가 병합됐고 WP-Z(WP-B 패치 릴 포함)는 병합 대기, 배포 전 |
-| step6-* | step6/<묶음> | 6단계 작업 묶음([STEP6_PLAN.md](../supabase-exit/STEP6_PLAN.md) 3절). 묶음마다 `.claude/worktrees/step6-<묶음>` | `step6/wp-z`가 마지막(`step6/patch-reels` 병합). `refactor/supabase-exit`에 병합한 뒤 worktree와 브랜치를 지운다 |
-| supabase-exit | refactor/supabase-exit | Supabase → D1 이관. 계획은 [SUPABASE_EXIT_PLAN.md](../SUPABASE_EXIT_PLAN.md) 7절 | 2~5단계 코드를 2026-11-09 운영에 냈다(`438e5e86`). 운영은 1단계 화면 전환(전 그룹 api)과 2단계 동기화·그림자가 켜져 있다. 3단계부터 계속한다 |
-| supabase-retire | refactor/supabase-retire | Supabase 이관 7단계 Worker 정리: Supabase 코드·cron·이관 플래그·`API_SUPABASE_*`·`supabase/` 제거, claim은 옛 토큰을 고정 키로만 받음 | 코드 끝, main 병합 전. 정기 배포로 낸다(cron은 `crons: []`로 지워짐) |
 
 ## Supabase 마이그레이션
 
@@ -33,6 +28,13 @@
 | 0007(4단계 전제: 토큰 서명 키 목록과 폐기 `api_verification_keys`, Worker 소유라 첫 복사의 다시 채우기가 건드리지 않음) | testbed 배포 때 적용(`step4/prereqs`) | 적용 안 함. 표가 없어도 지금과 같다(고정 키만, 1분에 한 번 읽기 실패) |
 
 ## 기능 기대치
+
+### supabase-exit-step7
+- Feature: Supabase 이관 7단계. main Worker에서 Supabase 코드가 모두 빠졌다(outbox 쓰기·미러·2단계 동기화와 cron·그림자 읽기·REST 어댑터·4단계 쓰기 게이트·이관 플래그·`API_SUPABASE_*`·`supabase/`·pglite). 저장소는 D1, 쓰기는 worker, 경로는 api, 신원은 쿠키로 고정. 남은 런타임 플래그는 `write.paused`. 옛 토큰 claim(고정 ES256 키, 상수 issuer)은 180일 기한(약 2027-05)까지 남긴다. 브라우저는 Worker가 거절한 옛 Supabase 세션을 `{}` claim 뒤 지우고, 화면의 "나"는 claim한 uid를 먼저 본다. 매일 돌던 `d1-reconcile` workflow 삭제(GitHub에서도 비활성). `outbox`·`sync_*`·`shadow_*` 표는 다음 정기 배포에 D1 마이그레이션으로 지운다.
+- Expect: 댓글·좋아요·글쓰기·역사 강의서 공유·퍼즐상자 제출이 그대로 된다. 새 방문자 `POST /api/auth/claim {}` → 200 `minted`. 배포된 main Worker에 cron 트리거가 없다. `write.paused` on이면 쓰기 503 `write_paused`, 읽기는 정상.
+- QA: worktree에서 tsc·lint·test:api·test:d1·worker-routing·api-identity 스펙·pre-push 통과. testbed smoke·qa:cf:testbed와 claim·쓰기 확인은 배포 세션에서.
+- Commits: `9379e709`, `76d58151`, 병합 `bab11aaf`(`86571aec`).
+
 
 <!--
 ### <항목-id>
