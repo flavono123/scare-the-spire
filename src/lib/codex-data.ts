@@ -1442,7 +1442,8 @@ function powerDescriptionText(
 ): { raw: string; description: string } {
   const description = gameText(gamePowers, `${l10nBase}.description`, fallbackDescription);
   const smartDescription = gamePowers[`${l10nBase}.smartDescription`]?.replace("{OwnerName}'s[/gold]의", "{OwnerName}[/gold]의");
-  if (smartDescription && (!smartDescription.includes("{OwnerName}") || vars.OwnerName)) {
+  // The stored raw text only helps when it names the owner; one with the same {OwnerName} is just an older copy.
+  if (smartDescription && (!smartDescription.includes("{OwnerName}") || vars.OwnerName || !fallbackRaw || fallbackRaw.includes("{OwnerName}"))) {
     return { raw: smartDescription, description: bakeDescription(description, vars) };
   }
 
