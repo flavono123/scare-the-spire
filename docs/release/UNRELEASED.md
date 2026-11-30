@@ -47,6 +47,7 @@
 - Feature (영어판): 한국어가 아닌 모든 로케일(`/en/vexing-puzzlebox/inky` 등)은 영어 카드로 같은 일일 문제를 푼다(같은 카드, 같은 날짜, 매일 0시 KST, 순위 보드도 하나). 시작 조각은 두 언어 문구에 함께 있는 기준점(숫자, 카드 키워드, 같은 게임 팁을 가리키는 금색 단어, 에너지·별 아이콘 옆)을 문제 시드로 골라 그것을 담은 2~3음절/2~3단어로 정한다(656문제 중 634문제, 나머지는 언어별 무작위). 영어 문구는 단어 단위·대소문자 무시·3글자 이상, 숫자는 더 긴 숫자 안에서 안 맞는다(한국어도). 진행 저장은 언어별(`inky`/`inkyEng`), 순위 기록 `run`에 `lang`, 공유 코드 버전 필드가 언어(1 한국어, 2 영어)이고 다른 언어 페이지에서 열면 그 언어 페이지로 넘어간다. 화면 문구는 `serviceMessages.*.vexingPuzzlebox.inky`, 말풍선은 그 언어의 게임 문구. "한국어 전용" 표시는 없앴다.
 - Expect (영어판): /en/vexing-puzzlebox/inky 목록 "Nov 30 … Nov 22", 11월 30일 문제가 영어 "Exhaust", 한국어 "소멸"로 시작. "DRAW PILE"은 맞고 "dr"는 막히고 "dra"는 놓침. 끝나면 "#1 of 1".
 - QA (영어판): `scripts/inky-anchors.selfcheck.ts`(두 언어 기준점 일치), blank-card selfcheck 영어 매칭·공유 코드, vexing-puzzlebox-score spec(`lang` 저장·검증), d1-write spec. dev: 영어 판 실패 → 로컬 D1 `run.lang = "eng"`, 영어 문제 만들기 링크를 한국어 주소로 열면 /en으로 이동.
+- Feature (닦기): 문구 버튼 "제안/Propose" → "닦기/Wipe". 맞힌 자리는 금색 필기 대신 잉크 얼룩이 한꺼번에 덮였다가 걸레가 위아래로 문지르며 왼쪽부터 차례로 닦여 드러난다(dev "닦기 연출" 패널로 조정, "날아오기"는 그대로).
 - Commits: `475e83d4`부터.
 ### contact-threads
 - Feature: 작은 우편함 문의가 질답 스레드가 된다. 문의자는 프로필 "내 1:1 문의"의 각 문의 아래에서 답글을 여러 번 달고(한 시간 10번, 본인 문의만), 운영자는 /dev/admin 문의함에서 답글을 덧붙인다(덮어쓰기 없음, 빈 답글은 상태만 바꿈). 문의자 답글은 확인 중·답변 완료 문의를 접수로 되돌려 dev 우편함 표시가 켜진다(스팸은 그대로). 스레드는 D1 `contact_inquiry_messages`(0008)에만 있고, `admin_response`는 마지막 운영자 답글로 남아 우편함 점·읽음 처리는 그대로. 새 라우트 `POST /api/write/contact-inquiries/reply`(D1 소스만, Supabase면 503).

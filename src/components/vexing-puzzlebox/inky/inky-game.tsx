@@ -100,7 +100,7 @@ interface Proposal {
   hit: boolean;
 }
 
-/** The write-in's tunables, edited live from the 필기 연출 panel. */
+/** The wipe's tunables, edited live from the 닦기 연출 panel. */
 interface InkFx {
   letterMs: number;
   gapMs: number;
@@ -110,9 +110,9 @@ interface InkFx {
   blurPx: number;
   nibPx: number;
 }
-/** spire-gold (--primary), the accent of the word box and the ink. */
-const SPIRE_GOLD = "#efc851";
-const INK_FX: InkFx = { letterMs: 170, gapMs: 120, settleMs: 450, ink: SPIRE_GOLD, glowPx: 10, blurPx: 1.5, nibPx: 7 };
+/** The ink the card is blotted with. */
+const INK_BLACK = "#0b0710";
+const INK_FX: InkFx = { letterMs: 170, gapMs: 120, settleMs: 450, ink: INK_BLACK, glowPx: 10, blurPx: 2, nibPx: 14 };
 const INKLET_FALLBACK = "/images/sts2/monsters-render/inklet.webp";
 /** md: the two-column layout, where the Inklet's Spine stands under the inputs. */
 const WIDE_QUERY = "(min-width: 768px)";
@@ -280,7 +280,7 @@ export default function InkyGame({
   const [revealed, setRevealed] = useState<Set<number>>(() => played.revealed);
   const [landed, setLanded] = useState<Set<number>>(() => new Set(opening.offsets));
   const [flight, setFlight] = useState<Flight | null>(null);
-  const [landing, setLanding] = useState<"write" | "fly">("write");
+  const [landing, setLanding] = useState<"wipe" | "fly">("wipe");
   const [inkFx, setInkFx] = useState<InkFx>(INK_FX);
   const [inkletAttack, setInkletAttack] = useState(0);
   const inkletRef = useRef<HTMLDivElement>(null);
@@ -359,8 +359,8 @@ export default function InkyGame({
     setFlight((current) => (current?.id === landing.id ? null : current));
   }, []);
 
-  // Each newly matched run reaches the exact spot the card's own layout gives it: written in stroke by
-  // stroke (an ink nib runs along it), or flown in from the word box.
+  // Each newly matched run reaches the exact spot the card's own layout gives it: wiped clean of its ink
+  // blot (a rag scrubs along it), or flown in from the word box.
   useLayoutEffect(() => {
     if (!flight) return;
     const nodes = [...(cardRef.current?.querySelectorAll<HTMLElement>(`[data-flight="${flight.id}"]`) ?? [])];
@@ -396,45 +396,72 @@ export default function InkyGame({
       document.body.appendChild(clone);
       clones.current.push(clone);
       let animation: Animation;
-      if (landing === "write") {
+      if (landing === "wipe") {
         const duration = Math.max(inkFx.letterMs, (node.textContent?.length ?? 1) * inkFx.letterMs);
         const total = duration + inkFx.settleMs;
-        const wet = { color: inkFx.ink, textShadow: `0 0 ${inkFx.glowPx}px ${inkFx.ink}` };
-        // The stroke lays down wet ink, then it dries into the card's own text color.
+        // The text sits smudged under the ink and clears as the rag passes.
         animation = clone.animate(
           [
-            { ...wet, clipPath: "inset(-30% 100% -30% 0)", filter: `blur(${inkFx.blurPx}px)` },
-            { ...wet, clipPath: "inset(-30% 0 -30% 0)", filter: "blur(0)", offset: duration / total },
-            { color: parent.color, textShadow: "0 0 8px rgba(0,0,0,0.9)", clipPath: "inset(-30% 0 -30% 0)", filter: "blur(0)" },
+            { filter: `blur(${inkFx.blurPx}px)` },
+            { filter: `blur(${inkFx.blurPx}px)`, offset: (duration * 0.5) / total },
+            { filter: "blur(0)" },
           ],
-          { duration: total, delay: writeAt, easing: "linear", fill: "backwards" },
+          { duration: total, delay: writeAt, easing: "ease-out", fill: "backwards" },
         );
-        const nib = document.createElement("span");
-        Object.assign(nib.style, {
+        // Every matched spot is blotted at once; each blot is wiped off in turn, left to right.
+        const pad = inkFx.glowPx;
+        const blot = document.createElement("span");
+        Object.assign(blot.style, {
           position: "fixed",
-          left: `${target.left}px`,
-          top: `${target.top + target.height * 0.7}px`,
-          width: `${inkFx.nibPx}px`,
-          height: `${inkFx.nibPx}px`,
-          borderRadius: "9999px",
-          background: inkFx.ink,
-          boxShadow: `0 0 ${inkFx.glowPx}px 2px ${inkFx.ink}`,
-          opacity: "0",
+          left: `${target.left - pad / 2}px`,
+          top: `${target.top - pad / 4}px`,
+          width: `${target.width + pad}px`,
+          height: `${target.height + pad / 2}px`,
+          borderRadius: "45%",
+          // A wet sheen, so the blot reads on the card's dark text box.
+          background: `radial-gradient(ellipse at 35% 30%, rgba(150,120,210,0.45), transparent 55%), ${inkFx.ink}`,
+          boxShadow: `0 0 ${pad}px ${pad / 2}px ${inkFx.ink}, inset 0 1px 2px rgba(255,255,255,0.3)`,
+          maskImage: "linear-gradient(90deg, transparent 40%, #000 60%)",
+          maskSize: "250% 100%",
+          maskRepeat: "no-repeat",
           pointerEvents: "none",
           zIndex: "81",
         });
-        document.body.appendChild(nib);
-        clones.current.push(nib);
-        const stroke = nib.animate(
-          [
-            { transform: "translate(0, 0)", opacity: 1 },
-            { transform: `translate(${target.width}px, -2px)`, opacity: 1, offset: 0.92 },
-            { transform: `translate(${target.width}px, -2px)`, opacity: 0 },
-          ],
-          { duration, delay: writeAt, easing: "linear" },
+        document.body.appendChild(blot);
+        clones.current.push(blot);
+        const wipe = blot.animate(
+          [{ maskPosition: "100% 0" }, { maskPosition: "0% 0" }],
+          { duration, delay: writeAt, easing: "ease-in-out", fill: "both" },
         );
-        stroke.onfinish = () => nib.remove();
-        animations.push(stroke);
+        wipe.onfinish = () => blot.remove();
+        animations.push(wipe);
+        // The rag scrubs up and down at the edge of the wipe.
+        const rag = document.createElement("span");
+        Object.assign(rag.style, {
+          position: "fixed",
+          left: `${target.left - inkFx.nibPx / 2}px`,
+          top: `${target.top - target.height * 0.2}px`,
+          width: `${inkFx.nibPx}px`,
+          height: `${target.height * 1.4}px`,
+          borderRadius: "40%",
+          background: "linear-gradient(160deg, #f4efe2, #b9b1a0)",
+          boxShadow: `0 0 ${pad / 2}px ${inkFx.ink}`,
+          opacity: "0",
+          pointerEvents: "none",
+          zIndex: "82",
+        });
+        document.body.appendChild(rag);
+        clones.current.push(rag);
+        const strokes = Math.max(2, Math.round(target.width / (target.height * 0.8)));
+        const scrub = rag.animate(
+          Array.from({ length: strokes + 1 }, (_, k) => ({
+            transform: `translate(${(target.width * k) / strokes}px, ${k % 2 ? -target.height * 0.15 : target.height * 0.15}px) rotate(${k % 2 ? -14 : 14}deg)`,
+            opacity: k === strokes ? 0 : 1,
+          })),
+          { duration, delay: writeAt, easing: "ease-in-out" },
+        );
+        scrub.onfinish = () => rag.remove();
+        animations.push(scrub);
         writeAt += duration + inkFx.gapMs;
       } else {
         const dx = from.left + from.width / 2 - (target.left + target.width / 2);
@@ -962,7 +989,7 @@ export default function InkyGame({
               </div>
               <div className="flex items-center gap-2">
                 <span>문구 등장</span>
-                {(["write", "fly"] as const).map((value) => (
+                {(["wipe", "fly"] as const).map((value) => (
                   <button
                     key={value}
                     type="button"
@@ -970,7 +997,7 @@ export default function InkyGame({
                     aria-pressed={landing === value}
                     className={`rounded px-2 py-0.5 ${landing === value ? "bg-amber-500/20 text-amber-200" : "bg-zinc-800 hover:bg-zinc-700"}`}
                   >
-                    {value === "write" ? "필기" : "날아오기"}
+                    {value === "wipe" ? "닦기" : "날아오기"}
                   </button>
                 ))}
               </div>
@@ -1060,18 +1087,18 @@ export default function InkyGame({
 const INK_FIELDS: { key: Exclude<keyof InkFx, "ink">; label: string; step: number }[] = [
   { key: "letterMs", label: "글자당 (ms)", step: 10 },
   { key: "gapMs", label: "줄 사이 (ms)", step: 10 },
-  { key: "settleMs", label: "마르는 시간 (ms)", step: 50 },
-  { key: "glowPx", label: "번짐 (px)", step: 1 },
+  { key: "settleMs", label: "번짐 걷힘 (ms)", step: 50 },
+  { key: "glowPx", label: "얼룩 (px)", step: 1 },
   { key: "blurPx", label: "흐림 (px)", step: 0.5 },
-  { key: "nibPx", label: "펜촉 (px)", step: 1 },
+  { key: "nibPx", label: "걸레 (px)", step: 1 },
 ];
 
-/** Live tunables of the write-in, below the score calculator. */
+/** Live tunables of the wipe, below the score calculator. */
 function InkFxPanel({ value, onChange }: { value: InkFx; onChange: (next: InkFx) => void }) {
   return (
     <section className="mx-auto mt-6 max-w-4xl rounded-lg border border-dashed border-zinc-700 p-4 text-sm text-zinc-300">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold text-zinc-100">필기 연출</h2>
+        <h2 className="text-base font-bold text-zinc-100">닦기 연출</h2>
         <button type="button" onClick={() => onChange(INK_FX)} className="rounded bg-zinc-800 px-2 py-0.5 hover:bg-zinc-700">
           기본값
         </button>
