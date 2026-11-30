@@ -1,28 +1,15 @@
-import { courierCommentText } from "../../../src/lib/courier-comment-text";
-import {
-  kstWeekStart,
-  NAV_TABLE_SURFACES,
-  NAV_WEEKLY_SURFACE,
-  type NavTableSurfaceId,
-} from "../../../src/lib/nav-surfaces";
+import { NAV_TABLE_SURFACES, type NavTableSurfaceId } from "../../../src/lib/nav-surfaces";
 import { withTimeout, type D1Database } from "../d1";
+import type { ApiDataEnv } from "../data-env";
 import { apiError, jsonResponse } from "../http";
 import type { PublicRoute, PublicRouteContext } from "../router";
-import {
-  inWaves,
-  postgrest,
-  type ApiDataEnv,
-  type Fetcher,
-  type RestResult,
-  type SupabaseApiConfig,
-} from "../supabase-rest";
 
 /**
  * GET /api/read/nav: the latest post time of each nav surface plus the comment
- * courier (docs/supabase-exit/STEP1_DESIGN.md 8). Supabase stays the source.
- * One D1 row (`api_cache`, key `nav`) is a cache shared by every isolate, and a
- * lease lets one isolate refresh it, so Supabase sees at most one refresh a
- * minute however many crawlers arrive.
+ * courier (docs/supabase-exit/STEP1_DESIGN.md 8). One D1 row (`api_cache`, key
+ * `nav`) is a snapshot shared by every isolate, and a lease lets one isolate
+ * rebuild it from D1 (d1-read.ts navFromD1) at most once a minute however many
+ * crawlers arrive.
  */
 
 export type NavCourierItem = { id: string; storyId: string; text: string; createdAt: string };
@@ -48,16 +35,11 @@ const NAV_KEY = "nav";
 export const NAV_MEMORY_MS = 30_000;
 export const NAV_REFRESH_AFTER_MS = 60_000;
 export const NAV_BLOCKING_AFTER_MS = 24 * 60 * 60_000;
-// A refresh nobody waits for (waitUntil) may take longer than one a request waits for;
-// during Supabase slowdowns simple reads take 2-3 s each. The lease outlives both.
+// A refresh nobody waits for (waitUntil) may take longer than one a request waits for. The lease outlives both.
 export const NAV_BACKGROUND_DEADLINE_MS = 10_000;
 // A blocking first fill stays inside the client's 8 s timeout, after up to 1 s of flag wait.
 export const NAV_BLOCKING_DEADLINE_MS = 6_000;
 const LEASE_MS = 15_000;
-const MIN_CALL_MS = 200;
-const COURIER_WINDOW_MS = 14 * 24 * 60 * 60_000;
-const COURIER_LIMIT = 12;
-const COURIER_TEXT_MAX = 160;
 const FAIL_BACKOFF_MS = [60_000, 120_000, 300_000];
 export const NAV_CACHE_CONTROL = "public, max-age=30";
 
@@ -88,11 +70,6 @@ function isoOrNull(value: unknown): string | null {
   return Number.isNaN(time) ? null : new Date(time).toISOString();
 }
 
-function truncate(text: string): string {
-  const chars = [...text];
-  return chars.length > COURIER_TEXT_MAX ? `${chars.slice(0, COURIER_TEXT_MAX - 1).join("")}…` : text;
-}
-
 function emptyLatest(): Record<NavTableSurfaceId, string | null> {
   return Object.fromEntries(NAV_TABLE_SURFACES.map((surface) => [surface.id, null])) as Record<NavTableSurfaceId, string | null>;
 }
@@ -121,84 +98,9 @@ export function parseNavBody(text: string | null | undefined, env: ApiDataEnv): 
   }
 }
 
-type Row = Record<string, unknown>;
-
 /**
- * Reads every surface from Supabase in waves of five under one deadline. A
- * failed surface keeps its previous value; `allFailed` means Supabase gave nothing.
- */
-export async function fetchNavFromSupabase(
-  config: SupabaseApiConfig,
-  previous: NavSnapshotBody | null,
-  now: number,
-  fetcher?: Fetcher,
-  deadlineMs = NAV_BACKGROUND_DEADLINE_MS,
-): Promise<{ body: NavSnapshotBody; allFailed: boolean }> {
-  const deadline = Date.now() + deadlineMs;
-  const call = (path: string, params: Record<string, string>) => async (): Promise<RestResult<Row[]>> => {
-    const remaining = deadline - Date.now();
-    if (remaining < MIN_CALL_MS) return { ok: false, status: 0, code: "timeout" };
-    return postgrest<Row[]>(config, { path, query: new URLSearchParams(params), timeoutMs: remaining, fetcher });
-  };
-  const env = `eq.${config.dataEnv}`;
-  const since = new Date(now - COURIER_WINDOW_MS).toISOString();
-
-  // The courier scans comments without an (env, created_at) index, so it goes first.
-  const tasks = [
-    call("comments", { select: "id,story_id,content,created_at", env, created_at: `gte.${since}`, order: "created_at.desc", limit: String(COURIER_LIMIT) }),
-    call(NAV_WEEKLY_SURFACE.table, { select: "week_start", env, week_start: `lte.${kstWeekStart(new Date(now))}`, order: "week_start.desc", limit: "1" }),
-    // Postgres sorts NULL first in DESC; a NULL created_at row must not hide the latest one.
-    ...NAV_TABLE_SURFACES.map((surface) => call(surface.table, {
-      select: "created_at",
-      env,
-      created_at: "not.is.null",
-      order: "created_at.desc.nullslast",
-      limit: "1",
-    })),
-  ];
-  const [courierResult, weeklyResult, ...tableResults] = await inWaves(tasks, 5);
-
-  const courier = courierResult.ok && Array.isArray(courierResult.data)
-    ? courierResult.data.flatMap((row) => {
-        const id = typeof row.id === "string" || typeof row.id === "number" ? String(row.id) : "";
-        const storyId = typeof row.story_id === "string" ? row.story_id : "";
-        const text = truncate(courierCommentText(typeof row.content === "string" ? row.content : ""));
-        const createdAt = isoOrNull(row.created_at);
-        return id && storyId && text && createdAt ? [{ id, storyId, text, createdAt }] : [];
-      })
-    : previous?.courier ?? [];
-
-  let weekly = previous?.weekly["colorful-philosophers"] ?? null;
-  if (weeklyResult.ok && Array.isArray(weeklyResult.data)) {
-    const value = weeklyResult.data[0]?.week_start;
-    weekly = typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null;
-  }
-
-  const latest = emptyLatest();
-  NAV_TABLE_SURFACES.forEach((surface, index) => {
-    const result = tableResults[index];
-    latest[surface.id] = result.ok && Array.isArray(result.data)
-      ? isoOrNull(result.data[0]?.created_at)
-      : previous?.latest[surface.id] ?? null;
-  });
-
-  return {
-    body: {
-      v: 1,
-      env: config.dataEnv,
-      fetchedAt: new Date(now).toISOString(),
-      latest,
-      weekly: { "colorful-philosophers": weekly },
-      courier,
-    },
-    allFailed: [courierResult, weeklyResult, ...tableResults].every((result) => !result.ok),
-  };
-}
-
-/**
- * Builds a fresh snapshot for the api_cache row. Supabase (today) or, with read.nav = d1 (step 3),
- * D1 (workers/api/d1-read.ts): either way one isolate refreshes the shared row at most once a minute.
- * `allFailed` (or no body) means nothing could be read: the row backs off.
+ * Builds a fresh snapshot for the api_cache row (workers/api/d1-read.ts navFromD1). `allFailed` (or
+ * no body) means nothing could be read: the row backs off.
  */
 export type NavSnapshotSource = (
   context: PublicRouteContext,
@@ -206,9 +108,6 @@ export type NavSnapshotSource = (
   now: number,
   deadlineMs: number,
 ) => Promise<{ body: NavSnapshotBody | null; allFailed: boolean }>;
-
-export const navFromSupabase: NavSnapshotSource = (context, previous, now, deadlineMs) =>
-  fetchNavFromSupabase(context.config, previous, now, undefined, deadlineMs);
 
 async function refreshUnderLease(
   context: PublicRouteContext,
@@ -247,8 +146,6 @@ function unavailable(): Response {
 }
 
 async function readSnapshotRow(context: PublicRouteContext): Promise<{ row: SnapshotRow | null; failed: boolean }> {
-  const prefetched = context.prefetched?.[0];
-  if (prefetched) return { row: (prefetched[0] as SnapshotRow | undefined) ?? null, failed: false };
   if (!context.db) return { row: null, failed: true };
   const statement = context.db.prepare(NAV_SNAPSHOT_SQL).bind(NAV_KEY);
   const read = statement.first<SnapshotRow>();
@@ -260,20 +157,20 @@ async function readSnapshotRow(context: PublicRouteContext): Promise<{ row: Snap
   }
 }
 
-export async function handleNav(context: PublicRouteContext, source: NavSnapshotSource = navFromSupabase): Promise<Response> {
-  const { config, now } = context;
-  if (memory && memory.body.env === config.dataEnv && now - memory.loadedAt < NAV_MEMORY_MS) {
+export async function handleNav(context: PublicRouteContext, source: NavSnapshotSource): Promise<Response> {
+  const { dataEnv, now } = context;
+  if (memory && memory.body.env === dataEnv && now - memory.loadedAt < NAV_MEMORY_MS) {
     return respond(memory.body);
   }
 
   const { row } = await readSnapshotRow(context);
-  let body = row ? parseNavBody(row.body, config.dataEnv) : null;
+  let body = row ? parseNavBody(row.body, dataEnv) : null;
   // A row we read but cannot use may be replaced at once; a row we failed to read keeps the age guard.
   const unusableRow = row !== null && body === null;
   let fetchedAt = body && row ? row.fetched_at : 0;
   if (body) {
     memory = { body, fetchedAt, loadedAt: now };
-  } else if (memory && memory.body.env === config.dataEnv) {
+  } else if (memory && memory.body.env === dataEnv) {
     // D1 had nothing usable; the isolate's last value still beats an error.
     body = memory.body;
     fetchedAt = memory.fetchedAt;
@@ -312,7 +209,5 @@ export const navRoutes: PublicRoute[] = [
     path: "/api/read/nav",
     group: "nav",
     access: "public",
-    prefetch: (db) => [db.prepare(NAV_SNAPSHOT_SQL).bind(NAV_KEY)],
-    handle: (context) => handleNav(context),
   },
 ];

@@ -122,8 +122,8 @@ QA: <확인할 라우트·화면·로케일·뷰포트>
 
 ## 5. D1 마이그레이션
 
-Supabase는 2026-11-19(이관 7단계)에 퇴역했다. `supabase/`는 기록으로만 남고 새 마이그레이션을
-만들지 않는다. 스키마 변경은 `d1/migrations/`(`wrangler.jsonc`의 `DB`, 운영 `slseoun-prod`,
+Supabase는 2026-11-19(이관 7단계)에 퇴역했다. 그 스키마(`supabase/`)는 2026-11-30에 저장소에서 지웠고(git
+기록에 남는다) 새 마이그레이션을 만들지 않는다. 스키마 변경은 `d1/migrations/`(`wrangler.jsonc`의 `DB`, 운영 `slseoun-prod`,
 testbed `slseoun-testbed`)에 번호를 이어 추가한다. 이미 원격에 올린 파일은 고치지 않는다.
 운영 DB 적용은 되돌리기 어려우므로 매번 사용자 승인을 받는다.
 

@@ -5,7 +5,6 @@ import { storyInsertRow } from "../../../../src/lib/stories-api-rules";
 import { apiError } from "../../http";
 import { json, type D1WriteContext } from "../context";
 import { boolOrNull, changesOf, rowsOf, runBatch, stmt, tsFromMs, writeFailureCode } from "../db";
-import { outboxStatement, readPayload } from "../outbox";
 
 /**
  * Stories (E16i, E16j), contact inquiries (C1), thread replies (C6) and the profile's "replies seen" (C4) on D1.
@@ -42,11 +41,6 @@ export async function createStory(write: D1WriteContext): Promise<Response> {
         row.source,
         linked,
         write.now,
-      ),
-      outboxStatement(
-        { table: "community_stories", op: "insert", match: { id }, payload: readPayload("community_stories") },
-        write.nowMs,
-        { sql: "EXISTS (SELECT 1 FROM community_stories WHERE id = ?6)", params: [id] },
       ),
     ]);
   } catch (error) {
@@ -85,7 +79,6 @@ export async function deleteStory(write: D1WriteContext): Promise<Response> {
     results = await runBatch(write.db, [
       // E16j; the story's comments and likes stay, as today.
       stmt("DELETE FROM community_stories WHERE id = ?1 AND user_id = ?2 RETURNING id", id, write.uid),
-      outboxStatement({ table: "community_stories", op: "delete", match: { id, user_id: write.uid }, payload: null }, write.nowMs),
     ]);
   } catch (error) {
     return apiError(writeFailureCode(error));
@@ -117,17 +110,6 @@ export async function submitInquiry(write: D1WriteContext): Promise<Response> {
         row.game_locale,
         write.now,
         tsFromMs(write.nowMs - HOUR_MS),
-      ),
-      outboxStatement(
-        {
-          table: "contact_inquiries",
-          op: "insert",
-          match: { id },
-          // The viewport is write-only (design 7): not in D1, sent with the mirrored row.
-          payload: readPayload("contact_inquiries", { viewport_width: row.viewport_width, viewport_height: row.viewport_height }),
-        },
-        write.nowMs,
-        { sql: "EXISTS (SELECT 1 FROM contact_inquiries WHERE id = ?6)", params: [id] },
       ),
     ]);
   } catch (error) {
@@ -164,36 +146,18 @@ export async function replyToInquiry(write: D1WriteContext): Promise<Response> {
         row.inquiry_id,
         write.now,
       ),
-      // The thread itself is D1 only (no mirror spec); the reopened status mirrors as before.
-      outboxStatement(
-        { table: "contact_inquiries", op: "update", match: { id: row.inquiry_id }, payload: { read: "contact_inquiries", columns: ["status"] } },
-        write.nowMs,
-        {
-          sql: "EXISTS (SELECT 1 FROM contact_inquiry_messages WHERE inquiry_id = ?6 AND author = 'user' AND created_at = ?7)",
-          params: [row.inquiry_id, write.now],
-        },
-      ),
       stmt("SELECT 1 FROM contact_inquiries WHERE id = ?1 AND user_id = ?2", row.inquiry_id, write.uid),
     ]);
   } catch (error) {
     return apiError(writeFailureCode(error));
   }
-  if (changesOf(results[0]) === 0) return apiError(rowsOf(results[3]).length > 0 ? "rate_limited" : "not_found");
+  if (changesOf(results[0]) === 0) return apiError(rowsOf(results[2]).length > 0 ? "rate_limited" : "not_found");
   return json({}, 201);
 }
 
 export async function markRepliesSeen(write: D1WriteContext): Promise<Response> {
   try {
     await runBatch(write.db, [
-      // One outbox update per row C4 is about to change (read before the UPDATE in the same batch).
-      stmt(
-        "INSERT INTO outbox (table_name, op, match_key, payload, created_at) " +
-          "SELECT 'contact_inquiries', 'update', json_object('id', id, 'user_id', user_id), " +
-          "json_object('read', 'contact_inquiries', 'columns', json_array('reply_seen_at')), ?2 " +
-          "FROM contact_inquiries WHERE user_id = ?1 AND admin_response IS NOT NULL AND reply_seen_at IS NULL",
-        write.uid,
-        write.nowMs,
-      ),
       // C4; the time is the Worker's.
       stmt(
         "UPDATE contact_inquiries SET reply_seen_at = ?2 WHERE user_id = ?1 AND admin_response IS NOT NULL AND reply_seen_at IS NULL",

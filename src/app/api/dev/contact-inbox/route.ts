@@ -10,17 +10,14 @@ export async function GET() {
     return NextResponse.json({ message: "Not found" }, { status: 404 });
   }
 
-  // Production only, from the store its replies write to.
-  const [{ adminDeps }, { countUncheckedInquiries, SupabaseKeyMissingError }] = await Promise.all([
+  // Production only.
+  const [{ adminDeps }, { countUncheckedInquiries }] = await Promise.all([
     import("../../../../../scripts/admin/admin-deps"),
     import("../../../../../scripts/admin/admin-reads"),
   ]);
   try {
     return NextResponse.json({ unchecked: await countUncheckedInquiries(adminDeps()) });
   } catch (error) {
-    if (error instanceof SupabaseKeyMissingError) {
-      return NextResponse.json({ message: "Supabase admin key is not configured." }, { status: 503 });
-    }
     const message = error instanceof Error ? error.message : "Unknown error";
     return NextResponse.json({ message }, { status: 502 });
   }

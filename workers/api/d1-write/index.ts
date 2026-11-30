@@ -1,19 +1,17 @@
-import { isWriteGroup, WRITE_PAUSED_ERROR, WRITE_PAUSED_RETRY_AFTER_SECONDS } from "../../../src/lib/write-source-flags";
+import { WRITE_PAUSED_ERROR, WRITE_PAUSED_RETRY_AFTER_SECONDS } from "../../../src/lib/write-source-flags";
 import { apiError, jsonResponse } from "../http";
 import type { ApiRoute, UserRoute, UserRouteContext } from "../router";
-import { supabaseApiConfig } from "../supabase-rest";
-import { resolveUid, writeClock, type D1WriteHandler } from "./context";
-import { readWriteGate, type WriteGate } from "./gate";
+import { writeClock, type D1WriteHandler } from "./context";
+import { writesPaused } from "./gate";
 import { commentLike, createComment, deleteComment, reaction, threadLike } from "./handlers/engagement";
 import { submitRun } from "./handlers/puzzlebox";
-import { batchShareOnD1, deleteRun, SHARE_UNAVAILABLE_CODE, shareRun, syncNicknames, updateCover } from "./handlers/runs";
-import { shareRunOnSupabase } from "../routes/history-runs-share";
+import { batchShareOnD1, deleteRun, shareRun, syncNicknames, updateCover } from "./handlers/runs";
 import { createStory, deleteStory, markRepliesSeen, replyToInquiry, submitInquiry } from "./handlers/stories-contact";
 import {
   createDraft,
   createPost,
-  deleteDraft,
   deletePost,
+  deleteDraft,
   thisOrThatLike,
   tournamentPlay,
   unvote,
@@ -22,13 +20,10 @@ import {
   upsertBody,
   vote,
 } from "./handlers/toybox";
-import { mirrorOutbox, supabaseRetired, type MirrorEnv } from "./mirror";
 
 /**
- * Step 5 hook point of the /api router (docs/SUPABASE_EXIT_PLAN.md 7.3 step 5). For every write
- * route it reads the write gate: `write.paused` answers 503 write_paused with Retry-After;
- * `source.<group> = d1` runs the route's D1 handler instead of its Supabase handler. With no flag
- * set (today) it returns null and the route's own handler runs unchanged.
+ * The /api/write/* answer (docs/SUPABASE_EXIT_PLAN.md 7.3 step 5): `write.paused` answers 503
+ * write_paused with Retry-After; otherwise the route's D1 handler runs with the caller's uid.
  */
 
 /** Route id -> D1 handler. Every write route of API_ROUTES has one (checked by the spec). */
@@ -66,16 +61,7 @@ export const D1_WRITE_HANDLERS: Readonly<Record<string, D1WriteHandler>> = {
   "write.puzzlebox.runs": submitRun,
 };
 
-/** D1 statements the mirror run after a write may use (the write batch and flag reads use the rest of 50). */
-export const AFTER_WRITE_MIRROR_STATEMENTS = 20;
-
-/**
- * The share route on Supabase: rls keeps the batch upload (409 single_run_unavailable); worker mode
- * (step 4) shares one run per request with the service key (routes/history-runs-share.ts).
- */
-export const SHARE_UNAVAILABLE = SHARE_UNAVAILABLE_CODE;
-
-/** Routes only the D1 source serves (design 4.4: one run per request). */
+/** Routes that have no step 1 twin (design 4.4: one run per request). */
 export const D1_WRITE_ROUTES: readonly ApiRoute[] = [
   {
     id: "write.history-runs.share",
@@ -88,7 +74,6 @@ export const D1_WRITE_ROUTES: readonly ApiRoute[] = [
     // the 30/min write budget), so a share counts on the per-IP budget; re-sharing a run is a no-op.
     rateLimit: "ip",
     rawBody: { maxBytes: 2 * 1024 * 1024 },
-    handle: shareRunOnSupabase,
   },
 ];
 
@@ -99,53 +84,17 @@ export function writePausedResponse(): Response {
   );
 }
 
-/** When the gate cannot be read: the Worker's env default (API_WRITE_SOURCE_DEFAULT), never paused. */
-function fallbackGate(context: UserRouteContext): WriteGate {
-  const source = (context.env as { API_WRITE_SOURCE_DEFAULT?: string }).API_WRITE_SOURCE_DEFAULT === "d1" ? "d1" : "supabase";
-  return {
-    paused: false,
-    sources: {
-      comments: source,
-      stories: source,
-      "toybox-feed": source,
-      "history-runs": source,
-      puzzlebox: source,
-      profile: source,
-      contact: source,
-    },
-  };
-}
-
-export async function d1WriteHook(route: UserRoute, context: UserRouteContext): Promise<Response | null> {
-  if (route.access !== "write" || !isWriteGroup(route.group)) return null;
-  const gate = (await readWriteGate(context.db ?? undefined, context.now)) ?? fallbackGate(context);
-  if (gate.paused) {
+export async function d1Write(route: UserRoute, context: UserRouteContext): Promise<Response> {
+  if (await writesPaused(context.db, context.now)) {
     void context.bodyStream?.cancel().catch(() => undefined);
     return writePausedResponse();
   }
-  if (gate.sources[route.group] !== "d1") return null;
   const handler = D1_WRITE_HANDLERS[route.id];
   const db = context.db;
-  const config = supabaseApiConfig(context.env);
-  if (!handler || !db || !config) return apiError("unavailable");
-  const uid = await resolveUid(context);
-  if (!uid) return apiError("token_invalid");
-  let response: Response;
+  if (!handler || !db) return apiError("unavailable");
   try {
-    response = await handler({ context, db, uid, dataEnv: config.dataEnv, ...writeClock(context.now) });
+    return await handler({ context, db, uid: context.user.userId, dataEnv: context.dataEnv, ...writeClock(context.now) });
   } catch {
     return apiError("unavailable");
   }
-  if (response.status < 300) {
-    // Mirror right away; the 1-minute cron picks up whatever this leaves and retries the rejects
-    // (design 5.5). The budget leaves the invocation's 50 D1 statements room for this write.
-    context.ctx.waitUntil(
-      supabaseRetired(db)
-        .then((retired) =>
-          retired ? null : mirrorOutbox(context.env as MirrorEnv, { maxRows: 5, statementBudget: AFTER_WRITE_MIRROR_STATEMENTS, retryRejects: false }),
-        )
-        .catch(() => undefined),
-    );
-  }
-  return response;
 }

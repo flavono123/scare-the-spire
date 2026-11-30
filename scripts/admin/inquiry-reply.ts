@@ -1,12 +1,10 @@
 /**
- * Reply to a contact inquiry's thread, as the /dev/admin mailbox form does (scripts/admin/admin-writes.ts):
- * Supabase while source.contact is supabase, D1 and its outbox row while it is d1.
+ * Reply to a contact inquiry's thread on D1, as the /dev/admin mailbox form does (scripts/admin/admin-writes.ts).
  *
- *   set -a && source .env.local && set +a
  *   pnpm exec tsx scripts/admin/inquiry-reply.ts --env testbed|production --id <uuid> --response "text" [--status done]
  *   pnpm exec tsx scripts/admin/inquiry-reply.ts --env testbed --id <uuid> --status reviewing   (no response: only the status)
- *   options: --response-file <path> instead of --response; --dry-run (read the gate, print, write nothing);
- *            --local (the wrangler dev D1 under .wrangler/state; the Supabase path then needs --dry-run)
+ *   options: --response-file <path> instead of --response; --dry-run (read write.paused, print, write nothing);
+ *            --local (the wrangler dev D1 under .wrangler/state)
  *
  * --env names the D1 env that holds the inquiry: testbed for a development inquiry, production for
  * a production one. Exit 0 done, 1 refused or failed, 2 bad arguments.
@@ -35,6 +33,6 @@ runCli(async () => {
   const deps = adminDeps({ mode: d1Mode(argv, usage), dryRun: flag(argv, "--dry-run"), log: (line) => console.log(line) });
   const result = await replyToContactInquiry(deps, { id, dataEnv: DATA_ENV_OF[env], response, status });
   if (result.dryRun) console.log("dry run: nothing written");
-  else if (result.matched === false) console.log(`no inquiry ${id} in ${env}: nothing changed (as the Supabase update of a missing id)`);
-  else console.log(`saved on ${result.store}${result.store === "d1" ? " with its outbox row (the mirror sends it to Supabase)" : ""}`);
+  else if (result.matched === false) console.log(`no inquiry ${id} in ${env}: nothing changed`);
+  else console.log(`saved on D1 ${env}`);
 });

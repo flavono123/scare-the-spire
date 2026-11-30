@@ -12,28 +12,19 @@
  *    rows (reply e-mails among them): it is written under .wrangler/ and deleted after the import.
  * 2. Replaces the local D1 (default env, .wrangler/state) with it: drops every table, imports.
  * 3. Applies the d1/migrations the export does not have yet.
- * 4. Sets the local runtime flags to the production step 5 state (STEP6_PLAN.md 2, P3 to P8).
- * 5. Empties the local outbox: nothing written here or copied from the testbed is ever sent on.
- * 6. Writes LOCAL_API_ENV_FILE for the local main Worker (scripts/dev-patch-proxy.mjs,
- *    `pnpm cf:testbed:local --api`): the Supabase URL and publishable key from .env.local (as
- *    `cf:testbed:local --api` reads them), API_DATA_ENV development, a local API_IDENTITY_SECRET
- *    (kept across runs, so a claimed browser keeps its cookie), and no Supabase secret key, so the
- *    outbox mirror and the step 2 sync stay off and local writes stay in the local D1. Claims still
- *    sign new browsers up on the shared Supabase's Auth, as the anonymous sign-in did before step 6.
+ * 4. Sets the local write.paused flag off (the only runtime flag since step 7).
+ * 5. Writes LOCAL_API_ENV_FILE for the local main Worker (scripts/dev-patch-proxy.mjs,
+ *    `pnpm cf:testbed:local --api`): API_DATA_ENV development and a local API_IDENTITY_SECRET (kept
+ *    across runs, so a claimed browser keeps its cookie). Local writes stay in the local D1.
  *
- * Every wrangler call but the export names --local. No value from .env.local is printed.
+ * Every wrangler call but the export names --local.
  */
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
-import { API_SURFACE_GROUPS, pathFlagKey, readFlagKey } from "../src/lib/api-surfaces";
-import { WRITE_FLAG_GROUPS, writeFlagKey } from "../src/lib/api-write-modes";
-import { IDENTITY_MODE_KEY } from "../src/lib/identity-cookies";
-import { WRITE_GROUPS, WRITE_PAUSED_KEY, sourceFlagKey } from "../src/lib/write-source-flags";
-import { supabaseApiConfig } from "../workers/api/supabase-rest";
-import { SYNC_FLAG_KEY } from "../workers/sync/sync-env";
+import { WRITE_PAUSED_KEY } from "../src/lib/write-source-flags";
 import { checkFlagSet } from "./runtime-flag-keys";
 import { splitOversizedInserts } from "./lib/split-oversized-insert";
 
@@ -45,19 +36,9 @@ const EXPORT_FILE = `${LOCAL_API_DIR}/testbed-export.sql`;
 const IMPORT_FILE = `${LOCAL_API_DIR}/testbed-import.sql`;
 /** The data env of every local stack: the testbed's rows, never production's (plan 5.6). */
 const LOCAL_DATA_ENV = "development";
-const FLAG_NOTE = "d1-local-seed: production step 5 state";
+const FLAG_NOTE = "d1-local-seed: production state";
 
-/** Production's runtime flags since step 5 (STEP6_PLAN.md 2: P3 path, P4 identity, P5 write, P6 source, P7 read, P8). */
-const LOCAL_RUNTIME_FLAGS: ReadonlyArray<readonly [string, string]> = [
-  ...API_SURFACE_GROUPS.map((group) => [pathFlagKey(group), "api"] as const),
-  [IDENTITY_MODE_KEY, "cookie"],
-  ...WRITE_FLAG_GROUPS.map((group) => [writeFlagKey(group), "worker"] as const),
-  ...WRITE_GROUPS.map((group) => [sourceFlagKey(group), "d1"] as const),
-  [readFlagKey("nav"), "d1"],
-  [readFlagKey("colorful-philosophers"), "d1"],
-  [SYNC_FLAG_KEY, "off"],
-  [WRITE_PAUSED_KEY, "off"],
-];
+const LOCAL_RUNTIME_FLAGS: ReadonlyArray<readonly [string, string]> = [[WRITE_PAUSED_KEY, "off"]];
 
 type Options = { fromFile: string | null; keepExport: boolean };
 
@@ -165,8 +146,6 @@ function flagStatements(at: string): string {
       `INSERT INTO runtime_flag_events (key, value, at, note) VALUES (${values});`,
     );
   }
-  // The mirror's queue: rows the testbed had not sent yet, and anything written here later, stay here.
-  lines.push("DELETE FROM outbox;", "DELETE FROM sync_rejects WHERE direction = 'out';");
   return `${lines.join("\n")}\n`;
 }
 
@@ -181,18 +160,12 @@ function previousIdentitySecret(): string | null {
   }
 }
 
-function workerEnvText(vars: { url: string; key: string; identitySecret: string }): string {
+function workerEnvText(identitySecret: string): string {
   return [
     "# Written by scripts/d1-local-seed.ts for the local main Worker (wrangler dev --local --env-file).",
     "# Local only: .wrangler/ is not committed. Re-run the seed to refresh it.",
-    "API_RUNTIME_FLAGS=d1",
-    `API_SUPABASE_URL=${vars.url}`,
-    `API_SUPABASE_KEY=${vars.key}`,
     `API_DATA_ENV=${LOCAL_DATA_ENV}`,
-    `API_IDENTITY_SECRET=${vars.identitySecret}`,
-    "# No Supabase secret key: the outbox mirror and the step 2 sync stay off.",
-    "API_SUPABASE_SECRET_KEY=",
-    "API_SUPABASE_SERVICE_KEY=",
+    `API_IDENTITY_SECRET=${identitySecret}`,
     "",
   ].join("\n");
 }
@@ -200,17 +173,6 @@ function workerEnvText(vars: { url: string; key: string; identitySecret: string 
 function main() {
   const options = parseArgs(process.argv.slice(2));
 
-  const config = supabaseApiConfig({
-    API_SUPABASE_URL: checkoutEnvValue("NEXT_PUBLIC_SUPABASE_URL"),
-    API_SUPABASE_KEY: checkoutEnvValue("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
-    API_DATA_ENV: LOCAL_DATA_ENV,
-  });
-  if (!config) {
-    usage(
-      "NEXT_PUBLIC_SUPABASE_URL must be https://<20-char ref>.supabase.co (or a local stub) and "
-        + "NEXT_PUBLIC_SUPABASE_ANON_KEY a sb_publishable_ key, in .env.local or the environment.",
-    );
-  }
   const pageEnv = checkoutEnvValue("NEXT_PUBLIC_SUPABASE_ENV") || "production";
   if (pageEnv !== LOCAL_DATA_ENV) {
     console.warn(
@@ -253,12 +215,12 @@ function main() {
 
   const flagFile = `${LOCAL_API_DIR}/flags.sql`;
   writeFileSync(flagFile, flagStatements(new Date().toISOString()));
-  localFile("set the local runtime flags and empty the local outbox", flagFile);
+  localFile("set the local runtime flags", flagFile);
   rmSync(flagFile, { force: true });
 
   const identitySecret = previousIdentitySecret() ?? randomBytes(32).toString("base64url");
   mkdirSync(dirname(LOCAL_API_ENV_FILE), { recursive: true });
-  writeFileSync(LOCAL_API_ENV_FILE, workerEnvText({ url: config.url, key: config.key, identitySecret }), { mode: 0o600 });
+  writeFileSync(LOCAL_API_ENV_FILE, workerEnvText(identitySecret), { mode: 0o600 });
   chmodSync(LOCAL_API_ENV_FILE, 0o600);
 
   const counts = localRows(
@@ -268,7 +230,7 @@ function main() {
   )[0] ?? {};
   console.log(
     `\n[d1-local-seed] local D1 ready: ${counts.posts ?? 0} posts, ${counts.comments ?? 0} comments, `
-      + `${counts.flags ?? 0} runtime flags (Supabase ${new URL(config.url).host}, env ${LOCAL_DATA_ENV}).`,
+      + `${counts.flags ?? 0} runtime flags (env ${LOCAL_DATA_ENV}).`,
   );
   console.log(`[d1-local-seed] wrote ${LOCAL_API_ENV_FILE}; \`pnpm dev\` starts the local Worker with it.`);
 }

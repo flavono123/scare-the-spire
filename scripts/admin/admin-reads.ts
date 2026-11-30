@@ -1,15 +1,10 @@
 /**
- * Reads of the /dev pages and /api/dev routes of `next dev` (docs/SUPABASE_EXIT_PLAN.md 5.7): the
- * same rows they read from Supabase, from each env's D1 (scripts/lib/d1-remote.ts), handed back in
- * the PostgREST shapes the pages already take (booleans, parsed JSON, `+00:00` timestamps, env).
- * get_rls_activity_metrics has no D1 counterpart: it stays a Supabase RPC, over fetch.
+ * Reads of the /dev pages and /api/dev routes of `next dev` (docs/SUPABASE_EXIT_PLAN.md 5.7), from
+ * each env's D1 (scripts/lib/d1-remote.ts), handed back in the PostgREST shapes the pages already take
+ * (booleans, parsed JSON, `+00:00` timestamps, env).
  *
- * Supabase envs live in different D1 databases (production -> slseoun-prod, development ->
+ * Data envs live in different D1 databases (production -> slseoun-prod, development ->
  * slseoun-testbed), so an env filter becomes the choice of database and a read of both envs reads both.
- *
- * Reads of rows an operator write changes (contact inquiries, nickname pools, philosopher posts) follow
- * that write's store instead (see "Reads that follow the operator write" below): while the write goes
- * to Supabase, D1 only gets it on the next step 2 sync, so the page reads Supabase and shows the save.
  */
 import {
   COMMENT_OTHER_PREFIXES,
@@ -18,13 +13,10 @@ import {
 } from "../../src/lib/admin-rls-activity";
 import type { CommentThreadService } from "../../src/lib/comment-threads";
 import { postgrestTs } from "../../src/lib/d1-time";
-import type { WriteSource } from "../../src/lib/write-source-flags";
-import { anyD1Source, parseGateRows, type WriteGate } from "../../workers/api/d1-write/gate";
 import { Q_F1, Q_P1 } from "../../workers/api/d1-adapters/queries";
-import { DATA_ENV_OF, D1_ENVS, GATE_STATEMENT, type D1EnvName, type D1Remote, type D1Rows, type DataEnv } from "../lib/d1-remote";
-import { supabaseRest, type RestFetch, type RestRequest, type SupabaseAdminConfig } from "../lib/supabase-admin";
+import { DATA_ENV_OF, D1_ENVS, type D1EnvName, type D1Remote, type D1Rows } from "../lib/d1-remote";
 import type { D1Statement } from "../../src/lib/d1-sync/statements";
-import { NICKNAME_POOLS_TABLE, PHILOSOPHER_POSTS_TABLE, PHILOSOPHER_SELECT, type AdminDeps } from "./admin-writes";
+import type { AdminDeps } from "./admin-writes";
 
 type Row = Record<string, unknown>;
 
@@ -182,79 +174,17 @@ export async function readAdminServicePosts(
   return out;
 }
 
-// ------------------------------------------------------------------------------------------- reads that follow the operator write
+// ------------------------------------------------------------------------------------------- rows the operator writes change
 
-/**
- * The stores of the dev server: each env's D1, and Supabase with the secret key (null without one).
- * AdminDeps (admin-deps.ts) is one.
- */
-export type AdminReadDeps = Pick<AdminDeps, "d1" | "supabase" | "fetch">;
+/** The stores of the dev server: each env's D1. AdminDeps (admin-deps.ts) is one. */
+export type AdminReadDeps = Pick<AdminDeps, "d1">;
 
-export const SUPABASE_KEY_MISSING = "SUPABASE_SECRET_KEY is not configured";
-
-/** A read that has to go to Supabase while the server has no secret key. */
-export class SupabaseKeyMissingError extends Error {
-  constructor() {
-    super(SUPABASE_KEY_MISSING);
-    this.name = "SupabaseKeyMissingError";
-  }
-}
-
-/**
- * One D1 call of an env: its write gate (readGate's statement and parser, the gate the operator writes
- * go by) and then the D1 rows, so a read on the D1 path costs no extra round trip. When the gate sends
- * the matching write to Supabase, the caller drops the D1 rows and reads Supabase.
- */
-async function gatedD1(d1: D1Remote, statements: D1Statement[]): Promise<{ gate: WriteGate; results: D1Rows[] }> {
-  const [gateRows, ...results] = await d1.run([GATE_STATEMENT, ...statements]);
-  return { gate: parseGateRows(gateRows ?? []), results };
-}
-
-/** A Supabase read with the secret key (PostgREST over fetch). Throws on a missing key or a failed request. */
-async function restRead(deps: AdminReadDeps, request: RestRequest): Promise<{ data: unknown; count: number | null }> {
-  if (!deps.supabase) throw new SupabaseKeyMissingError();
-  const result = await supabaseRest(deps.supabase, request, { fetch: deps.fetch });
-  if (!result.ok) throw Object.assign(new Error(result.error.message), { code: result.error.code });
-  return { data: result.data, count: result.count };
-}
-
-const rowsOf = (data: unknown): Row[] => (Array.isArray(data) ? (data as Row[]) : []);
-
-// contact_inquiries: replyToContactInquiry goes by source.contact of the inquiry's env.
-
-export const CONTACT_INQUIRY_SELECT =
-  "id,user_id,category,message,reply_email,page_path,service_locale,game_locale,env,status,admin_response,responded_at,created_at";
-
-/** The page's Supabase read before D1: the latest 100 inquiries with the exact total. */
-export function contactInquiriesRequest(dataEnv?: DataEnv): RestRequest {
-  return {
-    method: "GET",
-    path: "contact_inquiries",
-    query: { select: CONTACT_INQUIRY_SELECT, ...(dataEnv ? { env: `eq.${dataEnv}` } : {}), order: "created_at.desc", limit: String(ADMIN_CONTACT_ROW_LIMIT) },
-    prefer: ["count=exact"],
-  };
-}
-
-/** The mailbox pip's Supabase count before D1 (supabase-js head: true). */
-export function uncheckedInquiriesRequest(dataEnv?: DataEnv): RestRequest {
-  return {
-    method: "HEAD",
-    path: "contact_inquiries",
-    query: { select: "id", ...(dataEnv ? { env: `eq.${dataEnv}` } : {}), status: "eq.new" },
-    prefer: ["count=exact"],
-  };
-}
-
-/**
- * Contact inquiries of both envs, newest first, with the total: each env from the store its reply
- * writes to. Null when that is Supabase for every env and the server has no secret key (the page's
- * "server key needed" state, as before D1).
- */
-export async function readAdminContactInquiries(deps: AdminReadDeps): Promise<ReadResult<Row[]> | null> {
-  type Part = { env: D1EnvName; source: WriteSource | null; rows: Row[]; count: number; error?: string };
+/** Contact inquiries of both envs, newest first, with the total. */
+export async function readAdminContactInquiries(deps: AdminReadDeps): Promise<ReadResult<Row[]>> {
+  type Part = { env: D1EnvName; rows: Row[]; count: number; error?: string };
   const parts: Part[] = await Promise.all(D1_ENVS.map(async (env): Promise<Part> => {
     try {
-      const { gate, results: [rows, total, messages] } = await gatedD1(deps.d1(env), [
+      const [rows, total, messages] = await deps.d1(env).run([
         stmt(
           "SELECT id, user_id, category, message, reply_email, page_path, service_locale, game_locale, status, admin_response, responded_at, created_at " +
             `FROM contact_inquiries ORDER BY created_at DESC LIMIT ${ADMIN_CONTACT_ROW_LIMIT}`,
@@ -271,34 +201,13 @@ export async function readAdminContactInquiries(deps: AdminReadDeps): Promise<Re
       }
       return {
         env,
-        source: gate.sources.contact,
         rows: rows.map((row) => pgRow(row, { ts: ["responded_at", "created_at"] }, { env: DATA_ENV_OF[env], messages: threads.get(row.id) ?? [] })),
         count: countOf(total),
       };
     } catch (error) {
-      return { env, source: null, rows: [], count: 0, error: `${DATA_ENV_OF[env]}: ${message(error)}` };
+      return { env, rows: [], count: 0, error: `${DATA_ENV_OF[env]}: ${message(error)}` };
     }
   }));
-
-  const onSupabase = parts.filter((part) => part.source === "supabase").map((part) => part.env);
-  if (onSupabase.length === D1_ENVS.length) {
-    if (!deps.supabase) return null;
-    try {
-      const { data, count } = await restRead(deps, contactInquiriesRequest());
-      return { data: rowsOf(data), count: count ?? undefined };
-    } catch (error) {
-      return { data: [], error: message(error) };
-    }
-  }
-  for (const part of parts) {
-    if (part.source !== "supabase") continue;
-    try {
-      const { data, count } = await restRead(deps, contactInquiriesRequest(DATA_ENV_OF[part.env]));
-      Object.assign(part, { rows: rowsOf(data), count: count ?? rowsOf(data).length });
-    } catch (error) {
-      Object.assign(part, { rows: [], count: 0, error: `${DATA_ENV_OF[part.env]}: ${message(error)}` });
-    }
-  }
   const errors = parts.flatMap((part) => (part.error ? [part.error] : []));
   const data = parts
     .flatMap((part) => part.rows)
@@ -307,62 +216,25 @@ export async function readAdminContactInquiries(deps: AdminReadDeps): Promise<Re
   return { data, count: parts.reduce((sum, part) => sum + part.count, 0), error: errors.length ? errors.join(" · ") : undefined };
 }
 
-// profile_character_nickname_pools: env-less; saveProfileNicknamePools writes Supabase or production
-// D1 by production's source.profile (the testbed copy only follows), so production's gate decides.
-
-/** The page's Supabase read before D1. */
-export function nicknamePoolsRequest(): RestRequest {
-  return { method: "GET", path: NICKNAME_POOLS_TABLE, query: { select: "character_id,locale,nicknames" } };
-}
-
-/**
- * The nickname pool rows from the store the save writes to, with production's write gate. Null when
- * that is Supabase and the server has no secret key (defaults, not editable, as before D1).
- */
-export async function readAdminNicknamePools(deps: AdminReadDeps): Promise<{ rows: Row[]; gate: WriteGate | null; error?: string } | null> {
-  let gate: WriteGate;
-  let d1Rows: D1Rows;
+/** The nickname pool rows (env-less: every database holds the same rows), from production D1. */
+export async function readAdminNicknamePools(deps: AdminReadDeps): Promise<{ rows: Row[]; error?: string }> {
   try {
-    ({ gate, results: [d1Rows] } = await gatedD1(deps.d1(ADMIN_D1_ENV), [stmt(Q_P1)]));
+    const [rows] = await deps.d1(ADMIN_D1_ENV).run([stmt(Q_P1)]);
+    return { rows: rows.map((row) => pgRow(row, { json: ["nicknames"] })) };
   } catch (error) {
-    return { rows: [], gate: null, error: message(error) };
+    return { rows: [], error: message(error) };
   }
-  if (gate.sources.profile === "d1") return { rows: d1Rows.map((row) => pgRow(row, { json: ["nicknames"] })), gate };
-  if (!deps.supabase) return null;
-  try {
-    return { rows: rowsOf((await restRead(deps, nicknamePoolsRequest())).data), gate };
-  } catch (error) {
-    return { rows: [], gate, error: message(error) };
-  }
-}
-
-export const RLS_METRICS_TIMEOUT_MS = 20_000;
-
-/** get_rls_activity_metrics(p_env) on Supabase with the secret key (no D1 counterpart). */
-export async function readRlsActivityMetricsRpc(
-  config: SupabaseAdminConfig,
-  env: string,
-  options: { fetch?: RestFetch } = {},
-): Promise<{ data: unknown; error: { code?: string; message: string } | null }> {
-  const result = await supabaseRest(
-    config,
-    { method: "POST", path: "rpc/get_rls_activity_metrics", body: { p_env: env } },
-    { fetch: options.fetch, timeoutMs: RLS_METRICS_TIMEOUT_MS },
-  );
-  return result.ok ? { data: result.data, error: null } : { data: null, error: result.error };
 }
 
 // ------------------------------------------------------------------------------------------- /api/dev
 
 /**
- * Production inquiries still in the "new" state (the dev mailbox pip), from the store its reply
- * writes to. Development inquiries are QA leftovers and the inbox opens on 운영, so they never
- * light it. Throws SupabaseKeyMissingError when that is Supabase and there is no secret key.
+ * Production inquiries still in the "new" state (the dev mailbox pip). Development inquiries are QA
+ * leftovers and the inbox opens on 운영, so they never light it.
  */
 export async function countUncheckedInquiries(deps: AdminReadDeps): Promise<number> {
-  const { gate, results: [rows] } = await gatedD1(deps.d1("production"), [stmt("SELECT count(*) AS n FROM contact_inquiries WHERE status = 'new'")]);
-  if (gate.sources.contact === "d1") return countOf(rows);
-  return (await restRead(deps, uncheckedInquiriesRequest("production"))).count ?? 0;
+  const [rows] = await deps.d1("production").run([stmt("SELECT count(*) AS n FROM contact_inquiries WHERE status = 'new'")]);
+  return countOf(rows);
 }
 
 export const PROD_RUN_LIMIT = 100;
@@ -398,36 +270,14 @@ export async function readProductionRun(d1: D1Remote, runId: string): Promise<Ro
   return pgRow(row, { bool: ["win"], ts: ["created_at"] });
 }
 
-// colorful_philosopher_posts: saveColorfulPhilosopherPostRow writes D1 while some group of the env is on
-// d1 (anyD1Source), Supabase otherwise.
-
-export const PHILOSOPHER_WEEK_LIMIT = 100;
-
-/** The week list's Supabase read before D1 (useColorfulPhilosopherWeek): the env's latest 100 posts. */
-export function philosopherWeekRequest(dataEnv: DataEnv): RestRequest {
-  return {
-    method: "GET",
-    path: PHILOSOPHER_POSTS_TABLE,
-    query: { select: PHILOSOPHER_SELECT.replace(/ /g, ""), env: `eq.${dataEnv}`, order: "week_start.desc", limit: String(PHILOSOPHER_WEEK_LIMIT) },
-  };
-}
-
-/** The dev menu dot's Supabase read before D1 (useColorfulPhilosophersNextWeekOpen). */
-export function philosopherSlotsRequest(dataEnv: DataEnv, weekStart: string): RestRequest {
-  return { method: "GET", path: PHILOSOPHER_POSTS_TABLE, query: { select: "slot", env: `eq.${dataEnv}`, week_start: `eq.${weekStart}` } };
-}
-
-/** /dev/colorful-philosophers: the env's latest 100 posts, from the store the save writes to (D1: the Worker's F1). */
+/** /dev/colorful-philosophers: the env's latest 100 posts (the Worker's F1). */
 export async function listPhilosopherPosts(deps: AdminReadDeps, env: D1EnvName): Promise<Row[]> {
-  const { gate, results: [rows] } = await gatedD1(deps.d1(env), [stmt(Q_F1)]);
-  if (anyD1Source(gate)) return rows;
-  return rowsOf((await restRead(deps, philosopherWeekRequest(DATA_ENV_OF[env]))).data);
+  const [rows] = await deps.d1(env).run([stmt(Q_F1)]);
+  return rows;
 }
 
-/** The slots of a week's production posts (the dev menu's "next week is not full" dot), from the store the save writes to. */
+/** The slots of a week's production posts (the dev menu's "next week is not full" dot). */
 export async function philosopherWeekSlots(deps: AdminReadDeps, weekStart: string): Promise<string[]> {
-  const env: D1EnvName = "production";
-  const { gate, results: [rows] } = await gatedD1(deps.d1(env), [stmt("SELECT slot FROM colorful_philosopher_posts WHERE week_start = ?1", weekStart)]);
-  const slots = anyD1Source(gate) ? rows : rowsOf((await restRead(deps, philosopherSlotsRequest(DATA_ENV_OF[env], weekStart))).data);
-  return slots.map((row) => String(row.slot));
+  const [rows] = await deps.d1("production").run([stmt("SELECT slot FROM colorful_philosopher_posts WHERE week_start = ?1", weekStart)]);
+  return rows.map((row) => String(row.slot));
 }

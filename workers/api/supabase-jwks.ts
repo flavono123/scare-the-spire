@@ -1,9 +1,9 @@
 /**
- * Public signing keys of the Supabase project, pinned so the Worker can verify
- * access tokens without asking Supabase. Fetched 2026-11-05 from
- * `<project>/auth/v1/.well-known/jwks.json`. A token with an unknown `kid`
- * makes the verifier fetch that URL again (throttled), so a key rotation still
- * works.
+ * The retired Supabase project's token issuer and public signing keys, kept so
+ * `POST /api/auth/claim` can still verify an old session's access token until
+ * the claim window ends (~2027-05). Nothing here reaches Supabase: the keys were
+ * fetched 2026-11-05 from `<project>/auth/v1/.well-known/jwks.json`, and a token
+ * naming any other `kid` is refused.
  *
  * Since step 4 this list is the seed of the D1 key list (verification-keys.ts,
  * table api_verification_keys): add and revoke keys there with
@@ -11,6 +11,10 @@
  * alone counts only while that table is empty or unreadable, so after revoking
  * one of these keys also drop it here in the next deploy.
  */
+
+/** `iss` of the project's access tokens (its URL plus /auth/v1). */
+export const SUPABASE_LEGACY_ISSUER = "https://vhscirjiywwmwlafkhjh.supabase.co/auth/v1";
+
 export type SupabaseJwk = {
   kty: "EC";
   crv: "P-256";

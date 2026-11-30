@@ -24,9 +24,7 @@ import {
   aggregateAdminAuthors,
   buildAuthorTimeSeries,
   formatRate,
-  isMissingRlsActivityMetricsRpc,
   mergeAdminServicePosts,
-  parseRlsActivityMetrics,
   type AdminPostService,
   type AdminServicePostRow,
   type RlsActivityMetrics,
@@ -48,17 +46,15 @@ import {
   type ProfileNicknamePools,
 } from "@/lib/profile-character-nicknames";
 import { getSiteOrigin } from "@/lib/site-origin";
-// Server-only operator tools (plan 5.7): D1 through wrangler, Supabase through fetch.
+// Server-only operator tools (plan 5.7): D1 through wrangler.
 import { adminDeps } from "../../../../../scripts/admin/admin-deps";
 import {
   ADMIN_D1_ENV,
   readAdminComments,
   readAdminNicknamePools,
   readAdminServicePosts,
-  readRlsActivityMetricsRpc,
 } from "../../../../../scripts/admin/admin-reads";
 import { saveProfileNicknamePools } from "../../../../../scripts/admin/admin-writes";
-import { supabaseAdminConfig } from "../../../../../scripts/lib/supabase-admin";
 
 const ROW_LIMIT = 50;
 const ADMIN_DATA_ENV = "production";
@@ -368,25 +364,8 @@ function readOneServicePosts(
 }
 
 async function readRlsActivityMetrics(): Promise<QueryState<RlsActivityMetrics | null>> {
-  const config = supabaseAdminConfig();
-  if (!config) {
-    return { data: null, note: "서버 키 설정 필요" };
-  }
-
-  // A Supabase-side metric with no D1 counterpart: the RPC over fetch until step 7.
-  const { data, error } = await readRlsActivityMetricsRpc(config, ADMIN_DATA_ENV);
-  if (error) {
-    return {
-      data: null,
-      error: error.message,
-      note: isMissingRlsActivityMetricsRpc(error)
-        ? "get_rls_activity_metrics 마이그레이션이 필요합니다."
-        : undefined,
-    };
-  }
-  const parsed = parseRlsActivityMetrics(data);
-  if (!parsed) return { data: null, error: "지표 응답을 읽지 못했습니다." };
-  return { data: parsed };
+  // get_rls_activity_metrics was a Supabase RPC with no D1 counterpart; Supabase is retired (step 7).
+  return { data: null, note: "Supabase 퇴역으로 지표 원천이 없습니다." };
 }
 
 async function loadAdminSnapshot(
@@ -403,30 +382,20 @@ async function loadAdminSnapshot(
 }
 
 async function readNicknamePools(): Promise<NicknamePoolState> {
-  // From the store the save writes to (production's source.profile), so a save shows at once.
-  const read = await readAdminNicknamePools(adminDeps());
-  if (!read) {
-    return {
-      pools: DEFAULT_PROFILE_NICKNAMES,
-      source: "defaults",
-      canEdit: false,
-    };
-  }
-  const { rows, gate, error } = read;
-  // Saving needs the Supabase key only while production's profile source is Supabase.
-  const canEdit = gate?.sources.profile === "d1" || supabaseAdminConfig() !== null;
+  // From production D1, the database the save writes first, so a save shows at once.
+  const { rows, error } = await readAdminNicknamePools(adminDeps());
   if (error) {
     return {
       pools: DEFAULT_PROFILE_NICKNAMES,
       source: "defaults",
-      canEdit,
+      canEdit: true,
       error,
     };
   }
   return {
     pools: parseNicknamePoolRows(rows),
     source: rows.length > 0 ? "stored" : "defaults",
-    canEdit,
+    canEdit: true,
   };
 }
 

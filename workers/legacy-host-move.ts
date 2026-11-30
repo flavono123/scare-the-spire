@@ -8,7 +8,7 @@
  * sets the identity cookie, writes the storage back and replaces itself with the requested page.
  * Search engines get a plain 301 for Search Console's change of address; www always moves.
  */
-import { readCookie, isPageRequest } from "./api/flag-cookie";
+import { readCookie, isPageRequest } from "./api/page-request";
 import {
   IDENTITY_COOKIE_MAX_AGE_SECONDS,
   identityCookieHeader,

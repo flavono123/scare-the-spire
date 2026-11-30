@@ -1,9 +1,13 @@
 /** Response helpers shared by every /api endpoint (docs/supabase-exit/STEP1_DESIGN.md 4.2). */
 
+export type ExecutionContextLike = {
+  waitUntil(promise: Promise<unknown>): void;
+};
+
 /**
  * Every router response carries this header. A /api response without it came
- * from a Worker with no router (rolled back to before step 1) or a Cloudflare
- * error page, and clients treat it as "use the legacy path".
+ * from a Worker with no router or a Cloudflare error page, and clients treat it
+ * as unavailable.
  */
 export const API_MARKER_HEADER = "X-Slseoun-Api";
 
@@ -13,13 +17,12 @@ export type ApiErrorCode =
   | "invalid"
   | "token_expired"
   | "token_invalid"
-  /** Step 4 cookie mode: no valid `slseoun_id` cookie; the browser claims and retries once. */
+  /** No valid `slseoun_id` cookie; the browser claims and retries once. */
   | "identity_required"
   | "forbidden"
   | "cross_site"
   | "not_found"
   | "method_not_allowed"
-  | "surface_legacy"
   | "too_large"
   | "check_violation"
   | "duplicate"
@@ -27,8 +30,6 @@ export type ApiErrorCode =
   | "unavailable"
   | "auth_unavailable";
 
-/** Why a call was sent back to the legacy path; logged, never acted on by clients. */
-export type LegacyReason = "flag" | "no_route" | "not_configured" | "off" | "qa";
 
 const ERROR_STATUS: Record<ApiErrorCode, number> = {
   invalid: 400,
@@ -39,7 +40,6 @@ const ERROR_STATUS: Record<ApiErrorCode, number> = {
   cross_site: 403,
   not_found: 404,
   method_not_allowed: 405,
-  surface_legacy: 409,
   too_large: 413,
   check_violation: 422,
   duplicate: 422,
@@ -70,31 +70,14 @@ export function apiError(code: ApiErrorCode, headers: Record<string, string> = {
   return jsonResponse({ error: code }, { status, headers: extra });
 }
 
-export function legacyResponse(reason: LegacyReason): Response {
-  return jsonResponse({ error: "surface_legacy", reason }, { status: 409 });
+/** A path under the router with no route (the 409 every client reads as unavailable). */
+export function noRouteResponse(): Response {
+  return jsonResponse({ error: "surface_legacy", reason: "no_route" }, { status: 409 });
 }
 
 /** HEAD answers carry the GET headers without a body. */
 export function withoutBody(response: Response): Response {
   return new Response(null, { status: response.status, statusText: response.statusText, headers: response.headers });
-}
-
-/**
- * PostgREST's JSON body handed to the client by the runtime, with no JS
- * touching it: a JS pump over a 5.5 MB body cost 77-204 ms CPU on testbed
- * (STEP1_DESIGN 9.6). The body is PostgREST's array as is.
- */
-export function passthroughJson(upstream: Response, env: string, status = 200): Response {
-  return new Response(upstream.body, {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": PRIVATE_NO_STORE,
-      "X-Robots-Tag": "noindex",
-      "X-Slseoun-Api-Env": env,
-      [API_MARKER_HEADER]: "1",
-    },
-  });
 }
 
 /**

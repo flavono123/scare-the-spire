@@ -1,8 +1,7 @@
 /**
- * The read statements of the D1 adapters and the shadow ledger, copied verbatim from
- * docs/supabase-exit/d1-schema/queries.sql (validated plans, D1_SCHEMA_DESIGN 9). Change a statement
- * there first: scripts/d1-shadow-reads.spec.ts fails when a constant and its queries.sql statement
- * differ. Feed variants of other services and sorts are built from these templates in toybox.ts.
+ * The read statements of the D1 adapters, first written in docs/supabase-exit/d1-schema/queries.sql
+ * (validated plans, D1_SCHEMA_DESIGN 9; that file is history now, these constants are the source).
+ * Feed variants of other services and sorts are built from these templates in toybox.ts.
  */
 
 /** E1: thread read, read.engagement?threads= (<= 64 keys) */
@@ -363,12 +362,3 @@ export const Q_F4 = `SELECT week_start FROM colorful_philosopher_posts WHERE wee
 /** F5: codex detail thread of one resource */
 export const Q_F5 = `SELECT id, week_start, slot, resource_type, resource_id, name_ko, name_en, image_url, body, game_version
 FROM colorful_philosopher_posts WHERE resource_type = ?1 AND resource_id = ?2 ORDER BY week_start DESC LIMIT 20`;
-
-/** S5: shadow counters */
-export const Q_S5 = `INSERT INTO shadow_stats (day, route_id, compared, differed, skipped) VALUES (?1, ?2, ?3, ?4, ?5)
-ON CONFLICT (day, route_id) DO UPDATE SET compared = compared + excluded.compared,
-  differed = differed + excluded.differed, skipped = skipped + excluded.skipped`;
-
-/** S6: shadow difference sample */
-export const Q_S6 = `INSERT INTO shadow_diffs (day, route_id, diff_hash, first_at, sample) VALUES (?1, ?2, ?3, ?4, ?5)
-ON CONFLICT (day, route_id, diff_hash) DO UPDATE SET hits = hits + 1`;
