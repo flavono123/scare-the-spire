@@ -4,7 +4,8 @@ using System.Text.Json.Nodes;
 /// Breadth-first search over one turn: every playable hand card (each target for targeted ones), every potion, and
 /// ending the turn. Each node replays the setup and its path in a fresh combat, so the search is exactly the game.
 /// A path is a solution when every enemy is dead after it, or it ends the turn and they die before moving.
-/// Paths that reach a state already seen are dropped, so solutions are distinct end states, shortest first.
+/// Paths that reach a mid-turn state already seen are dropped (other orders of the same plays), so solutions
+/// come shortest first, one per distinct line.
 /// shortcut: card choice prompts take their default pick (the first cards they must), so a line that needs a
 /// specific discard or pick is missed; branch on prompts when a puzzle needs one.
 /// </summary>
@@ -33,14 +34,15 @@ static class Solver
             explored++;
             if (last?["error"] != null) continue;
             var state = (last?["state"] ?? combat.Snapshot()).AsObject();
-            if (!seen.Add(state.ToJsonString())) continue;
             bool ended = last?["action"]?["do"]?.GetValue<string>() is "endTurn" or "end";
+            // Every won end state looks alike (all enemies dead), so solutions are checked before states are merged.
             if (path.Count > 0 && (ended ? last!["kill"]!.GetValue<bool>() : state["won"]!.GetValue<bool>()))
             {
                 shortest ??= path.Count;
                 solutions.Add(new JsonObject { ["actions"] = path.DeepClone(), ["length"] = path.Count });
                 continue;
             }
+            if (!seen.Add(state.ToJsonString())) continue;
             if (ended || state["over"]!.GetValue<bool>() || path.Count >= maxActions) continue;
             foreach (var next in Moves(state))
             {

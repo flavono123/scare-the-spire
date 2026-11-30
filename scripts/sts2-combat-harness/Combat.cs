@@ -86,9 +86,14 @@ sealed class Combat
         _enemies = enemies;
     }
 
+    public static readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
+    public static void Mark(string what) { if (Environment.GetEnvironmentVariable("HARNESS_TIMING") == "1") Console.Error.WriteLine($"{Clock.ElapsedMilliseconds,6} ms {what}"); }
+
     public static Combat Start(Pump pump, JsonObject setup)
     {
+        Mark("start");
         RunManager.Instance.CleanUp(graceful: false);
+        Mark("cleaned");
         Selector.Reset();
         var character = Find<CharacterModel>(setup["character"]?.GetValue<string>() ?? "IRONCLAD");
         var player = Player.CreateForNewRun(character, MegaCrit.Sts2.Core.Unlocks.UnlockState.all, 1uL);
@@ -104,6 +109,7 @@ sealed class Combat
             ascensionLevel: setup["ascension"]?.GetValue<int>() ?? 0);
         RunManager.Instance.SetUpTest(run, new NetSingleplayerGameService());
         RunManager.Instance.Launch();
+        Mark("run set up");
 
         var encounter = setup["encounter"] is JsonNode e ? Find<EncounterModel>(e.GetValue<string>()).ToMutable() : null;
         var state = new CombatState(encounter, run, run.Modifiers, run.BadgeModels, run.RunModels, run.Dominion);
@@ -129,8 +135,11 @@ sealed class Combat
         CombatManager.Instance.AfterCombatRoomLoaded();
         RunManager.Instance.ActionExecutor.Unpause();
         var combat = new Combat(pump, player, state, enemies);
+        Mark("combat set up");
         combat.WaitForPlayPhase();
+        Mark("play phase");
         combat.Override(setup);
+        Mark("overridden");
         return combat;
     }
 

@@ -15,7 +15,10 @@ using MegaCrit.Sts2.Core.TestSupport;
 var harmony = HeadlessPatches.Apply();
 TestMode.IsOn = true;
 // The game reads prefs and progress through SaveManager.Instance; an empty in-memory store keeps Godot file IO out.
-SaveManager.MockInstanceForTesting(new SaveManager(new EmptyStore(), forceSynchronous: true));
+var saves = new SaveManager(new EmptyStore(), forceSynchronous: true);
+SaveManager.MockInstanceForTesting(saves);
+saves.InitPrefsDataForTest(); // cards read prefs (FastMode) while they play
+saves.PrefsSave.FastMode = MegaCrit.Sts2.Core.Settings.FastModeType.Instant;
 MegaCrit.Sts2.Core.Modding.AssemblyInfo.Init();
 ModelDb.Init();
 ModelIdSerializationCache.Init();
