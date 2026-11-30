@@ -33,6 +33,8 @@ import { serviceMessages } from "@/messages/service";
 /** The lightbulb of the game's tutorial (FTUE) popup, cut out of `ui/ftue_popup.png`: the tutorial button. */
 const TUTORIAL_BULB = "/images/sts2/ui/ftue_bulb.webp";
 
+const CAROUSEL_ARROW = "flex h-8 w-8 items-center justify-center drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)] transition-transform enabled:hover:scale-110 disabled:opacity-25";
+
 type View =
   | { kind: "puzzle"; puzzle: number }
   | { kind: "list" }
@@ -396,7 +398,7 @@ export function InkyClient({
           {shared ? ui.shareCopied : ui.share}
         </button>
         <div className="flex gap-2">
-          <button type="button" onClick={() => go({ kind: "list" })} className={`${INKY_SECONDARY_BUTTON} flex-1`}>{rankCopy.puzzleList}</button>
+          <button type="button" onClick={() => go({ kind: "list" })} className={`${INKY_SECONDARY_BUTTON} flex-1`}>{ui.playMore}</button>
           <button type="button" onClick={() => go({ kind: "make" })} className={`${INKY_SECONDARY_BUTTON} flex-1`}>{ui.make}</button>
         </div>
         {process.env.NODE_ENV === "development" && puzzle !== null && (
@@ -462,8 +464,33 @@ export function InkyClient({
       ) : (
         <>
           {/* The board alone: the list, custom rounds and sharing wait in the result. */}
-          <nav className="mb-4 flex items-center gap-2 text-sm">
-            <span className="font-game-title text-lg text-zinc-200">{heading}</span>
+          <nav className="mb-4 flex items-center gap-1.5 text-sm">
+            {view.kind === "puzzle" ? (
+              // The Connections carousel: the day before and after, within the open puzzles.
+              <>
+                <button
+                  type="button"
+                  aria-label={rankCopy.olderPuzzle}
+                  disabled={view.puzzle <= 1}
+                  onClick={() => go({ kind: "puzzle", puzzle: view.puzzle - 1 })}
+                  className={CAROUSEL_ARROW}
+                >
+                  <StaticImage src="/images/sts2/ui/settings_tiny_left_arrow.png" alt="" width={32} height={32} className="object-contain" />
+                </button>
+                <span className="font-game-title text-lg text-zinc-200 tabular-nums">{heading}</span>
+                <button
+                  type="button"
+                  aria-label={rankCopy.newerPuzzle}
+                  disabled={view.puzzle >= open}
+                  onClick={() => go({ kind: "puzzle", puzzle: view.puzzle + 1 })}
+                  className={CAROUSEL_ARROW}
+                >
+                  <StaticImage src="/images/sts2/ui/settings_tiny_right_arrow.png" alt="" width={32} height={32} className="object-contain" />
+                </button>
+              </>
+            ) : (
+              <span className="font-game-title text-lg text-zinc-200">{heading}</span>
+            )}
             {playing && helpButton}
           </nav>
           {round && (
