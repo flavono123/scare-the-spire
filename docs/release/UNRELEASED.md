@@ -30,8 +30,8 @@
 | 파일 | testbed(`slseoun-testbed`) | 운영(`slseoun-prod`) |
 |---|---|---|
 | 0007(4단계 전제: 토큰 서명 키 목록과 폐기 `api_verification_keys`, Worker 소유라 첫 복사의 다시 채우기가 건드리지 않음) | testbed 배포 때 적용(`step4/prereqs`) | 적용 안 함. 표가 없어도 지금과 같다(고정 키만, 1분에 한 번 읽기 실패) |
-| 0008(작은 우편함 스레드 `contact_inquiry_messages`, 기존 운영자 답변을 첫 답글로 옮김. Worker 소유) | 적용 안 함 | 적용 안 함. **push 직전에 적용**: 표가 없으면 프로필 문의 내역·답글·/dev/admin 문의함 읽기가 실패하고, 적용 뒤 옛 코드로 단 답변은 스레드에 안 들어간다 |
-| 0009(잉크투성이 순위: `puzzlebox_runs`·`puzzlebox_best`·`puzzlebox_board_stats`의 game CHECK에 `inky`, 표를 같은 이름으로 다시 만들고 행·인덱스 유지. db-first-additive, before-push) | 적용 안 함 | 적용 안 함. **push 직전에 적용**: 없으면 잉크투성이 제출만 실패하고(판·화면은 그대로, 순위 줄이 안 뜸) 다른 게임은 영향 없음 |
+| 0008(작은 우편함 스레드 `contact_inquiry_messages`, 기존 운영자 답변을 첫 답글로 옮김. Worker 소유) | 2026-11-30 18:24 KST 적용(문의 답글 표 생김) | 2026-11-30 18:24 KST 적용(사용자 승인, 0009와 함께). `migrations list` 대기 없음. push 전까지 옛 코드로 단 운영자 답변은 스레드에 안 들어간다 |
+| 0009(잉크투성이 순위: `puzzlebox_runs`·`puzzlebox_best`·`puzzlebox_board_stats`의 game CHECK에 `inky`, 표를 같은 이름으로 다시 만들고 행·인덱스 유지. db-first-additive, before-push) | 2026-11-30 18:24 KST 적용(행 수 유지, inky CHECK 확인) | 2026-11-30 18:24 KST 적용(사용자 승인). 전 runs 926·best 658·stats 74·players 111 → 후 927·659·74·111(그 사이 플레이 1판), inky CHECK·인덱스 3·FK 문제 0, 운영 커넥션스 순위 API 정상 |
 
 ## 긴급 배포로 QA 없이 나간 범위
 
