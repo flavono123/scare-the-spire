@@ -45,6 +45,18 @@ const targets = [
     ],
   },
   {
+    output: "src/generated/history-card-visuals.json",
+    script: STAGE2,
+    flag: "--history-course-catalog-only",
+    sources: [
+      "data/sts2",
+      "src/lib/codex-data.ts",
+      "src/lib/codex-types.ts",
+      "scripts/generate-static-api-data.ts",
+      "scripts/ensure-lint-generated.mjs",
+    ],
+  },
+  {
     output: "src/generated/history-last-scene-catalog.json",
     script: STAGE2,
     flag: "--history-course-catalog-only",

@@ -4,6 +4,7 @@ import { buildElementArt, buildSearchIndexPayload, buildSearchNames } from "../s
 import { GLOBAL_SEARCH_NAMES_ROOT, globalSearchNamesPath } from "../src/lib/global-search";
 import { loadAllEntities } from "../src/lib/load-all-entities";
 import { getCodexCards } from "../src/lib/codex-data";
+import type { CodexCard } from "../src/lib/codex-types";
 import { cardConLocaleText } from "../src/lib/card-con-locale";
 import { buildCompendiumDetailPayload } from "../src/lib/compendium-detail-payload-builder";
 import {
@@ -147,6 +148,20 @@ async function writeHistoryLastSceneCatalog(resources: {
   });
 }
 
+/** Compact color/rarity/type per card for History Course tiny cards, derived from the Compendium cards. */
+function historyCardVisualsTarget(cards: CodexCard[]): StaticJsonTarget {
+  return {
+    path: "generated/history-card-visuals.json",
+    data: cards.map((card) => ({
+      id: card.id,
+      color: card.color,
+      rarity: card.rarity,
+      type: card.type,
+      ...(card.visualColor ? { visualColor: card.visualColor } : {}),
+    })),
+  };
+}
+
 async function generateHistoryCourseCatalogOnly() {
   const {
     getCodexCards,
@@ -192,6 +207,7 @@ async function generateHistoryCourseCatalogOnly() {
     path: "generated/history-course-catalog.json",
     data: { cards, relics, potions, powers, monsters, enchantments, tipSources },
   });
+  await writeSourceJsonCompact(historyCardVisualsTarget(cards));
   await writeHistoryLastSceneCatalog({ encounters, characters, ancients, events });
 }
 
@@ -326,6 +342,7 @@ async function main() {
   ]);
 
   await Promise.all([
+    writeSourceJsonCompact(historyCardVisualsTarget(koreanCompendiumDetailPayload.resources.cards)),
     writeSourceJsonCompact({
       path: "generated/history-course-catalog.json",
       data: {

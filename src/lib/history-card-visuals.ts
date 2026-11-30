@@ -1,5 +1,5 @@
 import type { CardColor, CardRarityKo, CardTypeKo } from "@/lib/codex-types";
-import rawVisuals from "@/lib/history-card-visuals.json";
+import rawVisuals from "@/generated/history-card-visuals.json";
 import { historyCardKeyVariants } from "@/lib/history-card-lookup";
 import {
   getMadScienceVariantPartsFromId,
