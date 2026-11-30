@@ -9,8 +9,11 @@ import { serviceMessages } from "@/messages/service";
 import { GHOST_FILTER, GHOST_STROKE, GHOST_TEXT, HIDDEN_RUN } from "./inky-game";
 
 const TILE_WIDTH = 240;
-/** Units an opening may show: 2–3 Hangul syllables or digits, or one English word. */
-const UNIT_RULE: Record<InkyLang, { min: number; max: number }> = { kor: { min: 2, max: 3 }, eng: { min: 1, max: 1 } };
+/** What an opening may show: 2–3 Hangul syllables or digits, or one English word (a number keeps the word beside it). */
+function followsRule(lang: InkyLang, picked: string[]): boolean {
+  if (lang === "kor") return picked.length >= 2 && picked.length <= 3;
+  return picked.length === 1 || (picked.length === 2 && picked.some((unit) => /^[0-9]+$/.test(unit)));
+}
 
 /** CardTile's descriptionMask, one span per character so a drag can read the offset under the pointer. */
 function charMask(text: CardText, style: (offset: number) => "shown" | "dim" | "hidden") {
@@ -79,8 +82,7 @@ export function InkyMaker({
   const first = picked[0]?.[0];
   const last = picked.at(-1)?.at(-1);
   const fragment = text && first !== undefined && last !== undefined ? fragmentAt(text, first, last - first + 1) : null;
-  const rule = UNIT_RULE[lang];
-  const ready = fragment !== null && picked.length >= rule.min && picked.length <= rule.max;
+  const ready = fragment !== null && text !== null && followsRule(lang, picked.map((unit) => unit.map((offset) => text.plain[offset]).join("")));
   const shown = new Set(fragment?.offsets ?? []);
 
   const indexAt = (event: { clientX: number; clientY: number }) => {

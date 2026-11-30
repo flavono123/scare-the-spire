@@ -118,11 +118,17 @@ const INK_FX: InkFx = { letterMs: 170, gapMs: 120, settleMs: 450, ink: INK_BLACK
 const INKLET_FALLBACK = "/images/sts2/monsters-render/inklet.webp";
 /** md: the two-column layout, where the Inklet's Spine stands under the inputs. */
 const WIDE_QUERY = "(min-width: 768px)";
-function subscribeWide(onChange: () => void) {
-  const query = window.matchMedia(WIDE_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
+/** xl: room for a third column, where the Inklet stands like a monster across from the card. */
+const STAGE_QUERY = "(min-width: 1280px)";
+function subscribeQuery(query: string) {
+  return (onChange: () => void) => {
+    const list = window.matchMedia(query);
+    list.addEventListener("change", onChange);
+    return () => list.removeEventListener("change", onChange);
+  };
 }
+const subscribeWide = subscribeQuery(WIDE_QUERY);
+const subscribeStage = subscribeQuery(STAGE_QUERY);
 
 interface Flight {
   id: number;
@@ -309,6 +315,7 @@ export default function InkyGame({
   const inkletRef = useRef<HTMLDivElement>(null);
   const inkletIconRef = useRef<HTMLDivElement>(null);
   const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE_QUERY).matches, () => true);
+  const stage = useSyncExternalStore(subscribeStage, () => window.matchMedia(STAGE_QUERY).matches, () => true);
   /** Where the Inklet is on this screen: its stage under the inputs, or its icon in the word row. */
   const inkletAnchor = () => inkletRef.current ?? inkletIconRef.current;
   const [status, setStatus] = useState<Status>(played.status);
@@ -779,7 +786,7 @@ export default function InkyGame({
         @keyframes blank-card-inklet-jab { 0%, 100% { transform: none; } 30% { transform: translateX(10px) rotate(12deg) scale(1.15); } 60% { transform: translateX(-3px); } }
         .blank-card-inklet-jab { animation: blank-card-inklet-jab 380ms ease-out; }
       `}</style>
-      <div className="mx-auto flex max-w-4xl flex-col items-center gap-8 md:flex-row md:items-start md:justify-center">
+      <div className="mx-auto flex max-w-4xl flex-col items-center gap-8 md:flex-row md:items-start md:justify-center xl:max-w-6xl">
         <section className="flex flex-col items-center gap-3">
           <div className="flex w-full items-center justify-between text-sm">
             <span className="flex items-center gap-1" aria-label={ui.lives.replace("{count}", String(lives))} data-inky-tour="lives">
@@ -828,7 +835,7 @@ export default function InkyGame({
               )}
             </div>
           </div>
-          {wide && status === "playing" && (
+          {wide && !stage && status === "playing" && (
             // Under the card, where nothing grows (the inputs' column changes height as its lists open).
             // It talks from the empty space at its right, so the bubble never covers the card.
             <div className="pointer-events-none relative h-44 w-full" aria-hidden="true">
@@ -1105,6 +1112,23 @@ export default function InkyGame({
           </details>
           )}
         </section>
+        {stage && (
+          // Across from the card, like a monster in combat; it talks from the empty space above it.
+          <section className="relative w-60 shrink-0 pt-44" aria-hidden="true">
+            <div ref={inkletRef} className="absolute left-12 top-44 h-0 w-0" />
+            <div className="pointer-events-none h-56 w-full">
+              <MonsterSpineStage
+                asset={inklet}
+                fallbackImageUrl={INKLET_FALLBACK}
+                monsterName={copy.inkletName}
+                selectedMoveId={inkletAttack > 0 ? "ATTACK" : null}
+                selectedMoveNonce={inkletAttack}
+                showLoadingLabel={false}
+                className="relative h-full w-full"
+              />
+            </div>
+          </section>
+        )}
       </div>
       {coach && status === "playing" && (
         coach === "intro" ? (

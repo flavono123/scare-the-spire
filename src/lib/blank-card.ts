@@ -163,8 +163,8 @@ export function fragmentOf(text: CardText, offsets: number[]): Fragment {
 }
 
 /** Runs of the opening's length, or the longest shorter runs the text has ("소멸." alone on its line). */
-function openingRuns(text: CardText, fits: (run: number[]) => boolean = () => true): number[][] {
-  for (let length = OPENING_UNITS[text.lang]; length >= 1; length -= 1) {
+function openingRuns(text: CardText, fits: (run: number[]) => boolean = () => true, longest = OPENING_UNITS[text.lang]): number[][] {
+  for (let length = longest; length >= 1; length -= 1) {
     const runs = unitRuns(text, length).filter(fits);
     if (runs.length > 0) return runs;
   }
@@ -227,7 +227,9 @@ export function anchorRuns(text: CardText, anchor: InkyAnchor): number[][] {
       ? occurrence.offsets.every((offset) => run.includes(offset))
       : run.every((offset) => occurrence.offsets.includes(offset))));
   };
-  return openingRuns(text, fits);
+  // A bare number tells far less than "해를 5": an English number keeps the word beside it ("5 damage", "Deal 5").
+  const longest = text.lang === "eng" && "text" in anchor && /^[0-9]+$/.test(anchor.text) ? 2 : OPENING_UNITS[text.lang];
+  return openingRuns(text, fits, longest);
 }
 
 export function normalizeProposal(raw: string): string {
