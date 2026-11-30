@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Action, Setup } from "./lab-query";
 
 /* Combat lab: the situation (setup JSON, the combat simulator's input) and the turn played so far (its script
    actions) go to the game's own engine (/api/dev/combat-engine) on every change; the engine's snapshot is the
@@ -24,15 +25,8 @@ export interface LabCatalog {
   powers: LabEntry[];
 }
 
-type Setup = Record<string, unknown>;
 
-interface Action {
-  do: "play" | "potion" | "endTurn";
-  card?: string;
-  potion?: string;
-  target?: number | string | null;
-  choose?: string[];
-}
+
 
 interface Power { id: string; amount: number }
 
@@ -75,13 +69,6 @@ interface SolveResult {
   solutions: { actions: Action[]; length: number }[];
 }
 
-const DEFAULT_SETUP: Setup = {
-  character: "SILENT",
-  encounter: "DECIMILLIPEDE_ELITE",
-  hand: ["ACCELERANT+", "OUTBREAK+", "NEUTRALIZE", "STRIKE_SILENT", "DEFEND_SILENT"],
-  drawPile: [],
-  energy: 4,
-};
 
 const PILES = [
   ["hand", "손패"],
@@ -119,19 +106,6 @@ function splitUpgrades(spec: string): [string, number] {
   return [base, spec.length - base.length];
 }
 
-function readQuery(): { setup: Setup; actions: Action[] } {
-  if (typeof window === "undefined") return { setup: DEFAULT_SETUP, actions: [] };
-  const params = new URLSearchParams(window.location.search);
-  try {
-    return {
-      setup: params.get("setup") ? (JSON.parse(params.get("setup")!) as Setup) : DEFAULT_SETUP,
-      actions: params.get("actions") ? (JSON.parse(params.get("actions")!) as Action[]) : [],
-    };
-  } catch {
-    return { setup: DEFAULT_SETUP, actions: [] };
-  }
-}
-
 async function callEngine<T>(body: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch("/api/dev/combat-engine", {
     method: "POST",
@@ -142,8 +116,7 @@ async function callEngine<T>(body: unknown, signal?: AbortSignal): Promise<T> {
   return (await response.json()) as T;
 }
 
-export function CombatLabClient({ catalog }: { catalog: LabCatalog }) {
-  const [initial] = useState(readQuery);
+export function CombatLabClient({ catalog, initial }: { catalog: LabCatalog; initial: { setup: Setup; actions: Action[] } }) {
   const [setupText, setSetupText] = useState(() => JSON.stringify(initial.setup, null, 2));
   const [actions, setActions] = useState<Action[]>(initial.actions);
   const [steps, setSteps] = useState<Step[]>([]);
@@ -241,7 +214,7 @@ export function CombatLabClient({ catalog }: { catalog: LabCatalog }) {
     if (action.do === "endTurn") return "턴 종료";
     const target = action.target === undefined || action.target === null
       ? ""
-      : ` → ${state?.monsters[Number(action.target)] ? monster(state.monsters[Number(action.target)].id)?.name ?? action.target : action.target}`;
+      : ` → #${action.target} ${state?.monsters[Number(action.target)] ? monster(state.monsters[Number(action.target)].id)?.name ?? "" : ""}`;
     if (action.do === "potion") return `${potion(action.potion ?? "")?.name ?? action.potion}${target}`;
     return `${cardName(action.card ?? "")}${target}`;
   };

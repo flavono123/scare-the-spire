@@ -9,11 +9,11 @@ export const metadata = {
   },
 };
 
-export default async function CombatLabPage() {
+export default async function CombatLabPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   // NODE_ENV is inlined at build time, so a production build drops this branch and its dynamic import.
   if (process.env.NODE_ENV === "development") {
     const { default: CombatLabDevPage } = await import("./combat-lab-dev-page");
-    return <CombatLabDevPage />;
+    return <CombatLabDevPage searchParams={await searchParams} />;
   }
   notFound();
 }

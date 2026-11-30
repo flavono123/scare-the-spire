@@ -20,6 +20,45 @@ must appear only under `.next/dev`.
   writes `public/images/sts2/combat-ui/**` and `data/sts2/combat-ui-assets.json`
   (energy counter layers, pile buttons, block icon, archived power icons).
 
+## Game engine and the combat lab
+
+The TypeScript engine above ports a few cards by hand for the shorts scene. For
+rules, the game's own combat engine answers instead:
+`scripts/sts2-combat-harness` loads `sts2.dll` (0.113.0 by default, `GameDir` in
+the csproj) in a plain .NET 9 process with the game's `TestMode` on and Godot
+patched out (`Headless.cs`: node singletons are null, the Godot clock and command
+line are stubbed, and every other Godot entry point throws a managed exception
+naming the game code that reached it, instead of segfaulting). Every card,
+relic, potion, power, orb, star, monster move and enemy turn is the game's code.
+
+- Input: the same JSON as [Input](#input) (`character`, `encounter` or `monsters`,
+  `relics` replacing the starting ones, `potions`, `hand`/`drawPile`/`discardPile`/`exhaustPile`
+  with `+` and `*N`, `energy`, `maxEnergy`, `stars`, `hp`, `maxHp`, `block`, `monsterHp`,
+  `monsterBlock`, `powers` (`POISON:5` or `POISON_POWER:5`), `startPowers`, `moves`,
+  `orbs`, `ascension`, `seed`). Combat starts as the game starts it (relics' combat
+  start, the opening draw), then the input overrides what it names. Listed monsters
+  run in the first encounter they appear in.
+- Actions: `play` (`card` or `hand` index, `target` monster index, `choose` for
+  card prompts: `["X"]` for one prompt, `[["X"], ["Y"]]` for two; without it a
+  prompt takes the first cards it must), `potion`, `endTurn`.
+- Reply: a snapshot per step (piles, energy, stars, orbs, relics, potions,
+  player and monster HP, block, powers, move), the prompts a step met, and on
+  `endTurn` `kill`: every enemy dead before the player's next turn, player alive.
+  Poison fires as the enemy turn starts and Doom on enemies as it ends
+  (`DoomPower.BeforeSideTurnEnd`), after their moves; `enemyActed` says whether
+  they moved first.
+- `op: solve` searches one turn breadth-first (every playable card and target,
+  potions, end turn), replaying each path in a fresh combat, and lists the
+  winning lines shortest first (about 20 ms a node). Prompts take their default
+  pick there.
+- Check: `~/.dotnet/dotnet run -c Release --project scripts/sts2-combat-harness -- --check`
+  (Accelerant+ then Outbreak+ kills the Decimillipede in 3 actions).
+- Dev server: `/api/dev/combat-engine` (development only) keeps one harness
+  process (`src/lib/combat-sim/game-engine.ts`, built on first use and after a
+  source edit); `/dev/combat-sim/lab` is the combat lab: the input as a form and
+  as JSON, cards and potions played by clicking, prompts answered from the step
+  log, undo, and the solver. The situation and actions live in the URL.
+
 ## Input
 
 One object of top-level axes, given as `?json=<url-encoded JSON>`, as

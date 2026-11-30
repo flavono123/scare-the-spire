@@ -8,9 +8,10 @@ import {
   getCodexRelics,
 } from "@/lib/codex-data";
 import { CombatLabClient, type LabCatalog } from "./combat-lab-client";
+import { readLabQuery } from "./lab-query";
 
 /** Names and art for the lab's pickers; ids are the game's, so they go to the engine as they are. */
-export default async function CombatLabDevPage() {
+export default async function CombatLabDevPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
   const gameLocale = "kor" as const;
   const [characters, cards, relics, potions, monsters, encounters, powers] = await Promise.all([
     getCodexCharacters({ gameLocale }),
@@ -32,5 +33,6 @@ export default async function CombatLabDevPage() {
       .sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name, "ko")),
     powers: powers.map(({ id, name, imageUrl }) => ({ id, name, imageUrl })),
   };
-  return <CombatLabClient catalog={catalog} />;
+  // Read on the server so the first render matches the client's.
+  return <CombatLabClient catalog={catalog} initial={readLabQuery(searchParams)} />;
 }
