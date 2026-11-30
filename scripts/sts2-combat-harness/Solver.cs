@@ -1,0 +1,75 @@
+using System.Text.Json.Nodes;
+
+/// <summary>
+/// Breadth-first search over one turn: every playable hand card (each target for targeted ones), every potion, and
+/// ending the turn. Each node replays the setup and its path in a fresh combat, so the search is exactly the game.
+/// A path is a solution when every enemy is dead after it, or it ends the turn and they die before moving.
+/// Paths that reach a state already seen are dropped, so solutions are distinct end states, shortest first.
+/// shortcut: card choice prompts take their default pick (the first cards they must), so a line that needs a
+/// specific discard or pick is missed; branch on prompts when a puzzle needs one.
+/// </summary>
+static class Solver
+{
+    public static JsonObject Solve(Pump pump, JsonObject setup, int maxActions, int limit, int budget)
+    {
+        var solutions = new JsonArray();
+        var seen = new HashSet<string>();
+        var queue = new Queue<JsonArray>();
+        queue.Enqueue(new JsonArray());
+        int explored = 0;
+        int? shortest = null;
+        bool truncated = false;
+        while (queue.Count > 0 && solutions.Count < limit)
+        {
+            if (explored >= budget) { truncated = true; break; }
+            var path = queue.Dequeue();
+            var combat = Combat.Start(pump, setup);
+            JsonObject? last = null;
+            foreach (var action in path)
+            {
+                last = combat.Step(action!.AsObject());
+                if (last["error"] != null) break;
+            }
+            explored++;
+            if (last?["error"] != null) continue;
+            var state = (last?["state"] ?? combat.Snapshot()).AsObject();
+            if (!seen.Add(state.ToJsonString())) continue;
+            bool ended = last?["action"]?["do"]?.GetValue<string>() is "endTurn" or "end";
+            if (path.Count > 0 && (ended ? last!["kill"]!.GetValue<bool>() : state["won"]!.GetValue<bool>()))
+            {
+                shortest ??= path.Count;
+                solutions.Add(new JsonObject { ["actions"] = path.DeepClone(), ["length"] = path.Count });
+                continue;
+            }
+            if (ended || state["over"]!.GetValue<bool>() || path.Count >= maxActions) continue;
+            foreach (var next in Moves(state))
+            {
+                var child = path.DeepClone().AsArray();
+                child.Add(next);
+                queue.Enqueue(child);
+            }
+        }
+        return new JsonObject
+        {
+            ["ok"] = true,
+            ["shortest"] = shortest,
+            ["solutions"] = solutions,
+            ["explored"] = explored,
+            ["truncated"] = truncated,
+        };
+    }
+
+    static IEnumerable<JsonObject> Moves(JsonObject state)
+    {
+        var living = state["monsters"]!.AsArray().Where(m => m!["alive"]!.GetValue<bool>()).Select(m => m!["index"]!.GetValue<int>()).ToList();
+        IEnumerable<JsonNode?> Targets(string? type) =>
+            type == "AnyEnemy" ? living.Select(i => (JsonNode?)i) : new JsonNode?[] { null };
+        foreach (var card in state["hand"]!.AsArray().Where(c => c!["playable"]!.GetValue<bool>()).DistinctBy(c => c!["id"]!.GetValue<string>()))
+            foreach (var target in Targets(card!["target"]!.GetValue<string>()))
+                yield return new JsonObject { ["do"] = "play", ["card"] = card["id"]!.GetValue<string>(), ["target"] = target?.DeepClone() };
+        foreach (var potion in state["potions"]!.AsArray().Select(p => p!.GetValue<string>()).Distinct())
+            foreach (var target in Targets(Combat.Find<MegaCrit.Sts2.Core.Models.PotionModel>(potion).TargetType.ToString()))
+                yield return new JsonObject { ["do"] = "potion", ["potion"] = potion, ["target"] = target?.DeepClone() };
+        yield return new JsonObject { ["do"] = "endTurn" };
+    }
+}
