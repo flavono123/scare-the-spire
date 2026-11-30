@@ -10,7 +10,6 @@ import {
 import { apiError, PRIVATE_NO_STORE, API_MARKER_HEADER } from "../../http";
 import { json, ownerCopyStatement, type D1WriteContext } from "../context";
 import { changesOf, queryAll, rowsOf, runBatch, stmt, writeFailureCode, pgTimestampText, type D1Statement } from "../db";
-import { outboxStatement, readPayload } from "../outbox";
 import { mirrorTable, POST_TABLES, rowJson, type PostService } from "../tables";
 
 /**
@@ -33,7 +32,7 @@ type PostInput = {
   table: string;
   required: string[];
   defaults: Row;
-  /** Supabase-only columns D1 does not keep (design 7): carried to the mirror and the response. */
+  /** Supabase-only columns D1 does not keep (design 7): echoed in the response only. */
   extras: string[];
   /** Counters the guard trigger owns. */
   counters: string[];
@@ -114,8 +113,7 @@ export function jsonbText(value: unknown): string {
 
 /**
  * Supabase CHECKs on columns D1 keeps elsewhere or not at all (design 7), so a write D1 would take
- * but Supabase would refuse is refused here as today (23514 -> check_violation), never parked in the
- * mirror. pg_column_size caps are not ported (D1 has its 1 MiB text caps, design 2.4).
+ * but Supabase would refuse is refused here as before (23514 -> check_violation). pg_column_size caps are not ported (D1 has its 1 MiB text caps, design 2.4).
  */
 function supabaseOnlyCheck(service: PostService, row: Row): boolean {
   if (service === "combo" && "resources" in row) {
@@ -233,7 +231,6 @@ export async function createPost(write: D1WriteContext): Promise<Response> {
     results = await runBatch(write.db, [
       plainInsert(statements[0]),
       ...statements.slice(1),
-      outboxStatement({ table: input.table, op: "insert", match: { id }, payload: readPayload("posts", extra) }, write.nowMs),
       stmt(spec.readSql, id),
     ]);
   } catch (error) {
@@ -282,16 +279,9 @@ export async function updatePost(write: D1WriteContext): Promise<Response> {
   ));
   if (!statements) return apiError("invalid");
   const spec = mirrorTable(input.table);
-  const columns = Object.keys(patch).filter((name) => spec.cols.some((col) => col.s === name));
-  const outbox = columns.length || Object.keys(extra).length
-    ? [outboxStatement(
-        { table: input.table, op: "update", match: { id, user_id: write.uid }, payload: { read: "posts", columns, ...(Object.keys(extra).length ? { extra } : {}) } },
-        write.nowMs,
-      )]
-    : [];
   let results;
   try {
-    results = await runBatch(write.db, [...statements, ...outbox, stmt(spec.readSql, id)]);
+    results = await runBatch(write.db, [...statements, stmt(spec.readSql, id)]);
   } catch (error) {
     return apiError(writeFailureCode(error));
   }
@@ -309,7 +299,6 @@ export async function deletePost(write: D1WriteContext): Promise<Response> {
     results = await runBatch(write.db, [
       // TW3: cascades the service row, children, votes, likes, plays, stats and the body.
       stmt("DELETE FROM posts WHERE service = ?2 AND id = ?1 AND user_id = ?3 RETURNING id", id, service, write.uid),
-      outboxStatement({ table: POST_TABLES[service], op: "delete", match: { id, user_id: write.uid }, payload: null }, write.nowMs),
     ]);
   } catch (error) {
     return apiError(writeFailureCode(error));
@@ -328,16 +317,11 @@ export async function thisOrThatLike(write: D1WriteContext, like: boolean): Prom
         // TL1: a missing post fails the FK (today 23503 -> not_found); a repeat like is a no-op success.
         stmt("INSERT INTO this_or_that_post_likes (service, post_id, user_id, created_at) VALUES ('this_or_that', ?1, ?2, ?3) ON CONFLICT DO NOTHING", id, write.uid, write.now),
         ownerCopyStatement(key) as D1Statement,
-        outboxStatement(
-          { table: "this_or_that_post_likes", op: "insert", match: { post_id: id, user_id: write.uid }, payload: readPayload("this_or_that_post_likes") },
-          write.nowMs,
-        ),
       ]
     : [
-        // TL2 and the outbox delete row: without it Supabase keeps the like (design 4.3).
+        // TL2
         stmt("DELETE FROM this_or_that_post_likes WHERE service = 'this_or_that' AND post_id = ?1 AND user_id = ?2", id, write.uid),
         ownerCopyStatement(key) as D1Statement,
-        outboxStatement({ table: "this_or_that_post_likes", op: "delete", match: { post_id: id, user_id: write.uid }, payload: null }, write.nowMs),
       ];
   try {
     await runBatch(write.db, statements);
@@ -365,16 +349,6 @@ export async function vote(write: D1WriteContext): Promise<Response> {
       // TW4a: a second vote is the PK conflict (today 23505 -> duplicate).
       stmt("INSERT INTO this_or_that_post_votes (service, post_id, user_id, choice, created_at) VALUES ('this_or_that', ?1, ?2, ?3, ?4)", id, write.uid, String(body.choice), write.now),
       stmt(VOTE_RECOUNT, id),
-      outboxStatement(
-        {
-          table: "this_or_that_post_votes",
-          op: "insert",
-          match: { post_id: id, user_id: write.uid },
-          // created_surface is write-only (design 7) and NOT NULL in Supabase.
-          payload: readPayload("this_or_that_post_votes", { created_surface: body.surface }),
-        },
-        write.nowMs,
-      ),
     ]);
   } catch (error) {
     // The insert policy needs a post of the same env: a missing post is 42501 today, not 23503.
@@ -390,7 +364,6 @@ export async function unvote(write: D1WriteContext): Promise<Response> {
     await runBatch(write.db, [
       stmt("DELETE FROM this_or_that_post_votes WHERE service = 'this_or_that' AND post_id = ?1 AND user_id = ?2", id, write.uid),
       stmt(VOTE_RECOUNT, id),
-      outboxStatement({ table: "this_or_that_post_votes", op: "delete", match: { post_id: id, user_id: write.uid }, payload: null }, write.nowMs),
     ]);
   } catch (error) {
     return apiError(writeFailureCode(error));
@@ -520,11 +493,6 @@ export async function tournamentPlay(write: D1WriteContext): Promise<Response> {
           "AND s.resource_id = r.resource_id AND s.current_rank IS NOT r.rnk",
         tournament, pgTimestampText(write.nowMs),
       ),
-      // The play and the stats as state go through mirror_favorite_tournament_play (design 5.5).
-      outboxStatement(
-        { table: "favorite_tournament_plays", op: "rpc", match: { id: playId }, payload: { read: "favorite_tournament_plays", fn: "mirror_favorite_tournament_play" } },
-        write.nowMs,
-      ),
     ]);
   } catch (error) {
     return apiError(writeFailureCode(error, { fk: "invalid" }));
@@ -561,7 +529,6 @@ export async function createDraft(write: D1WriteContext): Promise<Response> {
   try {
     results = await runBatch(write.db, [
       plainInsert(statements[0]),
-      outboxStatement({ table: "pagestorm_drafts", op: "insert", match: { id }, payload: readPayload("pagestorm_drafts") }, write.nowMs),
       stmt(mirrorTable("pagestorm_drafts").readSql, id),
     ]);
   } catch (error) {
@@ -603,19 +570,11 @@ export async function updateDraft(write: D1WriteContext): Promise<Response> {
     sql: `${statement.sql} AND user_id = ?${statement.params.length + 1}`,
     params: [...statement.params, write.uid],
   }));
-  const columns = Object.keys(patch);
   const draft = mirrorTable("pagestorm_drafts");
   let results;
   try {
     results = await runBatch(write.db, [
       ...guarded,
-      ...(columns.length
-        ? [outboxStatement(
-            { table: "pagestorm_drafts", op: "update", match: { id, user_id: write.uid }, payload: { read: "pagestorm_drafts", columns } },
-            write.nowMs,
-            { sql: "EXISTS (SELECT 1 FROM pagestorm_drafts WHERE id = ?6 AND user_id = ?7)", params: [id, write.uid] },
-          )]
-        : []),
       stmt(`${draft.readSql} AND user_id = ?2`, id, write.uid),
     ]);
   } catch (error) {
@@ -633,7 +592,6 @@ export async function deleteDraft(write: D1WriteContext): Promise<Response> {
     results = await runBatch(write.db, [
       // TW7
       stmt("DELETE FROM pagestorm_drafts WHERE id = ?1 AND user_id = ?2 RETURNING id", id, write.uid),
-      outboxStatement({ table: "pagestorm_drafts", op: "delete", match: { id, user_id: write.uid }, payload: null }, write.nowMs),
     ]);
   } catch (error) {
     return apiError(writeFailureCode(error));
@@ -667,11 +625,6 @@ export async function upsertBody(write: D1WriteContext): Promise<Response> {
           "ON CONFLICT (service, post_id) DO UPDATE SET nickname = excluded.nickname, content = excluded.content, " +
           "content_text = excluded.content_text, updated_at = excluded.updated_at WHERE defragment_bodies.user_id = excluded.user_id",
         sourceId, service, write.uid, body.nickname, content, body.content_text, write.now,
-      ),
-      outboxStatement(
-        { table: "defragment_bodies", op: "upsert", match: { source_service: service, source_id: sourceId }, payload: readPayload("defragment_bodies") },
-        write.nowMs,
-        { sql: "EXISTS (SELECT 1 FROM defragment_bodies WHERE service = ?6 AND post_id = ?7 AND user_id = ?8 AND updated_at = ?9)", params: [service, sourceId, write.uid, write.now] },
       ),
       stmt(mirrorTable("defragment_bodies").readSql, service, sourceId),
     ]);

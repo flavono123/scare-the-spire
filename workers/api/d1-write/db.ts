@@ -4,8 +4,8 @@ import type { ApiErrorCode } from "../http";
 
 /**
  * D1 batch helpers for the step 5 write handlers. One write is one `db.batch()`: D1 runs the
- * statements in one transaction, so the source rows, the recounts (design 2.3) and the outbox row
- * (design 5.5) commit or roll back together.
+ * statements in one transaction, so the source rows and the recounts (design 2.3) commit or roll back
+ * together.
  */
 
 export type { D1Statement, D1Value };

@@ -1,8 +1,7 @@
 /**
- * Upsert one 다채로운 철학자들 weekly post, as /dev/colorful-philosophers does (scripts/admin/admin-writes.ts):
- * Supabase while every write group of the env is on supabase, D1 and its outbox row once one is d1.
+ * Upsert one 다채로운 철학자들 weekly post on the env's D1, as /dev/colorful-philosophers does
+ * (scripts/admin/admin-writes.ts).
  *
- *   set -a && source .env.local && set +a
  *   pnpm exec tsx scripts/admin/philosopher-post.ts --env testbed|production --week 2026-11-16 --slot topic|card|relic \
  *     --type card --id ABRASIVE --body "화두"
  *   options: --body-file <path> instead of --body; --dry-run; --local (the wrangler dev D1)
@@ -41,5 +40,5 @@ runCli(async () => {
   const deps = adminDeps({ mode: d1Mode(argv, usage), dryRun: flag(argv, "--dry-run"), log: (line) => console.log(line) });
   const result = await saveColorfulPhilosopherPostRow(deps, DATA_ENV_OF[env], prepared.row);
   if (result.dryRun) console.log("dry run: nothing written");
-  else console.log(`saved on ${result.store}: ${JSON.stringify(result.saved)}`);
+  else console.log(`saved on D1 ${env}: ${JSON.stringify(result.saved)}`);
 });

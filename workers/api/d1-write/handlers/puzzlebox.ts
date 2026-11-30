@@ -2,7 +2,6 @@ import { isPuzzleboxGame } from "../../../../src/lib/puzzlebox-api-rules";
 import { apiError } from "../../http";
 import { json, type D1WriteContext } from "../context";
 import { rowsOf, runBatch, stmt, tsFromMs, writeFailureCode, type D1Statement } from "../db";
-import { outboxStatement, readPayload } from "../outbox";
 import { normalizePuzzleboxPlayer, puzzleboxScoreRun, PuzzleboxRunError } from "../puzzlebox-score";
 
 /**
@@ -75,7 +74,6 @@ export async function submitRun(write: D1WriteContext): Promise<Response> {
   }
 
   const runId = puzzleboxRunId();
-  const exists = { sql: "EXISTS (SELECT 1 FROM puzzlebox_runs WHERE id = ?6)", params: [runId] };
   const levelDelta = [0, 0, 0, 0];
   let questionDelta: number[] = [];
   let pickDelta: number[] = [];
@@ -143,31 +141,6 @@ export async function submitRun(write: D1WriteContext): Promise<Response> {
       purpleFirst, scored.speed ?? 0, JSON.stringify(levelDelta), JSON.stringify(questionDelta), JSON.stringify(pickDelta),
     ),
   ];
-  // 잉크투성이 came after Supabase was retired: its rows have no Supabase twin to mirror to.
-  const mirrored = game !== "inky";
-  if (mirrored) {
-    statements.push(outboxStatement({ table: "puzzlebox_runs", op: "insert", match: { id: runId }, payload: readPayload("puzzlebox_runs") }, write.nowMs, exists));
-  }
-  // puzzlebox_players has no env in Supabase: only the production Worker mirrors it (design 5.5).
-  if (write.dataEnv === "production") {
-    statements.push(outboxStatement(
-      { table: "puzzlebox_players", op: "upsert", match: { user_id: write.uid }, payload: readPayload("puzzlebox_players") },
-      write.nowMs,
-      exists,
-    ));
-  }
-  if (mirrored) statements.push(
-    outboxStatement(
-      { table: "puzzlebox_best", op: "upsert", match: { game, board, user_id: write.uid }, payload: readPayload("puzzlebox_best") },
-      write.nowMs,
-      exists,
-    ),
-    outboxStatement(
-      { table: "puzzlebox_board_stats", op: "upsert", match: { game, board }, payload: readPayload("puzzlebox_board_stats") },
-      write.nowMs,
-      { sql: "EXISTS (SELECT 1 FROM puzzlebox_runs WHERE id = ?6 AND attempt = 1)", params: [runId] },
-    ),
-  );
   statements.push(
     // X1e
     stmt(

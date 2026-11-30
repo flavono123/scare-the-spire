@@ -90,12 +90,14 @@ async function blockSupabase(page: Page) {
   await page.route(SUPABASE_HOST, (route) => route.abort("connectionfailed"));
 }
 
-/**
- * The Worker's legacy answer: with the QA cookie every /api route is 409 surface_legacy
- * (workers/api/flag-cookie.ts), which the step 6 browser shows as its unavailable state.
- */
-async function forceApiLegacyAnswer(page: Page) {
-  await page.context().addCookies([{ name: "slseoun_qa", value: "no-supabase", url: BASE_URL }]);
+/** A data outage: every /api read, personal read and write answers the router's 503 unavailable. */
+async function forceApiUnavailable(page: Page) {
+  await page.route(/\/api\/(?:read|me|write)\//, (route) => route.fulfill({
+    status: 503,
+    contentType: "application/json; charset=utf-8",
+    headers: { "x-slseoun-api": "1", "retry-after": "30" },
+    body: JSON.stringify({ error: "unavailable" }),
+  }));
 }
 
 async function expectNoHorizontalOverflow(page: Page) {
@@ -412,8 +414,8 @@ test("History Course invalid detail returns to its index with client navigation"
 
 test("Supabase failure uses the shared unavailable state", async ({ page }) => {
   await blockSupabase(page);
-  // The browser has no Supabase path to fail; the Worker's 409 stands in for a data outage.
-  await forceApiLegacyAnswer(page);
+  // The browser has no Supabase path to fail; a 503 from /api stands in for a data outage.
+  await forceApiUnavailable(page);
   await page.goto(absolute(`/c-c-c-combo/${MISSING_UUID}`), { waitUntil: "domcontentloaded" });
 
   await expect(
@@ -463,8 +465,8 @@ async function seedLocalRuns(page: Page, runIds: string[]) {
 test("History Course loads an IndexedDB-only run while Supabase is unavailable", async ({ page }) => {
   await blockSupabase(page);
   // A run without a stored cover still asks the shared store for one (run-detail-loader's
-  // getDonatedRunOgFields); the Worker's 409 makes that read fail, as before step 6.
-  await forceApiLegacyAnswer(page);
+  // getDonatedRunOgFields); a 503 from /api makes that read fail.
+  await forceApiUnavailable(page);
   await seedLocalRuns(page, [LOCAL_RUN_ID]);
 
   const response = await page.goto(absolute(`/history-course/${LOCAL_RUN_ID}`), {

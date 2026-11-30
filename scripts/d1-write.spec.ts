@@ -1,16 +1,16 @@
 /**
- * Step 5 D1 write handlers (docs/SUPABASE_EXIT_PLAN.md 7.3 step 5, docs/supabase-exit/D1_SCHEMA_DESIGN.md
- * 2.3, 5.5) through the real main Worker and /api router, on a local SQLite copy of the D1 schema
- * (d1/migrations). Every write kind: accepted rows, refusals equal to today's PostgREST answers,
- * recounts, outbox rows; the write gate (paused 503, the Supabase source untouched).
+ * The D1 write handlers (docs/SUPABASE_EXIT_PLAN.md 7.3 steps 5 and 7, docs/supabase-exit/D1_SCHEMA_DESIGN.md
+ * 2.3) through the real main Worker and /api router, on a local SQLite copy of the D1 schema
+ * (d1/migrations), with cookie identities. Every write kind: accepted rows, refusals, recounts; no
+ * outbox rows and no network; the write.paused kill switch.
  * Usage: tsx scripts/d1-write.spec.ts
  */
 import assert from "node:assert/strict";
 
-import { WRITE_PAUSED_KEY, WRITE_GROUPS, sourceFlagKey } from "../src/lib/write-source-flags";
+import { WRITE_PAUSED_KEY } from "../src/lib/write-source-flags";
 import { D1_WRITE_HANDLERS } from "../workers/api/d1-write";
 import { pgTimestampText } from "../workers/api/d1-write/db";
-import { parseGateRows, readWriteGate, resetWriteGateForTest, supabaseInSyncAllowed } from "../workers/api/d1-write/gate";
+import { resetWriteGateForTest, writesPaused } from "../workers/api/d1-write/gate";
 import { API_ROUTES } from "../workers/api/routes";
 import { profileInquiriesAdapter } from "../workers/api/d1-adapters/community";
 import { OTHER, setupHarness, USER, type Harness } from "./d1-sync/write-harness";
@@ -56,7 +56,7 @@ async function engagement() {
   seedPost(h, "combo", combo, OTHER);
   const key = `c-c-c-combo:${combo}`;
 
-  await check("comment create: row, thread recount, owner post copy, outbox row", async () => {
+  await check("comment create: row, thread recount, owner post copy", async () => {
     const res = await h.call("/api/write/comments", { method: "POST", body: { threadKey: key, nickname: " 아이언 ", content: "좋은 카드", author: { avatarId: "IRONCLAD", paletteSwapped: true } } });
     assert.equal(res.status, 201);
     const comment = res.json.comment as Record<string, unknown>;
@@ -71,19 +71,14 @@ async function engagement() {
     assert.equal(row.palette_swapped, 1);
     assert.deepEqual(h.db.one("SELECT comment_count FROM threads WHERE thread_key = ?1", key), { comment_count: 1 });
     assert.deepEqual(h.db.one("SELECT comment_count FROM posts WHERE service = 'combo' AND id = ?1", combo), { comment_count: 1 });
-    const out = h.outbox().at(-1)!;
-    assert.equal(out.table_name, "comments");
-    assert.equal(out.op, "insert");
-    assert.deepEqual(out.match, { id: comment.id });
-    assert.deepEqual(out.payload, { read: "comments" });
   });
 
-  await check("comment create refusals: bad body 400, no token 401", async () => {
+  await check("comment create refusals: bad body 400, no identity 401", async () => {
     assert.equal((await h.call("/api/write/comments", { method: "POST", body: { threadKey: key, nickname: "", content: "좋은" } })).status, 400);
     assert.equal((await h.call("/api/write/comments", { method: "POST", body: { threadKey: key, nickname: "닉", content: "x" } })).status, 400);
     const anon = await h.call("/api/write/comments", { method: "POST", body: { threadKey: key, nickname: "닉", content: "좋은" }, as: null });
     assert.equal(anon.status, 401);
-    assert.equal(anon.json.error, "token_invalid");
+    assert.equal(anon.json.error, "identity_required");
   });
 
   const commentId = String((h.db.one("SELECT id FROM comments") as { id: string }).id);
@@ -99,9 +94,6 @@ async function engagement() {
     assert.deepEqual([missing.status, missing.json.error], [404, "not_found"]);
     const del = await h.call(`/api/write/comment-likes?id=${commentId}`, { method: "DELETE" });
     assert.deepEqual(del.json, { liked: false, count: 1 });
-    const rows = h.outbox().filter((row) => row.table_name === "comment_likes");
-    assert.deepEqual(rows.map((row) => row.op), ["insert", "insert", "insert", "delete"]);
-    assert.deepEqual(rows.at(-1)!.match, { comment_id: commentId, user_id: USER });
   });
 
   await check("thread likes: recount, owner copy, count answer, other keys have no owner", async () => {
@@ -114,9 +106,6 @@ async function engagement() {
     assert.deepEqual((await h.call(`/api/write/likes?key=${codex}`, { method: "DELETE", as: OTHER })).json, { liked: false, count: 0 });
     assert.deepEqual((await h.call(`/api/write/likes?key=${encodeURIComponent(key)}`, { method: "DELETE" })).json, { liked: false, count: 0 });
     assert.equal(h.db.one("SELECT like_count FROM posts WHERE service = 'combo' AND id = ?1", combo)!.like_count, 0);
-    const likes = h.outbox().filter((row) => row.table_name === "likes");
-    assert.deepEqual(likes.at(-1)!.match, { story_id: key, user_id: USER });
-    assert.equal(likes.at(-1)!.op, "delete");
   });
 
   await check("reactions: kinds and totals; removing a reaction nobody made creates no totals row", async () => {
@@ -129,12 +118,9 @@ async function engagement() {
     assert.deepEqual((await h.call("/api/write/reactions", { method: "PUT", body: fresh })).json, { kind: null, counts: { buff: 0, nerf: 0, rework: 0 } });
     assert.equal(h.db.rows("SELECT * FROM resource_reaction_counts WHERE resource_id = 'anchor'").length, 0);
     assert.equal((await h.call("/api/write/reactions", { method: "PUT", body: { ...fresh, kind: "boost" } })).status, 400);
-    const rows = h.outbox().filter((row) => row.table_name === "resource_reactions");
-    assert.deepEqual(rows.map((row) => row.op), ["upsert", "upsert", "upsert", "delete", "delete"]);
-    assert.deepEqual(rows[0].match, { resource_id: "bash", resource_type: "card", game_version: "0.107.1", user_id: USER });
   });
 
-  await check("comment delete: owner only, recount, outbox delete with the owner", async () => {
+  await check("comment delete: owner only, recount", async () => {
     const other = await h.call(`/api/write/comments?id=${commentId}`, { method: "DELETE", as: OTHER });
     assert.deepEqual([other.status, other.json.error], [404, "not_found"]);
     const own = await h.call(`/api/write/comments?id=${commentId}`, { method: "DELETE" });
@@ -142,8 +128,6 @@ async function engagement() {
     assert.equal(h.db.rows("SELECT * FROM comment_likes WHERE comment_id = ?1", commentId).length, 0, "likes cascade");
     assert.deepEqual(h.db.one("SELECT comment_count FROM threads WHERE thread_key = ?1", key), { comment_count: 0 });
     assert.equal(h.db.one("SELECT comment_count FROM posts WHERE service = 'combo' AND id = ?1", combo)!.comment_count, 0);
-    const out = h.outbox().at(-1)!;
-    assert.deepEqual([out.table_name, out.op, out.match], ["comments", "delete", { id: commentId, user_id: USER }]);
   });
 }
 
@@ -164,11 +148,9 @@ async function storiesAndContact() {
     assert.equal(stored.linked_entities, "[{\"entityType\":\"card\",\"entityId\":\"bash\"}]");
     assert.deepEqual((await h.call(`/api/write/stories?id=${row.id}`, { method: "DELETE", as: OTHER })).json, { v: 1, env: "development", deleted: false });
     assert.deepEqual((await h.call(`/api/write/stories?id=${row.id}`, { method: "DELETE" })).json, { v: 1, env: "development", deleted: true });
-    assert.deepEqual(h.outbox().map((entry) => [entry.table_name, entry.op]), [["community_stories", "insert"], ["community_stories", "delete"], ["community_stories", "delete"]]);
-    assert.deepEqual(h.outbox().at(-1)!.match, { id: row.id, user_id: USER });
   });
 
-  await check("contact inquiries: three an hour, viewport rides in the outbox", async () => {
+  await check("contact inquiries: three an hour", async () => {
     const body = { category: "bug", message: "  버그가 있습니다. 확인 부탁.  ", replyEmail: " Me@Example.COM ", pagePath: "/cards?x=1", serviceLocale: "ko", gameLocale: "kor", viewportWidth: 390, viewportHeight: 844 };
     for (let i = 0; i < 3; i += 1) assert.equal((await h.call("/api/write/contact-inquiries", { method: "POST", body })).status, 201);
     const limited = await h.call("/api/write/contact-inquiries", { method: "POST", body });
@@ -177,24 +159,15 @@ async function storiesAndContact() {
     assert.equal((await h.call("/api/write/contact-inquiries", { method: "POST", body, as: OTHER })).status, 201);
     const row = h.db.one("SELECT * FROM contact_inquiries WHERE user_id = ?1", USER)!;
     assert.deepEqual([row.message, row.reply_email, row.page_path, row.status], ["버그가 있습니다. 확인 부탁.", "me@example.com", "/cards", "new"]);
-    const rows = h.outbox().filter((entry) => entry.table_name === "contact_inquiries");
-    assert.equal(rows.length, 4, "no outbox row for the refused one");
-    assert.deepEqual(rows[0].payload, { read: "contact_inquiries", extra: { viewport_width: 390, viewport_height: 844 } });
     assert.equal((await h.call("/api/write/contact-inquiries", { method: "POST", body: { ...body, category: "spam" } })).status, 400);
   });
 
-  await check("replies seen: one outbox update per changed row, owner only", async () => {
+  await check("replies seen: owner only", async () => {
     h.db.run("UPDATE contact_inquiries SET admin_response = '답장', responded_at = ?1 WHERE user_id IN (?2, ?3)", TS, USER, OTHER);
-    const before = h.outbox().length;
     assert.deepEqual((await h.call("/api/write/profile/inquiries-seen", { method: "POST" })).json, {});
-    const rows = h.outbox().slice(before);
-    assert.equal(rows.length, 3);
-    assert.ok(rows.every((entry) => entry.op === "update" && entry.match.user_id === USER));
-    assert.deepEqual(rows[0].payload, { read: "contact_inquiries", columns: ["reply_seen_at"] });
     assert.equal(h.db.rows("SELECT * FROM contact_inquiries WHERE user_id = ?1 AND reply_seen_at IS NULL", USER).length, 0);
     assert.equal(h.db.rows("SELECT * FROM contact_inquiries WHERE user_id = ?1 AND reply_seen_at IS NULL", OTHER).length, 1);
     await h.call("/api/write/profile/inquiries-seen", { method: "POST" });
-    assert.equal(h.outbox().length, before + 3, "nothing left to mark: no rows");
   });
 
   await check("thread replies: owner only, reopen the inquiry, ten an hour, read back in order", async () => {
@@ -205,7 +178,6 @@ async function storiesAndContact() {
     assert.equal((await reply("  한 번 더 여쭙니다.  ")).status, 201);
     assert.deepEqual(h.db.rows("SELECT author, message FROM contact_inquiry_messages WHERE inquiry_id = ?1", id), [{ author: "user", message: "한 번 더 여쭙니다." }]);
     assert.equal(h.db.one("SELECT status FROM contact_inquiries WHERE id = ?1", id)!.status, "new", "a reply reopens the inquiry");
-    assert.deepEqual(h.outbox().at(-1)!.payload, { read: "contact_inquiries", columns: ["status"] });
     const other = await reply("남의 문의", OTHER);
     assert.deepEqual([other.status, other.json.error], [404, "not_found"]);
     assert.equal((await reply("   ")).status, 400);
@@ -239,7 +211,7 @@ const RUN_ROW = (id: string, donor = USER) => ({
 async function runs() {
   const h = await setupHarness();
   const runId = "r0000000000000a1";
-  await check("run share: one run per request, raw bound unparsed, counts seeded from threads, outbox R14d", async () => {
+  await check("run share: one run per request, raw bound unparsed, counts seeded from threads", async () => {
     // A like on the run's thread before it is shared (a run shared, removed and shared again).
     h.db.run("INSERT INTO likes (story_id, user_id, created_at) VALUES (?1, ?2, ?3)", `history-course:${runId}`, OTHER, TS);
     h.db.run("INSERT INTO threads (thread_key, like_count) VALUES (?1, 1)", `history-course:${runId}`);
@@ -252,18 +224,14 @@ async function runs() {
     assert.deepEqual(post, { user_id: USER, nickname: "기증자", summary: "SEEDX", like_count: 1, title: null });
     const run = h.db.one("SELECT win, summary_version, game_mode, characters, cover_spec, total_floors FROM post_history_course WHERE post_id = ?1", runId)!;
     assert.deepEqual(run, { win: 1, summary_version: 1, game_mode: "standard", characters: "[\"CHARACTER.SILENT\"]", cover_spec: "{\"auto\":true}", total_floors: 49 });
-    const out = h.outbox().at(-1)!;
-    assert.deepEqual([out.table_name, out.op, out.match, out.payload], ["runs", "upsert", { id: runId }, { read: "post_history_course" }]);
   });
 
   await check("run share refusals and repeats", async () => {
     const again = shareBody(RUN_ROW(runId), "{}");
     assert.deepEqual((await h.call("/api/write/history-runs/share", { method: "POST", raw: again.raw, headers: again.headers })).json.inserted, []);
-    const before = h.outbox().length;
     const stolen = shareBody(RUN_ROW(runId, OTHER), "{}");
     const other = await h.call("/api/write/history-runs/share", { method: "POST", raw: stolen.raw, headers: stolen.headers, as: OTHER });
     assert.deepEqual(other.json.inserted, [], "already shared by someone else");
-    assert.equal(h.outbox().length, before, "no outbox row for another donor's run");
     const forged = shareBody(RUN_ROW("r0000000000000b2", OTHER), "{}");
     assert.equal((await h.call("/api/write/history-runs/share", { method: "POST", raw: forged.raw, headers: forged.headers })).status, 403);
     assert.equal((await h.call("/api/write/history-runs/share", { method: "POST", raw: forged.raw, headers: { "x-slseoun-row-length": "5" } })).status, 400);
@@ -293,22 +261,15 @@ async function runs() {
     }
   });
 
-  await check("run cover, nicknames and delete: owner only, one outbox row per changed run", async () => {
+  await check("run cover, nicknames and delete: owner only", async () => {
     seedPost(h, "history_course", "r0000000000000e5", USER);
     seedPost(h, "history_course", "r0000000000000f6", OTHER);
     assert.deepEqual((await h.call(`/api/write/history-runs/cover?id=${runId}`, { method: "PATCH", body: { coverSpec: { auto: false, kind: "card" } } })).json, { v: 1, env: "development", updated: true });
     assert.equal(h.db.one("SELECT cover_spec FROM post_history_course WHERE post_id = ?1", runId)!.cover_spec, "{\"auto\":false,\"kind\":\"card\"}");
-    const before = h.outbox().length;
     assert.deepEqual((await h.call("/api/write/history-runs/cover?id=r0000000000000f6", { method: "PATCH", body: { coverSpec: { auto: false } } })).json.updated, false);
-    assert.equal(h.outbox().length, before, "another donor's run: no outbox row");
     assert.equal((await h.call(`/api/write/history-runs/cover?id=${runId}`, { method: "PATCH", body: { coverSpec: { pad: "x".repeat(17000) } } })).status, 400);
-    const cover = h.outbox().at(-1)!;
-    assert.deepEqual([cover.op, cover.match, cover.payload], ["update", { id: runId, donor_user_id: USER }, { read: "post_history_course", columns: ["cover_spec"] }]);
 
-    const mark = h.outbox().length;
     assert.deepEqual((await h.call("/api/write/history-runs/nicknames", { method: "POST", body: { nickname: "기증자" } })).json, { v: 1, env: "development" });
-    const renamed = h.outbox().slice(mark);
-    assert.deepEqual(renamed.map((entry) => entry.match.id), ["r0000000000000e5"], "only the run whose nickname differs");
     assert.equal(h.db.one("SELECT nickname FROM posts WHERE id = 'r0000000000000e5'")!.nickname, "기증자");
     assert.equal(h.db.one("SELECT nickname FROM posts WHERE id = 'r0000000000000f6'")!.nickname, "닉");
 
@@ -316,8 +277,6 @@ async function runs() {
     assert.deepEqual((await h.call(`/api/write/history-runs?id=${runId}`, { method: "DELETE" })).json.deleted, true);
     assert.equal(h.db.rows("SELECT * FROM post_history_course_file WHERE post_id = ?1", runId).length, 0, "the file cascades");
     assert.deepEqual(h.db.one("SELECT like_count FROM threads WHERE thread_key = ?1", `history-course:${runId}`), { like_count: 1 }, "threads stay");
-    const deletes = h.outbox().filter((entry) => entry.op === "delete");
-    assert.deepEqual(deletes.map((entry) => entry.match), [{ id: "r0000000000000f6", donor_user_id: USER }, { id: runId, donor_user_id: USER }]);
   });
 }
 
@@ -340,8 +299,6 @@ async function toybox() {
     assert.notEqual(String(row.created_at).slice(0, 4), "2000", "created_at is the server's");
     assert.deepEqual(h.db.one("SELECT summary, like_count FROM posts WHERE service = 'combo' AND id = ?1", comboId), { summary: "콤보 본문입니다", like_count: 0 });
     assert.equal(h.db.rows("SELECT * FROM post_combo_resources WHERE post_id = ?1 ORDER BY ord", comboId).length, 2);
-    const out = h.outbox().at(-1)!;
-    assert.deepEqual([out.table_name, out.op, out.match, out.payload], ["combo_posts", "insert", { id: comboId }, { read: "posts" }]);
   });
 
   await check("post create refusals: owner 403, unknown column 400, env 400, duplicate id 422, builtin 403, CHECK 422", async () => {
@@ -358,7 +315,7 @@ async function toybox() {
     assert.equal(h.db.rows("SELECT * FROM posts").length, 1, "nothing written by a refusal");
   });
 
-  await check("post create (transfigure, tournament): defaults, write-only columns in the outbox extra and the answer", async () => {
+  await check("post create (transfigure, tournament): defaults, write-only columns in the answer", async () => {
     const tf = await h.call("/api/write/toybox-post?service=transfigure", {
       method: "POST",
       body: { user_id: USER, nickname: "닉", resource_type: "card", resource_id: "bash", source_text: "원문", source_game_locale: "kor", content: [], content_text: "바뀐 효과", title: "  제목  ", card_top_keywords: ["exhaust"] },
@@ -367,7 +324,6 @@ async function toybox() {
     const [row] = tf.json as unknown as Array<Record<string, unknown>>;
     assert.deepEqual([row.source_game_locale, row.show_upgrade, row.omit_energy_cost, row.card_top_keywords, row.extra_variants], ["kor", false, false, ["exhaust"], []]);
     assert.equal(h.db.one("SELECT summary FROM posts WHERE id = ?1", String(row.id))!.summary, "제목");
-    assert.deepEqual(h.outbox().at(-1)!.payload, { read: "posts", extra: { source_game_locale: "kor" } });
     const ft = await h.call("/api/write/toybox-post?service=favorite_tournament", {
       method: "POST",
       body: { user_id: USER, nickname: "닉", title: "유물 월드컵", preset_key: "custom", game_version: "0.107", pool: [{ type: "relic", id: "a" }, { type: "relic", id: "b" }, { type: "relic", id: "c" }, { type: "relic", id: "d" }] },
@@ -377,7 +333,7 @@ async function toybox() {
     assert.equal(h.db.rows("SELECT * FROM post_favorite_tournament_pool WHERE post_id = ?1", String(tournament.id)).length, 4);
   });
 
-  await check("post update: owner only, guard columns kept, summary and children redone, outbox update", async () => {
+  await check("post update: owner only, guard columns kept, summary and children redone", async () => {
     const other = await h.call(`/api/write/toybox-post?service=combo&id=${comboId}`, { method: "PATCH", body: { content_text: "남의 글 고치기" }, as: OTHER });
     assert.deepEqual([other.status, other.json], [200, []]);
     const res = await h.call(`/api/write/toybox-post?service=combo&id=${comboId}`, {
@@ -389,13 +345,11 @@ async function toybox() {
     assert.deepEqual(row.resources, [{ type: "potion", id: "fire" }, { type: "card", id: "strike" }]);
     assert.equal((await h.call(`/api/write/toybox-post?service=combo&id=${comboId}`, { method: "PATCH", body: { resources: [{ type: "card", id: "bash" }] } })).json.error, "check_violation", "combo_posts_resources_check");
     assert.equal(h.db.one("SELECT summary FROM posts WHERE id = ?1", comboId)!.summary, "고친 본문입니다");
-    const out = h.outbox().at(-1)!;
-    assert.deepEqual([out.op, out.match, out.payload], ["update", { id: comboId, user_id: USER }, { read: "posts", columns: ["content_text", "resources"] }]);
     assert.equal((await h.call(`/api/write/toybox-post?service=combo&id=${comboId}`, { method: "PATCH", body: { user_id: OTHER } })).json.error, "forbidden");
     assert.equal((await h.call(`/api/write/toybox-post?service=chemical_x&id=${comboId}`, { method: "PATCH", body: {} })).status, 400, "no update policy");
   });
 
-  await check("this-or-that likes and votes: FK refusals as today, recounts, outbox", async () => {
+  await check("this-or-that likes and votes: FK refusals as today, recounts", async () => {
     const tot = U(20);
     seedPost(h, "this_or_that", tot, OTHER);
     const missing = await h.call(`/api/write/this-or-that/like?id=${U(21)}`, { method: "PUT" });
@@ -405,8 +359,6 @@ async function toybox() {
     assert.equal(h.db.one("SELECT like_count FROM posts WHERE id = ?1", tot)!.like_count, 1);
     await h.call(`/api/write/this-or-that/like?id=${tot}`, { method: "DELETE" });
     assert.equal(h.db.one("SELECT like_count FROM posts WHERE id = ?1", tot)!.like_count, 0);
-    const unlike = h.outbox().filter((entry) => entry.table_name === "this_or_that_post_likes").at(-1)!;
-    assert.deepEqual([unlike.op, unlike.match], ["delete", { post_id: tot, user_id: USER }]);
 
     const vote = await h.call(`/api/write/this-or-that/vote?id=${tot}`, { method: "PUT", body: { choice: "left", surface: "detail" } });
     assert.deepEqual([vote.status, vote.json], [201, { v: 1, env: "development", choice: "left" }]);
@@ -414,12 +366,11 @@ async function toybox() {
     assert.equal((await h.call(`/api/write/this-or-that/vote?id=${U(21)}`, { method: "PUT", body: { choice: "right", surface: "index" } })).json.error, "forbidden");
     await h.call(`/api/write/this-or-that/vote?id=${tot}`, { method: "PUT", body: { choice: "right", surface: "index" }, as: OTHER });
     assert.deepEqual(h.db.one("SELECT left_vote_count, right_vote_count FROM post_this_or_that WHERE post_id = ?1", tot), { left_vote_count: 1, right_vote_count: 1 });
-    assert.deepEqual(h.outbox().filter((entry) => entry.table_name === "this_or_that_post_votes")[0].payload, { read: "this_or_that_post_votes", extra: { created_surface: "detail" } });
     assert.deepEqual((await h.call(`/api/write/this-or-that/vote?id=${tot}`, { method: "DELETE" })).json.choice, null);
     assert.deepEqual(h.db.one("SELECT left_vote_count, right_vote_count FROM post_this_or_that WHERE post_id = ?1", tot), { left_vote_count: 0, right_vote_count: 1 });
   });
 
-  await check("tournament play: the RPC's checks, play_count and stats recount, ranks, rpc outbox row", async () => {
+  await check("tournament play: the RPC's checks, play_count and stats recount, ranks", async () => {
     const id = U(30);
     seedPost(h, "favorite_tournament", id, OTHER, { pool: ["a", "b", "c", "d"], title: "유물 월드컵" });
     const m = (l: string, r: string, winner: "left" | "right") => ({ left_type: "relic", left_id: l, right_type: "relic", right_id: r, winner });
@@ -435,8 +386,6 @@ async function toybox() {
     assert.match(history[0].at, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d{1,3})?$/, "Postgres timestamp::text");
     assert.equal(pgTimestampText(Date.UTC(2026, 10, 8, 1, 2, 3, 450)), "2026-11-08 01:02:03.45");
     assert.equal(pgTimestampText(Date.UTC(2026, 10, 8, 1, 2, 3, 0)), "2026-11-08 01:02:03");
-    const out = h.outbox().at(-1)!;
-    assert.deepEqual([out.table_name, out.op, out.payload], ["favorite_tournament_plays", "rpc", { read: "favorite_tournament_plays", fn: "mirror_favorite_tournament_play" }]);
     // A second play: only rows whose rank changed get a history entry.
     await h.call("/api/write/favorite-tournament/play", { method: "POST", body: { ...play, championId: "d", matches: [m("a", "b", "right"), m("c", "d", "right"), m("b", "d", "right")] }, as: OTHER });
     const after = h.db.rows("SELECT resource_id, current_rank, rank_history FROM favorite_tournament_candidate_stats WHERE tournament_id = ?1 ORDER BY current_rank", id);
@@ -461,7 +410,6 @@ async function toybox() {
     assert.deepEqual((await h.call(`/api/write/pagestorm/drafts?id=${id}`, { method: "PATCH", body: { title: "남의 초안" }, as: OTHER })).json, []);
     const [updated] = (await h.call(`/api/write/pagestorm/drafts?id=${id}`, { method: "PATCH", body: { title: "고친 초안" } })).json as unknown as Array<Record<string, unknown>>;
     assert.equal(updated.title, "고친 초안");
-    assert.deepEqual(h.outbox().at(-1)!.payload, { read: "pagestorm_drafts", columns: ["title"] });
     assert.equal((await h.call("/api/write/pagestorm/drafts", { method: "POST", body: { user_id: OTHER, nickname: "닉", title: "t", content: {}, content_text: "x" } })).json.error, "forbidden");
     assert.deepEqual((await h.call(`/api/write/pagestorm/drafts?id=${id}`, { method: "DELETE", as: OTHER })).json.deleted, false);
     assert.deepEqual((await h.call(`/api/write/pagestorm/drafts?id=${id}`, { method: "DELETE" })).json.deleted, true);
@@ -480,19 +428,14 @@ async function toybox() {
     assert.equal((await h.call("/api/write/defragment-body", { method: "PUT", body: { ...body, source_service: "history_course", source_id: U(40) } })).json.error, "forbidden", "defragment_source_owned has no run branch");
     assert.equal((await h.call("/api/write/defragment-body", { method: "PUT", body: { ...body, source_id: "r00000000000000aa" } })).json.error, "invalid", "source_id is a uuid column");
     assert.equal((await h.call("/api/write/defragment-body", { method: "PUT", body: { ...body, source_id: U(41) } })).json.error, "forbidden", "no such post");
-    const rows = h.outbox().filter((entry) => entry.table_name === "defragment_bodies");
-    assert.equal(rows.length, 2);
-    assert.deepEqual(rows[0].match, { source_service: "combo", source_id: comboId });
   });
 
-  await check("post delete: owner only, cascades, outbox delete with the owner", async () => {
+  await check("post delete: owner only, cascades", async () => {
     assert.deepEqual((await h.call(`/api/write/toybox-post?service=combo&id=${comboId}`, { method: "DELETE", as: OTHER })).json.deleted, false);
     assert.deepEqual((await h.call(`/api/write/toybox-post?service=combo&id=${comboId}`, { method: "DELETE" })).json.deleted, true);
     for (const table of ["post_combo", "post_combo_resources", "defragment_bodies"]) {
       assert.equal(h.db.rows(`SELECT * FROM ${table} WHERE post_id = ?1`, comboId).length, 0, table);
     }
-    const out = h.outbox().at(-1)!;
-    assert.deepEqual([out.table_name, out.op, out.match], ["combo_posts", "delete", { id: comboId, user_id: USER }]);
     assert.deepEqual((await h.call(`/api/write/toybox-post?service=defragment&id=${comboId}`, { method: "DELETE" })).json.deleted, false);
   });
 }
@@ -501,7 +444,7 @@ async function puzzlebox() {
   const h = await setupHarness();
   const run = { guesses: [[3, 3, 3, 3], [2, 2, 2, 2], [0, 1, 0, 0], [1, 1, 1, 1], [0, 0, 0, 0]], rocks: 1, rocksLeft: 1, shown: { token: true, local: false, original: true } };
   const player = { nickname: "  퍼즐러  ", avatar_id: "IRONCLAD", avatar_kind: "character", palette_id: "red", palette_swapped: true };
-  await check("puzzlebox submit: scored like puzzlebox_score_run, best, stats, rank, outbox rows", async () => {
+  await check("puzzlebox submit: scored like puzzlebox_score_run, best, stats, rank", async () => {
     const res = await h.call("/api/write/puzzlebox/runs", { method: "POST", body: { game: "connections", board: "2", run, player } });
     assert.equal(res.status, 200);
     // Solved 3,2,1,0 (a reverse rainbow): 70 levels, mistake bonus 10, local hidden 5, 1 rock left 10, rainbow 10.
@@ -510,12 +453,9 @@ async function puzzlebox() {
     // The stats count purple first whenever the first solved group is level 3 (the RPC's rule).
     assert.deepEqual(stats, { players: 1, cleared: 1, perfect: 0, score_sum: 105, mistakes_sum: 1, rocks_sum: 1, purple_first: 1, level_solved: "[1,1,1,1]" });
     assert.deepEqual(h.db.one("SELECT nickname, palette_swapped FROM puzzlebox_players WHERE user_id = ?1", USER), { nickname: "퍼즐러", palette_swapped: 1 });
-    const tables = h.outbox().map((entry) => entry.table_name);
-    assert.deepEqual(tables, ["puzzlebox_runs", "puzzlebox_best", "puzzlebox_board_stats"], "no puzzlebox_players row outside production");
     const burst = await h.call("/api/write/puzzlebox/runs", { method: "POST", body: { game: "connections", board: "2", run, player } });
     assert.deepEqual([burst.status, burst.json.error], [429, "rate_limited"], "one run of a board every 3 s");
     assert.equal(h.db.rows("SELECT * FROM puzzlebox_runs").length, 1);
-    assert.equal(h.outbox().length, 3, "a refused run leaves no outbox row");
   });
 
   await check("puzzlebox submit: second attempt keeps the best, quiz stats arrays, refusals", async () => {
@@ -563,9 +503,10 @@ async function puzzlebox() {
   });
 
   const prod = await setupHarness({ dataEnv: "production" });
-  await check("puzzlebox_players is mirrored from production only", async () => {
+  await check("puzzlebox on production: the player row is written like any other env", async () => {
     await prod.call("/api/write/puzzlebox/runs", { method: "POST", body: { game: "connections", board: "2", run, player } });
-    assert.deepEqual(prod.outbox().map((entry) => entry.table_name), ["puzzlebox_runs", "puzzlebox_players", "puzzlebox_best", "puzzlebox_board_stats"]);
+    assert.deepEqual(prod.db.one("SELECT nickname FROM puzzlebox_players WHERE user_id = ?1", USER), { nickname: "퍼즐러" });
+    assert.equal(prod.outboxCount(), 0);
   });
 }
 
@@ -576,53 +517,57 @@ async function gate() {
     for (const id of writes) assert.ok(D1_WRITE_HANDLERS[id], `no D1 handler for ${id}`);
   });
 
-  const h = await setupHarness({ source: "supabase" });
-  await check("no source flag: today's Supabase handler runs, D1 untouched", async () => {
-    h.setFlag(sourceFlagKey("comments"), null);
-    const res = await h.call("/api/write/likes?key=sts2-codex:card:bash", { method: "PUT" });
-    assert.equal(res.status, 200);
-    assert.ok(h.supabase.restCalls().some((entry) => entry.url.pathname === "/rest/v1/likes" && entry.method === "POST"), "PostgREST got the insert");
-    assert.equal(h.db.rows("SELECT * FROM likes").length, 0);
-    assert.equal(h.outbox().length, 0);
+  const h = await setupHarness();
+  await check("writes add no outbox rows and make no network call (step 7)", async () => {
+    assert.equal((await h.call("/api/write/likes?key=sts2-codex:card:bash", { method: "PUT" })).status, 200);
+    assert.equal((await h.call("/api/write/comments", { method: "POST", body: { threadKey: "sts2-codex:card:bash", nickname: "닉", content: "좋은 카드" } })).status, 201);
+    await h.ctx.drain();
+    assert.equal(h.outboxCount(), 0);
+    assert.deepEqual(h.fetches, []);
+  });
+
+  await check("no identity cookie: 401 identity_required; a bearer token is not an identity", async () => {
+    const anon = await h.call("/api/write/likes?key=sts2-codex:card:bash", { method: "PUT", as: null });
+    assert.deepEqual([anon.status, anon.json.error], [401, "identity_required"]);
+    const bearer = await h.call("/api/write/likes?key=sts2-codex:card:bash", { method: "PUT", as: null, headers: { authorization: "Bearer a.b.c" } });
+    assert.deepEqual([bearer.status, bearer.json.error], [401, "identity_required"]);
   });
 
   await check("write.paused: every write answers 503 write_paused with Retry-After, reads go on", async () => {
     h.setFlag(WRITE_PAUSED_KEY, "on");
-    const calls = h.supabase.restCalls().length;
+    const likes = h.db.rows("SELECT * FROM likes").length;
     for (const [path, init] of [
-      ["/api/write/likes?key=sts2-codex:card:bash", { method: "PUT" }],
+      ["/api/write/likes?key=sts2-codex:card:other", { method: "PUT" }],
       ["/api/write/comments", { method: "POST", body: { threadKey: "sts2-codex:card:bash", nickname: "닉", content: "좋은 카드" } }],
       ["/api/write/history-runs/share", { method: "POST", raw: "[{},{}]", headers: { "x-slseoun-row-length": "2" } }],
     ] as const) {
       const res = await h.call(path, init as never);
       assert.deepEqual([res.status, res.json.error, res.headers.get("retry-after")], [503, "write_paused", "3"], path);
     }
-    assert.equal(h.supabase.restCalls().length, calls, "nothing reached Supabase");
+    assert.equal(h.db.rows("SELECT * FROM likes").length, likes, "nothing written");
     const read = await h.call("/api/read/engagement-counts");
     assert.notEqual(read.status, 503);
     h.setFlag(WRITE_PAUSED_KEY, "off");
-    assert.equal((await h.call("/api/write/likes?key=sts2-codex:card:bash", { method: "PUT" })).status, 200);
+    assert.equal((await h.call("/api/write/likes?key=sts2-codex:card:other", { method: "PUT" })).status, 200);
   });
 
-  await check("the share route answers single_run_unavailable on the Supabase source", async () => {
-    const res = await h.call("/api/write/history-runs/share", { method: "POST", raw: "[{},{}]", headers: { "x-slseoun-row-length": "2" } });
-    assert.deepEqual([res.status, res.json.error], [409, "single_run_unavailable"]);
-  });
-
-  await check("gate rows: unknown values keep today's behaviour; an unreadable gate is null (the env default applies)", async () => {
-    const gate = parseGateRows([{ key: "source.comments", value: "d1" }, { key: "source.stories", value: "D1" }, { key: WRITE_PAUSED_KEY, value: "yes" }]);
-    assert.equal(gate.sources.comments, "d1");
-    assert.equal(gate.sources.stories, "supabase");
-    assert.equal(gate.paused, false);
-    assert.equal(supabaseInSyncAllowed(gate), false);
-    assert.equal(supabaseInSyncAllowed(parseGateRows([])), true);
+  await check("write.paused: other values and an unreadable flag mean not paused", async () => {
+    h.setFlag(WRITE_PAUSED_KEY, "yes");
+    assert.equal(await writesPaused(h.db as never), false);
     resetWriteGateForTest();
     const broken = { prepare: () => { throw new Error("D1 down"); }, batch: async () => { throw new Error("D1 down"); } };
-    assert.equal(await readWriteGate(broken as never), null);
+    assert.equal(await writesPaused(broken as never), false);
     resetWriteGateForTest();
   });
-}
 
+  await check("leftover migration flags change nothing", async () => {
+    h.setFlag("source.comments", "supabase");
+    h.setFlag("path.comments", "legacy");
+    h.setFlag("identity.mode", "token");
+    assert.equal((await h.call("/api/write/likes?key=sts2-codex:card:third", { method: "PUT" })).status, 200);
+    assert.equal(h.db.rows("SELECT * FROM likes WHERE story_id = 'sts2-codex:card:third'").length, 1);
+  });
+}
 async function main() {
   const realFetch = globalThis.fetch;
   try {

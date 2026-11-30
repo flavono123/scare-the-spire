@@ -33,8 +33,7 @@ export default defineConfig({
     // Supabase path since step 6, so blocking at DNS only catches a request that
     // should not exist (unlike page.route(), it leaves the HTTP cache on). The
     // Worker's same-origin /api answers from D1 (docs/supabase-exit/STEP6_PLAN.md
-    // WP-Q): no QA cookie here. A test that needs the Worker's legacy answer
-    // (slseoun_qa=no-supabase, 409 surface_legacy) sets the cookie itself.
+    // WP-Q). A test that needs a data outage routes /api to a 503 itself.
     ...(blockSupabase
       ? { launchOptions: { args: ["--host-resolver-rules=MAP *.supabase.co ~NOTFOUND"] } }
       : {}),

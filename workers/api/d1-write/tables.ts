@@ -2,14 +2,11 @@ import { postgrestTs } from "../../../src/lib/d1-time";
 import type { D1Value } from "./db";
 
 /**
- * D1 state -> Supabase rows (docs/supabase-exit/D1_SCHEMA_DESIGN.md 5.5): for every Supabase table
- * the step 5 mirror writes, how to read the current D1 row by its Supabase key and which columns to
- * send. Rows are assembled as JSON text without parsing the stored JSON documents (CPU budget): a
- * D1 JSON column is already compact JSON text and is spliced in as is.
- *
- * Only source columns are sent. Derived columns (post counts, vote counts, play_count, threads,
- * comments.like_count, resource_reaction_counts) are left to Supabase's own triggers, which would
- * count twice otherwise (design 5.5). `derived` lists them for the write responses only.
+ * D1 rows in their Supabase table shape (docs/supabase-exit/D1_SCHEMA_DESIGN.md 5.5): for each table,
+ * how to read the current D1 row by its Supabase key and its columns. The step 5 mirror sent these;
+ * since step 7 the write handlers and the operator tools use them to answer and validate writes.
+ * Rows are assembled as JSON text without parsing the stored JSON documents (CPU budget). `derived`
+ * lists the counted columns the write responses add.
  */
 
 export type ColKind = "text" | "ts" | "bool" | "int" | "json";

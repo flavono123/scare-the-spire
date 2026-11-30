@@ -1,16 +1,16 @@
 import { withTimeout, type D1Database } from "./d1";
-import type { ExecutionContextLike } from "./flags";
+import type { ExecutionContextLike } from "./http";
 import { PINNED_SUPABASE_JWKS, type SupabaseJwk } from "./supabase-jwks";
 
 /**
- * The Supabase token signing keys the Worker trusts, with revocation (docs/supabase-exit/STEP1_DESIGN.md 6:
- * before the Worker is the only verifier in step 4, the key list moves to D1 with a way to revoke).
+ * The retired Supabase project's token signing keys the claim trusts, with revocation
+ * (docs/supabase-exit/STEP1_DESIGN.md 6).
  *
  * D1 `api_verification_keys` (d1/migrations/0007) sits on top of the compiled-in key list
  * (supabase-jwks.ts), which is the seed:
  * - a compiled-in key counts unless a row with its kid says otherwise;
  * - a row without `revoked_at` adds its key;
- * - a row with `revoked_at` refuses that kid, even while Supabase's live JWKS still lists it.
+ * - a row with `revoked_at` refuses that kid.
  * With the table empty or never read (cold isolate whose read failed) the compiled-in keys alone
  * count and nothing is revoked: exactly the step 1 behavior. A failed read keeps the last good one.
  *

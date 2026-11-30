@@ -131,10 +131,9 @@ async function main() {
   const { fetchResourceReactionCounts, saveResourceReaction, useResourceReactions } = await import("../src/hooks/use-resource-reactions");
   const { useEngagementCounts } = await import("../src/hooks/use-engagement-counts");
   const { useCommunityStories } = await import("../src/hooks/use-community-stories");
-  const { IDENTITY_MARKER_STORAGE_KEY, IDENTITY_MODE_COOKIE_NAME, IDENTITY_MODE_COOKIE_VALUE } = await import("../src/lib/identity-cookies");
+  const { IDENTITY_MARKER_STORAGE_KEY } = await import("../src/lib/identity-cookies");
 
   // This browser claimed its identity (the Worker's signed cookie names the user).
-  fakeDocument.cookie = `${IDENTITY_MODE_COOKIE_NAME}=${IDENTITY_MODE_COOKIE_VALUE}`;
   storage.setItem(IDENTITY_MARKER_STORAGE_KEY, JSON.stringify({ uid: "u1", at: "2026-11-09T00:00:00.000Z" }));
 
   const roots: { unmount(): void }[] = [];

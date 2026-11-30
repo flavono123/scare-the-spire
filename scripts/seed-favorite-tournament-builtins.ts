@@ -1,14 +1,11 @@
 /**
- * Seeds the builtin 이아저? 월드컵 tournaments (pnpm worldcup:seed) for each env, through
- * scripts/admin/admin-writes.ts: while an env's source.toybox-feed is supabase, the same SQL as
- * before on the linked project (`supabase db query --linked`); while it is d1, that env's D1 rows
- * and outbox rows, which the step 5 mirror sends to Supabase.
+ * Seeds the builtin 이아저? 월드컵 tournaments (pnpm worldcup:seed) into each env's D1, through
+ * scripts/admin/admin-writes.ts.
  *
- *   set -a && source .env.local && set +a
  *   pnpm worldcup:seed [--env=production|development] [--dry-run] [--local]
  *
- * --dry-run lists the presets, reads each env's write gate and prints what would run. --local uses
- * the wrangler dev D1 (the Supabase path then needs --dry-run).
+ * --dry-run lists the presets, reads each env's write.paused and prints what would run. --local uses
+ * the wrangler dev D1.
  */
 import { adminDeps } from "./admin/admin-deps";
 import { seedBuiltinTournaments, type BuiltinTournamentRow } from "./admin/admin-writes";
@@ -84,11 +81,9 @@ async function main() {
   const deps = adminDeps({
     mode: process.argv.includes("--local") ? "local" : "remote",
     dryRun,
-    cli: true,
     log: (line) => console.log(line),
   });
-  const tag = `ft${Date.now().toString(36)}`;
-  const result = await seedBuiltinTournaments(deps, rows, tag);
+  const result = await seedBuiltinTournaments(deps, rows);
   if (result.dryRun) console.log("dry run: nothing written");
 }
 

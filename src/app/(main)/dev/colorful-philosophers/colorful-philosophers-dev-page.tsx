@@ -113,8 +113,8 @@ function axisBuckets(axis: AxisSpec, pool: EntityInfo[], used: EntityInfo[]): Ax
 const PAGE_DATA_ENV = process.env.NEXT_PUBLIC_SUPABASE_ENV ?? "production";
 
 /**
- * Either env's week list, read on the dev server (the server action) from the store that env's save
- * writes to: its D1 once some group is on d1, Supabase before.
+ * Either env's week list, read on the dev server (the server action) from that env's D1, where its
+ * save writes.
  */
 function useDevPhilosopherWeek(env: "development" | "production") {
   const [posts, setPosts] = useState<ColorfulPhilosopherPost[]>([]);

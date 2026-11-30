@@ -37,7 +37,7 @@ import {
 } from "./toybox";
 
 /**
- * The D1 adapter of every read route, by route id (workers/api/routes): step 2 shadow reads compare
+ * The D1 adapter of every read route, by route id (workers/api/routes): step 2 shadow reads compared
  * their answers, step 3 serves them (workers/api/d1-read.ts).
  */
 export const D1_ADAPTERS: Readonly<Record<string, D1Adapter>> = {

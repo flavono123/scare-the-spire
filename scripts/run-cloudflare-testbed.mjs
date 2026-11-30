@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { checkBuildRecord, describeBuildRecord } from "./build-record.mjs";
@@ -106,34 +106,9 @@ function parseArgs(argv) {
   return options;
 }
 
-/** One key from .env.local or .env, without loading the rest (it holds service secrets). */
-function checkoutEnvValue(name) {
-  if (process.env[name]) return process.env[name];
-  for (const file of [".env.local", ".env"]) {
-    let text;
-    try {
-      text = readFileSync(file, "utf8");
-    } catch {
-      continue;
-    }
-    const line = text.split("\n").find((candidate) => candidate.startsWith(`${name}=`));
-    if (line) return line.slice(name.length + 1).trim().replace(/^["']|["']$/g, "");
-  }
-  return "";
-}
-
-/** --var arguments for the same-origin API (docs/supabase-exit/STEP1_DESIGN.md 2.1, 10). */
+/** --var arguments for the same-origin API: its data env (workers/api/data-env.ts). */
 function apiVarArgs(dataEnv) {
-  const vars = {
-    API_SUPABASE_URL: checkoutEnvValue("NEXT_PUBLIC_SUPABASE_URL").replace(/\/+$/, ""),
-    API_SUPABASE_KEY: checkoutEnvValue("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
-    API_DATA_ENV: dataEnv,
-  };
-  run("check API vars", "pnpm", ["exec", "tsx", "scripts/check-api-vars.ts", "--expect-env", dataEnv], {
-    ...process.env,
-    ...vars,
-  });
-  return Object.entries(vars).flatMap(([key, value]) => ["--var", `${key}:${value}`]);
+  return ["--var", `API_DATA_ENV:${dataEnv}`];
 }
 
 function executable(name) {

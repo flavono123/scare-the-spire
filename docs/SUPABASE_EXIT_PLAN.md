@@ -22,6 +22,12 @@
 코드를 마쳤고 배포 전이다(7.3절 6단계의 구현). 계획과 조사는 [STEP6_PLAN.md](supabase-exit/STEP6_PLAN.md),
 [STEP6_INVENTORY.md](supabase-exit/STEP6_INVENTORY.md)에 있다.
 
+2026-11-30: 7단계 Worker 정리를 `refactor/supabase-retire`에서 마쳤다(배포 전). Worker는 Supabase 코드가 없다:
+outbox 쓰기, 미러, 2단계 sync와 1분 cron(`crons: []`로 지움), shadow 읽기, Supabase REST 어댑터와 핸들러, 4단계
+쓰기 게이트, 이관 플래그(`write.paused`만 남음), QA 쿠키와 `slseoun_rf`/`slseoun_idm`, `API_SUPABASE_*` 배포 변수,
+`supabase/`, PGlite를 지웠다. claim은 옛 토큰을 고정 키로 기한(약 2027-05)까지 받고 네트워크로 Supabase를 부르지
+않는다. `outbox`, `sync_*`, `shadow_*` 테이블은 다음 릴리스의 D1 마이그레이션에서 지운다.
+
 ## 결론
 
 - **이전할 곳**: Cloudflare D1(SQLite)과 지금 쓰는 main Worker의 같은 출처(same-origin) `/api/*` 경로,

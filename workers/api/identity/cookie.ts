@@ -1,16 +1,10 @@
-import {
-  IDENTITY_COOKIE_NAME,
-  IDENTITY_COOKIE_PATH,
-  IDENTITY_MODE_COOKIE_NAME,
-  IDENTITY_MODE_COOKIE_VALUE,
-  type IdentityMode,
-} from "../../../src/lib/identity-cookies";
+import { IDENTITY_COOKIE_NAME, IDENTITY_COOKIE_PATH } from "../../../src/lib/identity-cookies";
 
 /**
  * The signed identity cookie (docs/SUPABASE_EXIT_PLAN.md 5.3): the uid, the
  * issue time and an HMAC-SHA256 over both with the `API_IDENTITY_SECRET`
  * Worker secret. `HttpOnly; SameSite=Lax; Path=/api/`, plus `Secure` on https
- * (like `slseoun_rf`, so `wrangler dev` on http keeps working).
+ * (so `wrangler dev` on http keeps working).
  *
  * Value: `v1.<uid>.<issued-at unix seconds>.<base64url signature>`.
  */
@@ -31,9 +25,8 @@ export const IDENTITY_COOKIE_RENEW_AFTER_SECONDS = 7 * 86_400;
 const ISSUED_AT_SKEW_SECONDS = 300;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
-const MODE_COOKIE_MAX_AGE_SECONDS = 86_400;
 
-/** The cookie secret, or null when it is missing or too short (identity stays on the token path). */
+/** The cookie secret, or null when it is missing or too short (claims and user calls answer 503). */
 export function identitySecret(env: IdentityEnv): string | null {
   const secret = env.API_IDENTITY_SECRET ?? "";
   return secret.length >= MIN_SECRET_LENGTH ? secret : null;
@@ -122,21 +115,6 @@ export async function verifyIdentityCookie(
 /** `Set-Cookie` for an identity cookie value. */
 export function identityCookieHeader(value: string, secure: boolean): string {
   return `${IDENTITY_COOKIE_NAME}=${value}; Path=${IDENTITY_COOKIE_PATH}; Max-Age=${IDENTITY_COOKIE_MAX_AGE_SECONDS}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
-}
-
-/**
- * `Set-Cookie` that tells the browser the identity mode, or null for no change.
- * Same rules as `slseoun_rf` (STEP1_DESIGN 3.3): sent only when the request's
- * value differs; token mode clears it only when the request carried one.
- */
-export function identityModeCookieHeader(current: string | null, mode: IdentityMode, secure: boolean): string | null {
-  const suffix = `; Path=/; SameSite=Lax${secure ? "; Secure" : ""}`;
-  if (mode === "cookie") {
-    return current === IDENTITY_MODE_COOKIE_VALUE
-      ? null
-      : `${IDENTITY_MODE_COOKIE_NAME}=${IDENTITY_MODE_COOKIE_VALUE}; Max-Age=${MODE_COOKIE_MAX_AGE_SECONDS}${suffix}`;
-  }
-  return current === null ? null : `${IDENTITY_MODE_COOKIE_NAME}=; Max-Age=0${suffix}`;
 }
 
 /** Appends `Set-Cookie` headers, copying first when the response's headers are immutable. */

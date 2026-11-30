@@ -10,9 +10,9 @@
  * local call as one D1 batch (one transaction) and sends a remote one to the D1 query API as one
  * request. Parameters are inlined as SQL literals (src/lib/d1-sync/statements.ts toSqlText).
  *
- * D1 environments and their data env (scripts/d1-sync/reconcile.ts TARGETS):
- *   production -> slseoun-prod    (Supabase env production)
- *   testbed    -> slseoun-testbed (Supabase env development)
+ * D1 environments and their data env (API_DATA_ENV):
+ *   production -> slseoun-prod    (production)
+ *   testbed    -> slseoun-testbed (development)
  */
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -20,7 +20,7 @@ import { join } from "node:path";
 
 import { toSqlText, type D1Statement } from "../../src/lib/d1-sync/statements";
 import { WRITE_PAUSED_KEY } from "../../src/lib/write-source-flags";
-import { GATE_SQL, parseGateRows, type WriteGate } from "../../workers/api/d1-write/gate";
+import { GATE_SQL } from "../../workers/api/d1-write/gate";
 
 export type D1EnvName = "production" | "testbed";
 export type D1Mode = "remote" | "local";
@@ -34,7 +34,7 @@ export function isD1EnvName(value: unknown): value is D1EnvName {
   return value === "production" || value === "testbed";
 }
 
-/** The D1 env that holds a Supabase data env's rows, or null for an unknown env. */
+/** The D1 env that holds a data env's rows, or null for an unknown env. */
 export function d1EnvOf(dataEnv: unknown): D1EnvName | null {
   if (dataEnv === "production") return "production";
   if (dataEnv === "development") return "testbed";
@@ -171,20 +171,20 @@ export function adminD1Mode(env: NodeJS.ProcessEnv = process.env): D1Mode {
 
 export class WritesPausedError extends Error {
   constructor(readonly env: D1EnvName) {
-    super(`writes are paused on ${D1_DATABASES[env]} (write.paused on, a cutover is running); retry when it is off`);
+    super(`writes are paused on ${D1_DATABASES[env]} (write.paused on); retry when it is off`);
     this.name = "WritesPausedError";
   }
 }
 
-/** The gate read (the Worker's GATE_SQL); the operator reads lead their D1 call with it (admin-reads.ts). */
+/** The pause read (the Worker's GATE_SQL). */
 export const GATE_STATEMENT: D1Statement = { sql: GATE_SQL, params: [WRITE_PAUSED_KEY] };
 
 /**
- * The step 5 write gate of an env, read from its D1 runtime_flags with the Worker's own SQL and
- * parser (workers/api/d1-write/gate.ts): a missing or unknown source is supabase. Unlike the Worker,
- * an unreadable gate is an error (nothing is written), never a default.
+ * Whether an env's writes are paused (runtime_flags write.paused = on), with the Worker's own SQL
+ * (workers/api/d1-write/gate.ts). Unlike the Worker, an unreadable flag is an error (nothing is
+ * written), never a default.
  */
-export async function readGate(d1: D1Remote): Promise<WriteGate> {
+export async function readWritesPaused(d1: D1Remote): Promise<boolean> {
   const [rows] = await d1.run([GATE_STATEMENT]);
-  return parseGateRows(rows ?? []);
+  return rows?.[0]?.value === "on";
 }

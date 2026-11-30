@@ -1,14 +1,11 @@
 /**
- * The Worker's Supabase access token check (workers/api/jwt.ts).
+ * The claim's check of a retired Supabase project token (workers/api/jwt.ts): pinned keys only, no fetch.
  * Usage: tsx scripts/api-jwt.spec.ts
  */
 import assert from "node:assert/strict";
 
 import {
-  bearerToken,
   checkSupabaseAccessToken,
-  fetchSupabaseJwks,
-  parseJwks,
   resetJwtCachesForTest,
   type JwtVerifyOptions,
 } from "../workers/api/jwt";
@@ -88,21 +85,10 @@ async function verificationKeysSpec(signed: { good: string; jwk: SupabaseJwk }) 
   assert.deepEqual(mixed.revoked, new Set([compiled.kid, "jwks-only"]));
   assert.deepEqual(effectiveKeys([{ kid: other.kid, x: other.x, y: other.y, revoked_at: null }]).pinned, [other, compiled], "added on top of the seed");
 
-  // A revoked kid is refused before any key lookup, so the live JWKS cannot bring it back.
+  // A revoked kid is refused before any key lookup.
   resetJwtCachesForTest();
-  let fetches = 0;
-  const revokedOptions = {
-    issuer: ISSUER,
-    now: NOW,
-    pinnedKeys: [signed.jwk],
-    revokedKids: new Set([signed.jwk.kid]),
-    fetchJwks: async () => {
-      fetches += 1;
-      return [signed.jwk];
-    },
-  };
+  const revokedOptions = { issuer: ISSUER, now: NOW, pinnedKeys: [signed.jwk], revokedKids: new Set([signed.jwk.kid]) };
   assert.equal(await reason(signed.good, revokedOptions), "invalid");
-  assert.equal(fetches, 0, "no JWKS fetch for a revoked kid");
   assert.equal(await reason(signed.good, { ...revokedOptions, revokedKids: new Set(["someone-else"]) }), "ok");
 
   // D1 cadence: one statement per isolate per minute whatever the outcome, waits capped near 1 s.
@@ -285,115 +271,23 @@ async function main() {
     assert.equal(await verifySupabaseAccessToken(token, options), null, `malformed ${token.slice(0, 12)}`);
   }
 
-  // Unknown kid: one live JWKS fetch, cached; a second unknown kid within a minute does not refetch.
+  // Unknown kid: refused, never fetched (the Worker reaches no Supabase since step 7).
   resetJwtCachesForTest();
   const rotated = await keyPair("rotated-kid");
-  let fetches = 0;
-  const liveOptions = {
-    issuer: ISSUER,
-    now: NOW,
-    pinnedKeys: [jwk],
-    fetchJwks: async () => {
-      fetches += 1;
-      return [rotated.jwk];
-    },
-  };
-  const rotatedToken = await sign(rotated.privateKey, { alg: "ES256", kid: "rotated-kid" }, claims());
-  assert.ok(await verifySupabaseAccessToken(rotatedToken, liveOptions), "rotated key via live JWKS");
-  assert.ok(await verifySupabaseAccessToken(rotatedToken, liveOptions), "rotated key from cache");
-  assert.equal(await verifySupabaseAccessToken(await sign(rotated.privateKey, { alg: "ES256", kid: "random" }, claims()), liveOptions), null);
-  assert.equal(fetches, 1, "live JWKS fetched once");
-
-  // A failing live fetch reports "unavailable" (no client refresh) and is retried only after the cooldown.
-  resetJwtCachesForTest();
-  let failing = 0;
-  const failingOptions = { ...liveOptions, fetchJwks: async () => { failing += 1; throw new Error("down"); } };
-  assert.equal(await reason(rotatedToken, failingOptions), "unavailable");
-  assert.equal(await reason(rotatedToken, failingOptions), "unavailable");
-  assert.equal(failing, 1, "failed live fetch throttled");
-
-  // Claim checks run before any key lookup: a wrong-issuer token with an unknown kid never fetches.
-  resetJwtCachesForTest();
-  let precheckFetches = 0;
-  const precheckOptions = { ...liveOptions, fetchJwks: async () => { precheckFetches += 1; return []; } };
-  assert.equal(await reason(await sign(rotated.privateKey, { alg: "ES256", kid: "x1" }, claims({ iss: "https://evil" })), precheckOptions), "invalid");
-  assert.equal(await reason(await sign(rotated.privateKey, { alg: "ES256", kid: "x2" }, claims({ role: "anon" })), precheckOptions), "invalid");
-  assert.equal(precheckFetches, 0, "no JWKS fetch for tokens that fail claim checks");
-
-  // Concurrent unknown kids share one fetch.
-  resetJwtCachesForTest();
-  let shared = 0;
-  const sharedOptions = {
-    ...liveOptions,
-    fetchJwks: async () => {
-      shared += 1;
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      return [rotated.jwk];
-    },
-  };
-  const results = await Promise.all([1, 2, 3].map(() => reason(rotatedToken, sharedOptions)));
-  assert.deepEqual(results, ["ok", "ok", "ok"]);
-  assert.equal(shared, 1, "single-flight JWKS fetch");
-
-  // After the live set goes stale (10 min), a failed refetch means "unavailable", not "invalid",
-  // and the 60 s cooldown (not the TTL) limits refetches for random kids.
-  {
-    resetJwtCachesForTest();
-    const realNow = Date.now;
-    let clock = realNow();
-    Date.now = () => clock;
-    try {
-      let calls = 0;
-      let fail = false;
-      const timedOptions = {
-        issuer: ISSUER,
-        now: NOW,
-        pinnedKeys: [jwk],
-        fetchJwks: async () => {
-          calls += 1;
-          if (fail) throw new Error("auth down");
-          return [rotated.jwk];
-        },
-      };
-      const freshKid = await keyPair("fresh-kid");
-      const freshToken = await sign(freshKid.privateKey, { alg: "ES256", kid: "fresh-kid" }, claims());
-      assert.equal(await reason(rotatedToken, timedOptions), "ok");
-      assert.equal(calls, 1);
-      clock += 11 * 60_000;
-      fail = true;
-      assert.equal(await reason(freshToken, timedOptions), "unavailable", "stale set and failed refetch");
-      assert.equal(calls, 2);
-      fail = false;
-      clock += 10_000;
-      assert.equal(await reason(freshToken, timedOptions), "unavailable", "cooldown holds after a failure");
-      assert.equal(calls, 2, "no refetch within the cooldown");
-      clock += 61_000;
-      assert.equal(await reason(freshToken, timedOptions), "invalid", "refetched set lacks the kid");
-      assert.equal(calls, 3);
-      assert.equal(await reason(await sign(freshKid.privateKey, { alg: "ES256", kid: "random-2" }, claims()), timedOptions), "invalid");
-      assert.equal(calls, 3, "a fresh set answers random kids without fetching");
-    } finally {
-      Date.now = realNow;
-    }
+  const realFetch = globalThis.fetch;
+  let fetched = 0;
+  globalThis.fetch = (async () => {
+    fetched += 1;
+    throw new Error("no network");
+  }) as typeof fetch;
+  try {
+    const rotatedToken = await sign(rotated.privateKey, { alg: "ES256", kid: "rotated-kid" }, claims());
+    assert.equal(await reason(rotatedToken, { issuer: ISSUER, now: NOW, pinnedKeys: [jwk] }), "invalid");
+    assert.equal(await reason(rotatedToken, { issuer: ISSUER, now: NOW, pinnedKeys: [jwk, rotated.jwk] }), "ok", "a key added to the list verifies");
+  } finally {
+    globalThis.fetch = realFetch;
   }
-
-  // A fetch that never settles (its request was cancelled) does not hang later requests.
-  {
-    resetJwtCachesForTest();
-    const hung = { ...liveOptions, fetchJwks: () => new Promise<never>(() => undefined) };
-    const started = Date.now();
-    assert.equal(await reason(rotatedToken, hung), "unavailable");
-    assert.ok(Date.now() - started < 2600, "wait capped near 2 s");
-  }
-
-  // fetchSupabaseJwks: timeout-free happy path, size cap, HTTP errors.
-  const jwksBody = JSON.stringify({ keys: [rotated.jwk] });
-  assert.deepEqual(await fetchSupabaseJwks("https://p.supabase.co/auth/v1", async (url) => {
-    assert.equal(url, "https://p.supabase.co/auth/v1/.well-known/jwks.json");
-    return new Response(jwksBody);
-  }), [rotated.jwk]);
-  await assert.rejects(() => fetchSupabaseJwks("https://p.supabase.co/auth/v1", async () => new Response("x".repeat(17_000))));
-  await assert.rejects(() => fetchSupabaseJwks("https://p.supabase.co/auth/v1", async () => new Response("", { status: 500 })));
+  assert.equal(fetched, 0, "no network call");
 
   // The pinned key is a P-256 key that WebCrypto accepts.
   assert.equal(PINNED_SUPABASE_JWKS.length, 1);
@@ -404,15 +298,6 @@ async function main() {
     false,
     ["verify"],
   );
-
-  // JWKS parsing keeps only usable P-256 keys.
-  assert.deepEqual(parseJwks({ keys: [{ kty: "RSA", kid: "r" }, { ...rotated.jwk, use: "sig", key_ops: ["verify"] }] }), [rotated.jwk]);
-  assert.deepEqual(parseJwks(null), []);
-
-  // Bearer header parsing.
-  assert.equal(bearerToken(new Request("https://x.test", { headers: { Authorization: `Bearer ${good}` } })), good);
-  assert.equal(bearerToken(new Request("https://x.test", { headers: { Authorization: "Basic abc" } })), null);
-  assert.equal(bearerToken(new Request("https://x.test")), null);
 
   await verificationKeysSpec({ good, jwk });
 

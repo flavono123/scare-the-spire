@@ -3,7 +3,6 @@ import { apiError, jsonResponse } from "../../http";
 import type { UserRouteContext } from "../../router";
 import { json, type D1WriteContext } from "../context";
 import { rowsOf, runBatch, stmt, writeFailureCode } from "../db";
-import { outboxStatement } from "../outbox";
 
 /**
  * 역사 강의서 run writes on D1 (queries.sql R11-R14, design 4.4 "5단계 공유 요청").
@@ -92,8 +91,7 @@ export function parseShareRow(value: unknown, uid: string): { row: ShareRow; nic
 
 /**
  * The share body `[<row>,<raw>]`: the row parsed (at most SHARE_ROW_MAX_CHARS), the raw as text,
- * never parsed. Null when the framing does not hold. Shared with the Supabase origin's share
- * (routes/history-runs-share.ts).
+ * never parsed. Null when the framing does not hold.
  */
 export async function readShareBody(context: UserRouteContext): Promise<{ row: unknown; raw: string } | null> {
   const stream = context.bodyStream;
@@ -157,13 +155,6 @@ export async function shareRun(write: D1WriteContext): Promise<Response> {
           "ON CONFLICT (service, post_id) DO NOTHING",
         id, raw, write.uid,
       ),
-      // R14d
-      stmt(
-        "INSERT INTO outbox (table_name, op, match_key, payload, created_at) " +
-          "SELECT 'runs', 'upsert', json_object('id', ?1), json_object('read', 'post_history_course'), ?3 " +
-          "WHERE EXISTS (SELECT 1 FROM posts WHERE service = 'history_course' AND id = ?1 AND user_id = ?2)",
-        id, write.uid, write.nowMs,
-      ),
     ]);
   } catch (error) {
     return apiError(writeFailureCode(error));
@@ -187,11 +178,6 @@ export async function updateCover(write: D1WriteContext): Promise<Response> {
           "AND EXISTS (SELECT 1 FROM posts WHERE service = 'history_course' AND id = ?1 AND user_id = ?2) RETURNING post_id",
         id, write.uid, coverSpec,
       ),
-      outboxStatement(
-        { table: "runs", op: "update", match: { id, donor_user_id: write.uid }, payload: { read: "post_history_course", columns: ["cover_spec"] } },
-        write.nowMs,
-        { sql: "EXISTS (SELECT 1 FROM posts WHERE service = 'history_course' AND id = ?6 AND user_id = ?7)", params: [id, write.uid] },
-      ),
     ]);
   } catch (error) {
     return apiError(writeFailureCode(error));
@@ -205,14 +191,6 @@ export async function syncNicknames(write: D1WriteContext): Promise<Response> {
   if (typeof nickname !== "string" || nickname.length > NICKNAME_MAX) return apiError("invalid");
   try {
     await runBatch(write.db, [
-      // One outbox update per run R12 is about to change (read first in the same batch).
-      stmt(
-        "INSERT INTO outbox (table_name, op, match_key, payload, created_at) " +
-          "SELECT 'runs', 'update', json_object('id', id, 'donor_user_id', user_id), " +
-          "json_object('read', 'post_history_course', 'columns', json_array('donor_nickname')), ?3 " +
-          "FROM posts WHERE user_id = ?1 AND service = 'history_course' AND nickname <> ?2",
-        write.uid, nickname, write.nowMs,
-      ),
       // R12
       stmt(
         "UPDATE posts SET nickname = ?2 WHERE (service, id) IN (SELECT service, id FROM posts WHERE user_id = ?1 AND service = 'history_course') " +
@@ -234,7 +212,6 @@ export async function deleteRun(write: D1WriteContext): Promise<Response> {
     results = await runBatch(write.db, [
       // R13: cascades the run row and the file; threads stay.
       stmt("DELETE FROM posts WHERE service = 'history_course' AND id = ?1 AND user_id = ?2 RETURNING id", id, write.uid),
-      outboxStatement({ table: "runs", op: "delete", match: { id, donor_user_id: write.uid }, payload: null }, write.nowMs),
     ]);
   } catch (error) {
     return apiError(writeFailureCode(error));

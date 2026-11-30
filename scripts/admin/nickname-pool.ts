@@ -1,12 +1,10 @@
 /**
- * Save or reset the profile character nickname pools, as the /dev/admin nickname tab does
- * (scripts/admin/admin-writes.ts): Supabase while production's source.profile is supabase, the
- * production D1 and its outbox rows while it is d1; the testbed D1 directly while its own source is d1.
+ * Save or reset the profile character nickname pools in both D1 databases, as the /dev/admin nickname
+ * tab does (scripts/admin/admin-writes.ts).
  *
- *   set -a && source .env.local && set +a
  *   pnpm exec tsx scripts/admin/nickname-pool.ts --reset                  (the built-in defaults)
  *   pnpm exec tsx scripts/admin/nickname-pool.ts --file pools.json        ({"ko": [...], "en": [...]})
- *   options: --dry-run (read the gates, print, write nothing); --local (the wrangler dev D1)
+ *   options: --dry-run (read write.paused, print, write nothing); --local (the wrangler dev D1)
  *
  * Exit 0 done, 1 refused or failed, 2 bad arguments.
  */
@@ -40,5 +38,5 @@ runCli(async () => {
   const pools = file ? poolsFromFile(file) : DEFAULT_PROFILE_NICKNAMES;
   const deps = adminDeps({ mode: d1Mode(argv, usage), dryRun: flag(argv, "--dry-run"), log: (line) => console.log(line) });
   const result = await saveProfileNicknamePools(deps, pools);
-  console.log(result.dryRun ? "dry run: nothing written" : `saved: ${result.plans.map((plan) => (plan.store === "d1" ? `D1 ${plan.env}` : "Supabase")).join(", ")}`);
+  console.log(result.dryRun ? "dry run: nothing written" : `saved: ${result.plans.map((plan) => `D1 ${plan.env}`).join(", ")}`);
 });

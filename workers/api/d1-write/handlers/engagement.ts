@@ -10,12 +10,11 @@ import {
   type D1WriteContext,
 } from "../context";
 import { boolOrNull, queryAll, rowsOf, runBatch, stmt, writeFailureCode, type D1Statement } from "../db";
-import { outboxStatement, readPayload } from "../outbox";
 
 /**
  * The comments group's writes on D1 (queries.sql E13-E16): comments, comment likes, thread likes and
  * reactions. Each is one batch: the source row, the recounts of design 2.3 (threads, the owner post's
- * counts, comments.like_count, reaction totals) and the outbox row. Owner checks are today's RLS
+ * counts, comments.like_count, reaction totals). Owner checks are today's RLS
  * (auth.uid() = user_id): rows are written with the caller's uid, deletes match it.
  */
 
@@ -51,11 +50,6 @@ export async function createComment(write: D1WriteContext): Promise<Response> {
       insert,
       commentRecountStatement(input.story_id, write.nowMs),
       ownerCopyStatement(input.story_id),
-      outboxStatement(
-        { table: "comments", op: "insert", match: { id }, payload: readPayload("comments") },
-        write.nowMs,
-        { sql: "EXISTS (SELECT 1 FROM comments WHERE id = ?6)", params: [id] },
-      ),
     ]));
   } catch (error) {
     return apiError(writeFailureCode(error));
@@ -91,7 +85,6 @@ export async function deleteComment(write: D1WriteContext): Promise<Response> {
       stmt("DELETE FROM comments WHERE id = ?1 AND user_id = ?2 RETURNING id, story_id", id, write.uid),
       commentRecountStatement(key, write.nowMs),
       ownerCopyStatement(key),
-      outboxStatement({ table: "comments", op: "delete", match: { id, user_id: write.uid }, payload: null }, write.nowMs),
     ]));
   } catch (error) {
     return apiError(writeFailureCode(error));
@@ -108,15 +101,10 @@ export async function commentLike(write: D1WriteContext, like: boolean): Promise
         // E16e: a missing comment fails the FK (today 23503 -> not_found).
         stmt("INSERT INTO comment_likes (comment_id, user_id, created_at) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING", id, write.uid, write.now),
         stmt("UPDATE comments SET like_count = (SELECT count(*) FROM comment_likes WHERE comment_id = ?1) WHERE id = ?1 RETURNING like_count", id),
-        outboxStatement(
-          { table: "comment_likes", op: "insert", match: { comment_id: id, user_id: write.uid }, payload: readPayload("comment_likes") },
-          write.nowMs,
-        ),
       ]
     : [
         stmt("DELETE FROM comment_likes WHERE comment_id = ?1 AND user_id = ?2", id, write.uid),
         stmt("UPDATE comments SET like_count = (SELECT count(*) FROM comment_likes WHERE comment_id = ?1) WHERE id = ?1 RETURNING like_count", id),
-        outboxStatement({ table: "comment_likes", op: "delete", match: { comment_id: id, user_id: write.uid }, payload: null }, write.nowMs),
       ];
   let results;
   try {
@@ -134,14 +122,10 @@ export async function threadLike(write: D1WriteContext, like: boolean): Promise<
   const change = like
     ? stmt("INSERT INTO likes (story_id, user_id, created_at) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING", key, write.uid, write.now)
     : stmt("DELETE FROM likes WHERE story_id = ?1 AND user_id = ?2", key, write.uid);
-  const outbox = like
-    ? outboxStatement({ table: "likes", op: "insert", match: { story_id: key, user_id: write.uid }, payload: readPayload("likes") }, write.nowMs)
-    : outboxStatement({ table: "likes", op: "delete", match: { story_id: key, user_id: write.uid }, payload: null }, write.nowMs);
   const statements = withOwner([
     change,
     likeRecountStatement(key, write.nowMs),
     ownerCopyStatement(key),
-    outbox,
     stmt("SELECT like_count FROM threads WHERE thread_key = ?1", key),
   ]);
   let results;
@@ -179,7 +163,6 @@ export async function reaction(write: D1WriteContext): Promise<Response> {
   const input = parseReactionInput(write.context.body);
   if (!input) return apiError("invalid");
   const { resourceId, resourceType, gameVersion, kind } = input;
-  const match = { resource_id: resourceId, resource_type: resourceType, game_version: gameVersion, user_id: write.uid };
   const statements = kind === null
     ? [
         stmt(
@@ -187,7 +170,6 @@ export async function reaction(write: D1WriteContext): Promise<Response> {
           resourceId, resourceType, gameVersion, write.uid,
         ),
         reactionTotalsStatement(resourceId, resourceType, gameVersion),
-        outboxStatement({ table: "resource_reactions", op: "delete", match, payload: null }, write.nowMs),
       ]
     : [
         // E16g: only kind changes on conflict.
@@ -198,7 +180,6 @@ export async function reaction(write: D1WriteContext): Promise<Response> {
           resourceId, resourceType, gameVersion, write.uid, kind,
         ),
         reactionTotalsStatement(resourceId, resourceType, gameVersion),
-        outboxStatement({ table: "resource_reactions", op: "upsert", match, payload: readPayload("resource_reactions") }, write.nowMs),
       ];
   let results;
   try {

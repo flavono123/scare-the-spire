@@ -1,34 +1,19 @@
 /**
- * Operator writes that went straight to Supabase (docs/SUPABASE_EXIT_PLAN.md 5.7, step 6 plan P17):
- * the /dev/admin inquiry reply and nickname pools, the /dev/colorful-philosophers weekly post, the
- * builtin tournament seed (pnpm worldcup:seed) and the patch-note-revision skill's community_stories
- * relink. The dev server actions and the CLI scripts under scripts/admin call these functions.
+ * Operator writes (docs/SUPABASE_EXIT_PLAN.md 5.7, step 6 plan P17): the /dev/admin inquiry reply and
+ * nickname pools, the /dev/colorful-philosophers weekly post, the builtin tournament seed
+ * (pnpm worldcup:seed) and the patch-note-revision skill's community_stories relink. The dev server
+ * actions and the CLI scripts under scripts/admin call these functions.
  *
- * Each write follows its env's step 5 write source, read from that env's D1 (scripts/lib/d1-remote.ts):
- *   - source.<group> = supabase: the same Supabase write as before (same request or SQL).
- *   - source.<group> = d1: the D1 change and its outbox row(s) in one call, built with the Worker's
- *     outbox builder and the sync's row mapper, so the step 5 mirror sends Supabase the same row and
- *     a store rollback (source back to supabase) loses nothing.
- *   - write.paused = on (a cutover is running): nothing is written (WritesPausedError).
+ * Since step 7 every write goes to D1 (scripts/lib/d1-remote.ts), built with the row mapper where a
+ * Worker write would map the row. While an env's `write.paused` is on, nothing is written there
+ * (WritesPausedError).
  *
- * Groups: contact_inquiries -> contact, profile_character_nickname_pools -> profile,
- * favorite_tournament_posts -> toybox-feed, community_stories -> stories. colorful_philosopher_posts
- * has no write group: it goes to D1 exactly while some group's source is d1, which is when the step 2
- * sync (the only path from a Supabase write into D1) is off and the mirror is on (gate.ts
- * supabaseInSyncAllowed / anyD1Source). The cutover flips every group together, so both rules agree.
- *
- * Env-less nickname pools (every database holds the same rows): Supabase or production D1 + outbox by
- * production's source; the testbed database is written directly while its own source is d1 (its
- * mirror never sends env-less rows, design 5.5).
+ * Env-less nickname pools (every database holds the same rows) are written to both databases.
  */
 import { mapChange, mapRow, mergeChanges, type MapResult, type RowImage } from "../../src/lib/d1-sync/row-mapper";
 import { toSqlText, type D1Statement } from "../../src/lib/d1-sync/statements";
 import { isValidNicknameList, nicknamePoolRowsFromPools, type ProfileNicknamePools } from "../../src/lib/profile-character-nicknames";
-import type { WriteGroup, WriteSource } from "../../src/lib/write-source-flags";
 import { stmt, tsFromMs } from "../../workers/api/d1-write/db";
-import { anyD1Source, type WriteGate } from "../../workers/api/d1-write/gate";
-import { outboxStatement, readPayload } from "../../workers/api/d1-write/outbox";
-import { mirrorTable } from "../../workers/api/d1-write/tables";
 import {
   D1_DATABASES,
   D1_ENVS,
@@ -36,37 +21,25 @@ import {
   MAX_COMMAND_BYTES,
   commandSql,
   d1EnvOf,
-  readGate,
+  readWritesPaused,
   WritesPausedError,
   type D1EnvName,
   type D1Remote,
   type D1Rows,
-  type DataEnv,
 } from "../lib/d1-remote";
-import { supabaseRest, type RestFetch, type RestRequest, type SupabaseAdminConfig } from "../lib/supabase-admin";
 
 export { WritesPausedError };
 
 export interface AdminDeps {
   d1(env: D1EnvName): D1Remote;
-  /** The secret-key PostgREST config, or null when the server has no key. */
-  supabase: SupabaseAdminConfig | null;
-  /** SQL on the linked Supabase project (`supabase db query --linked -f`), as the seed and the skill ran it. */
-  supabaseSql?(sql: string): Promise<void>;
-  fetch?: RestFetch;
   now?(): number;
   uuid?(): string;
-  /** Read the gates and print the plan; write nothing. */
+  /** Read the pause flags and print the plan; write nothing. */
   dryRun?: boolean;
-  /** D1 is the local wrangler dev SQLite: a Supabase write is refused unless it is a dry run. */
-  localD1?: boolean;
   log?(line: string): void;
 }
 
-export type AdminPlan =
-  | { store: "d1"; env: D1EnvName; statements: D1Statement[] }
-  | { store: "supabase"; request: RestRequest }
-  | { store: "supabase-sql"; sql: string };
+export type AdminPlan = { env: D1EnvName; statements: D1Statement[] };
 
 export interface AdminWriteResult {
   plans: AdminPlan[];
@@ -91,18 +64,11 @@ const now = (deps: AdminDeps) => (deps.now ? deps.now() : Date.now());
 const uuid = (deps: AdminDeps) => (deps.uuid ? deps.uuid() : crypto.randomUUID());
 const log = (deps: AdminDeps, line: string) => deps.log?.(line);
 
-// ------------------------------------------------------------------------------------------- source
+// ------------------------------------------------------------------------------------------- pause
 
-/** The gate of an env; refuses while its writes are paused. */
-export async function gateOf(deps: AdminDeps, env: D1EnvName): Promise<WriteGate> {
-  const gate = await readGate(deps.d1(env));
-  if (gate.paused) throw new WritesPausedError(env);
-  return gate;
-}
-
-export function sourceOf(gate: WriteGate, group: WriteGroup | "any"): WriteSource {
-  if (group === "any") return anyD1Source(gate) ? "d1" : "supabase";
-  return gate.sources[group];
+/** Refuses while the env's writes are paused. */
+export async function refusePaused(deps: AdminDeps, env: D1EnvName): Promise<void> {
+  if (await readWritesPaused(deps.d1(env))) throw new WritesPausedError(env);
 }
 
 // ------------------------------------------------------------------------------------------- running plans
@@ -118,36 +84,6 @@ async function runD1(deps: AdminDeps, env: D1EnvName, statements: D1Statement[])
     return statements.map(() => []);
   }
   return deps.d1(env).run(statements);
-}
-
-function refuseLocalSupabase(deps: AdminDeps) {
-  if (deps.localD1 && !deps.dryRun) {
-    throw new AdminWriteError("the source is supabase: --local only runs the D1 path (use --dry-run, or --remote for Supabase)");
-  }
-}
-
-async function runRest(deps: AdminDeps, request: RestRequest): Promise<unknown> {
-  if (deps.dryRun) {
-    const query = new URLSearchParams(request.query ?? {}).toString();
-    log(deps, `dry run: Supabase ${request.method} /rest/v1/${request.path}${query ? `?${query}` : ""}`);
-    if (request.body !== undefined) log(deps, `  body ${truncated(JSON.stringify(request.body))}`);
-    return null;
-  }
-  refuseLocalSupabase(deps);
-  if (!deps.supabase) throw new AdminWriteError("SUPABASE_SECRET_KEY is not configured");
-  const result = await supabaseRest(deps.supabase, request, { fetch: deps.fetch });
-  if (!result.ok) throw new AdminWriteError(result.error.message, result.error.code);
-  return result.data;
-}
-
-async function runSupabaseSql(deps: AdminDeps, sql: string): Promise<void> {
-  if (deps.dryRun) {
-    log(deps, `dry run: supabase db query --linked would run:\n${truncated(sql.trim())}`);
-    return;
-  }
-  refuseLocalSupabase(deps);
-  if (!deps.supabaseSql) throw new AdminWriteError("no Supabase CLI runner");
-  await deps.supabaseSql(sql);
 }
 
 /** Groups of statements (each kept in one call) packed into calls under the command size. */
@@ -175,7 +111,7 @@ function mapped(result: MapResult): D1Statement[] {
   return result.statements;
 }
 
-/** The sync's statements for a Supabase UPDATE of these columns (a d1_change_log U row). */
+/** The row mapper's statements for an UPDATE of these columns. */
 function mappedUpdate(table: string, newRow: RowImage, nowMs: number): D1Statement[] {
   const { changes, rejects } = mergeChanges([{ id: 1, table, op: "U", newRow }]);
   if (rejects.length || changes.length !== 1) throw new AdminWriteError(`${table}: not an update D1 can apply`);
@@ -211,39 +147,14 @@ export function checkInquiryReply(input: InquiryReplyInput): { id: string; env: 
 }
 
 /**
- * The Supabase update: PATCH contact_inquiries?id=eq.<id> (its trigger clears reply_seen_at). A reply
- * replaces the latest one there (Supabase has no thread); no reply changes only the status.
- */
-export function inquiryReplyRequest(id: string, response: string, status: InquiryStatus, nowMs: number): RestRequest {
-  return {
-    method: "PATCH",
-    path: "contact_inquiries",
-    query: { id: `eq.${id}` },
-    body: response
-      ? { admin_response: response, responded_at: new Date(nowMs).toISOString(), status: "done" }
-      : { status },
-  };
-}
-
-export const INQUIRY_REPLY_COLUMNS = ["admin_response", "responded_at", "status"] as const;
-
-/**
- * The same on D1, where a reply is appended to the inquiry's thread (contact_inquiry_messages) and
- * admin_response/responded_at keep the latest one. A reply clears reply_seen_at, as Supabase's
- * contact_inquiries_clear_reply_seen trigger does, so the user's mailbox dot lights again. No reply
- * changes only the status. The outbox row (only when the inquiry is in this database) PATCHes the
- * columns the request above sends; the thread is D1 only.
+ * A reply is appended to the inquiry's thread (contact_inquiry_messages) and admin_response/responded_at
+ * keep the latest one; status becomes done. A reply clears reply_seen_at, so the user's mailbox dot
+ * lights again. No reply changes only the status. The second statement tells whether the inquiry exists.
  */
 export function inquiryReplyStatements(id: string, response: string, status: InquiryStatus, nowMs: number): D1Statement[] {
   const key = id.toLowerCase();
-  const columns = response ? [...INQUIRY_REPLY_COLUMNS] : ["status"];
-  const outbox = outboxStatement(
-    { table: "contact_inquiries", op: "update", match: { id: key }, payload: { read: "contact_inquiries", columns } },
-    nowMs,
-    { sql: "EXISTS (SELECT 1 FROM contact_inquiries WHERE id = ?6)", params: [key] },
-  );
   const exists = stmt("SELECT id FROM contact_inquiries WHERE id = ?1", key);
-  if (!response) return [stmt("UPDATE contact_inquiries SET status = ?1 WHERE id = ?2", status, key), outbox, exists];
+  if (!response) return [stmt("UPDATE contact_inquiries SET status = ?1 WHERE id = ?2", status, key), exists];
   const respondedAt = tsFromMs(nowMs);
   return [
     stmt(
@@ -252,7 +163,6 @@ export function inquiryReplyStatements(id: string, response: string, status: Inq
       respondedAt,
       key,
     ),
-    outbox,
     exists,
     stmt(
       "INSERT INTO contact_inquiry_messages (inquiry_id, author, message, created_at) " +
@@ -264,27 +174,14 @@ export function inquiryReplyStatements(id: string, response: string, status: Inq
   ];
 }
 
-export async function replyToContactInquiry(
-  deps: AdminDeps,
-  input: InquiryReplyInput,
-): Promise<AdminWriteResult & { store: WriteSource; matched: boolean | null }> {
+export async function replyToContactInquiry(deps: AdminDeps, input: InquiryReplyInput): Promise<AdminWriteResult & { matched: boolean | null }> {
   const { id, env, response, status } = checkInquiryReply(input);
   const nowMs = now(deps);
-  const source = sourceOf(await gateOf(deps, env), "contact");
-  log(deps, `contact inquiry ${id} (${DATA_ENV_OF[env]}): source ${source}`);
-  if (source === "supabase") {
-    const request = inquiryReplyRequest(id, response, status, nowMs);
-    await runRest(deps, request);
-    return { plans: [{ store: "supabase", request }], dryRun: Boolean(deps.dryRun), store: source, matched: null };
-  }
+  await refusePaused(deps, env);
+  log(deps, `contact inquiry ${id} (${DATA_ENV_OF[env]}): ${D1_DATABASES[env]}`);
   const statements = inquiryReplyStatements(id, response, status, nowMs);
   const results = await runD1(deps, env, statements);
-  return {
-    plans: [{ store: "d1", env, statements }],
-    dryRun: Boolean(deps.dryRun),
-    store: source,
-    matched: deps.dryRun ? null : (results[2]?.length ?? 0) > 0,
-  };
+  return { plans: [{ env, statements }], dryRun: Boolean(deps.dryRun), matched: deps.dryRun ? null : (results[1]?.length ?? 0) > 0 };
 }
 
 // ------------------------------------------------------------------------------------------- 2. nickname pools
@@ -301,56 +198,19 @@ export function nicknamePoolRows(pools: ProfileNicknamePools, nowMs: number) {
   return rows;
 }
 
-/** Today's upsert: one POST of the ten rows, merged on (character_id, locale). */
-export function nicknamePoolRequest(rows: ReturnType<typeof nicknamePoolRows>): RestRequest {
-  return {
-    method: "POST",
-    path: NICKNAME_POOLS_TABLE,
-    query: { on_conflict: "character_id,locale" },
-    body: rows,
-    prefer: ["resolution=merge-duplicates"],
-  };
+/** The rows as the row mapper writes them. */
+export function nicknamePoolStatements(rows: ReturnType<typeof nicknamePoolRows>, nowMs: number): D1Statement[] {
+  return rows.flatMap((row) => mapped(mapRow(NICKNAME_POOLS_TABLE, { ...row, updated_at: tsFromMs(Date.parse(row.updated_at)) }, { nowMs })));
 }
 
-/** The rows as the sync would write them; with the outbox rows on production only. */
-export function nicknamePoolStatements(rows: ReturnType<typeof nicknamePoolRows>, nowMs: number, withOutbox: boolean): D1Statement[] {
-  const statements: D1Statement[] = [];
-  for (const row of rows) {
-    statements.push(...mapped(mapRow(NICKNAME_POOLS_TABLE, { ...row, updated_at: tsFromMs(Date.parse(row.updated_at)) }, { nowMs })));
-    if (withOutbox) {
-      statements.push(outboxStatement(
-        { table: NICKNAME_POOLS_TABLE, op: "upsert", match: { character_id: row.character_id, locale: row.locale }, payload: readPayload(NICKNAME_POOLS_TABLE) },
-        nowMs,
-      ));
-    }
-  }
-  return statements;
-}
-
-export async function saveProfileNicknamePools(
-  deps: AdminDeps,
-  pools: ProfileNicknamePools,
-): Promise<AdminWriteResult & { sources: Record<D1EnvName, WriteSource> }> {
+/** Both databases (testbed first, as before), none while either is paused. */
+export async function saveProfileNicknamePools(deps: AdminDeps, pools: ProfileNicknamePools): Promise<AdminWriteResult> {
   const nowMs = now(deps);
   const rows = nicknamePoolRows(pools, nowMs);
-  const sources = {} as Record<D1EnvName, WriteSource>;
-  for (const env of D1_ENVS) sources[env] = sourceOf(await gateOf(deps, env), "profile");
-  log(deps, `nickname pools: production source ${sources.production}, testbed source ${sources.testbed}`);
-  const plans: AdminPlan[] = [];
-  if (sources.testbed === "d1") {
-    const statements = nicknamePoolStatements(rows, nowMs, false);
-    plans.push({ store: "d1", env: "testbed", statements });
-  }
-  if (sources.production === "d1") {
-    plans.push({ store: "d1", env: "production", statements: nicknamePoolStatements(rows, nowMs, true) });
-  } else {
-    plans.push({ store: "supabase", request: nicknamePoolRequest(rows) });
-  }
-  for (const plan of plans) {
-    if (plan.store === "d1") await runD1(deps, plan.env, plan.statements);
-    else if (plan.store === "supabase") await runRest(deps, plan.request);
-  }
-  return { plans, dryRun: Boolean(deps.dryRun), sources };
+  for (const env of D1_ENVS) await refusePaused(deps, env);
+  const plans: AdminPlan[] = (["testbed", "production"] as const).map((env) => ({ env, statements: nicknamePoolStatements(rows, nowMs) }));
+  for (const plan of plans) await runD1(deps, plan.env, plan.statements);
+  return { plans, dryRun: Boolean(deps.dryRun) };
 }
 
 // ------------------------------------------------------------------------------------------- 3. philosopher post
@@ -373,21 +233,9 @@ export interface PhilosopherPostRow {
 
 const PHILOSOPHER_FIELDS = ["resource_type", "resource_id", "name_ko", "name_en", "image_url", "body", "game_version"] as const;
 
-/** Today's upsert (onConflict env,week_start,slot) returning the saved row (.select(...).single()). */
-export function philosopherPostRequest(dataEnv: DataEnv, row: PhilosopherPostRow): RestRequest {
-  return {
-    method: "POST",
-    path: PHILOSOPHER_POSTS_TABLE,
-    query: { on_conflict: "env,week_start,slot", select: PHILOSOPHER_SELECT.replace(/ /g, "") },
-    body: { env: dataEnv, ...row },
-    prefer: ["resolution=merge-duplicates", "return=representation"],
-    accept: "application/vnd.pgrst.object+json",
-  };
-}
-
 /**
- * The same upsert on D1: a new week keeps the given id and created_at; an existing (week_start, slot)
- * keeps its id and created_at, as Supabase's ON CONFLICT does. The outbox row mirrors the week's row.
+ * The upsert on D1: a new week keeps the given id and created_at; an existing (week_start, slot) keeps
+ * its id and created_at. The last statement reads the saved row.
  */
 export function philosopherPostStatements(row: PhilosopherPostRow, id: string, nowMs: number): D1Statement[] {
   return [
@@ -407,10 +255,6 @@ export function philosopherPostStatements(row: PhilosopherPostRow, id: string, n
       row.game_version,
       tsFromMs(nowMs),
     ),
-    outboxStatement(
-      { table: PHILOSOPHER_POSTS_TABLE, op: "upsert", match: { week_start: row.week_start, slot: row.slot }, payload: readPayload(PHILOSOPHER_POSTS_TABLE) },
-      nowMs,
-    ),
     stmt(
       "SELECT id, week_start, slot, resource_type, resource_id, name_ko, name_en, image_url, body, game_version FROM colorful_philosopher_posts " +
         "WHERE week_start = ?1 AND slot = ?2",
@@ -424,25 +268,15 @@ export async function saveColorfulPhilosopherPostRow(
   deps: AdminDeps,
   dataEnv: string,
   row: PhilosopherPostRow,
-): Promise<AdminWriteResult & { store: WriteSource; saved: Record<string, unknown> | null }> {
+): Promise<AdminWriteResult & { saved: Record<string, unknown> | null }> {
   const env = d1EnvOf(dataEnv);
-  if (!env) throw new AdminInputError("알 수 없는 Supabase 환경입니다.");
+  if (!env) throw new AdminInputError("알 수 없는 데이터 환경입니다.");
   const nowMs = now(deps);
-  const source = sourceOf(await gateOf(deps, env), "any");
-  log(deps, `colorful philosopher post ${row.week_start} ${row.slot} (${DATA_ENV_OF[env]}): source ${source}`);
-  if (source === "supabase") {
-    const request = philosopherPostRequest(DATA_ENV_OF[env], row);
-    const saved = await runRest(deps, request);
-    return {
-      plans: [{ store: "supabase", request }],
-      dryRun: Boolean(deps.dryRun),
-      store: source,
-      saved: saved && typeof saved === "object" ? (saved as Record<string, unknown>) : null,
-    };
-  }
+  await refusePaused(deps, env);
+  log(deps, `colorful philosopher post ${row.week_start} ${row.slot} (${DATA_ENV_OF[env]}): ${D1_DATABASES[env]}`);
   const statements = philosopherPostStatements(row, uuid(deps), nowMs);
   const results = await runD1(deps, env, statements);
-  return { plans: [{ store: "d1", env, statements }], dryRun: Boolean(deps.dryRun), store: source, saved: results[2]?.[0] ?? null };
+  return { plans: [{ env, statements }], dryRun: Boolean(deps.dryRun), saved: results[1]?.[0] ?? null };
 }
 
 // ------------------------------------------------------------------------------------------- 4. builtin tournaments
@@ -461,50 +295,6 @@ export interface BuiltinTournamentRow {
   created_at: string;
 }
 
-/** Today's seed SQL, unchanged (run with `supabase db query --linked -f`). */
-export function builtinSeedSql(rows: readonly BuiltinTournamentRow[], tag: string): string {
-  return `
-insert into public.favorite_tournament_posts (
-  user_id,
-  nickname,
-  title,
-  note,
-  preset_key,
-  game_version,
-  pool,
-  env,
-  created_at
-)
-select
-  null,
-  x.nickname,
-  x.title,
-  x.note,
-  x.preset_key,
-  x.game_version,
-  x.pool,
-  x.env,
-  x.created_at
-from jsonb_to_recordset($${tag}$${JSON.stringify(rows)}$${tag}$::jsonb) as x(
-  nickname text,
-  title text,
-  note text,
-  preset_key text,
-  game_version text,
-  pool jsonb,
-  env text,
-  created_at timestamptz
-)
-on conflict (env, preset_key) where (preset_key like 'builtin:%')
-do update set
-  nickname = excluded.nickname,
-  title = excluded.title,
-  note = excluded.note,
-  pool = excluded.pool,
-  game_version = excluded.game_version;
-`;
-}
-
 /** The builtin posts D1 already has, by preset key (Postgres LIKE 'builtin:%' as the schema writes it). */
 export const BUILTIN_IDS_SQL =
   "SELECT post_id, preset_key FROM post_favorite_tournament WHERE service = 'favorite_tournament' AND substr(preset_key, 1, 8) = 'builtin:'";
@@ -517,24 +307,16 @@ function checkBuiltinRow(row: BuiltinTournamentRow) {
   if (!row.preset_key.startsWith("builtin:")) throw new AdminInputError(`${row.preset_key}: not a builtin preset key`);
 }
 
-export const BUILTIN_UPDATE_COLUMNS = ["nickname", "title", "note", "pool"] as const;
-
 /**
- * One seed row on D1. An existing builtin gets the seed's conflict update (nickname, title, note,
- * pool, game_version) as the sync would apply that Supabase UPDATE, and an outbox update of the same
- * columns. A new builtin is inserted whole (no owner, no author token, zero counts, the seed's
- * created_at) with an outbox insert.
+ * One seed row on D1. An existing builtin gets the seed's update (nickname, title, note, pool,
+ * game_version) through the row mapper. A new builtin is inserted whole (no owner, no author token,
+ * zero counts, the seed's created_at).
  */
 export function builtinTournamentStatements(row: BuiltinTournamentRow, existingId: string | null, newId: string, nowMs: number): D1Statement[] {
   checkBuiltinRow(row);
   const id = existingId ?? newId;
-  const extra = { game_version: row.game_version };
-  const guard = { sql: "EXISTS (SELECT 1 FROM posts WHERE service = 'favorite_tournament' AND id = ?6)", params: [id] };
   if (existingId) {
-    return [
-      ...mappedUpdate(TOURNAMENT_POSTS_TABLE, { id, nickname: row.nickname, title: row.title, note: row.note, pool: row.pool, game_version: row.game_version }, nowMs),
-      outboxStatement({ table: TOURNAMENT_POSTS_TABLE, op: "update", match: { id }, payload: { read: "posts", columns: [...BUILTIN_UPDATE_COLUMNS], extra } }, nowMs, guard),
-    ];
+    return mappedUpdate(TOURNAMENT_POSTS_TABLE, { id, nickname: row.nickname, title: row.title, note: row.note, pool: row.pool, game_version: row.game_version }, nowMs);
   }
   const image: RowImage = {
     id,
@@ -554,51 +336,31 @@ export function builtinTournamentStatements(row: BuiltinTournamentRow, existingI
     pool: row.pool,
     game_version: row.game_version,
   };
-  return [
-    ...mapped(mapRow(TOURNAMENT_POSTS_TABLE, image, { nowMs })),
-    outboxStatement({ table: TOURNAMENT_POSTS_TABLE, op: "insert", match: { id }, payload: readPayload("posts", extra) }, nowMs, guard),
-  ];
+  return mapped(mapRow(TOURNAMENT_POSTS_TABLE, image, { nowMs }));
 }
 
-export async function seedBuiltinTournaments(
-  deps: AdminDeps,
-  rows: readonly BuiltinTournamentRow[],
-  tag: string,
-): Promise<AdminWriteResult & { sources: Partial<Record<string, WriteSource>> }> {
+export async function seedBuiltinTournaments(deps: AdminDeps, rows: readonly BuiltinTournamentRow[]): Promise<AdminWriteResult> {
   const nowMs = now(deps);
-  const dataEnvs = [...new Set(rows.map((row) => row.env))];
-  const sources: Partial<Record<string, WriteSource>> = {};
-  const viaSupabase: BuiltinTournamentRow[] = [];
-  const viaD1 = new Map<D1EnvName, BuiltinTournamentRow[]>();
-  for (const dataEnv of dataEnvs) {
+  const byEnv = new Map<D1EnvName, BuiltinTournamentRow[]>();
+  for (const dataEnv of new Set(rows.map((row) => row.env))) {
     const env = d1EnvOf(dataEnv);
     if (!env) throw new AdminInputError(`unknown env ${dataEnv} (production or development)`);
-    const source = sourceOf(await gateOf(deps, env), "toybox-feed");
-    sources[dataEnv] = source;
-    log(deps, `builtin worldcups (${dataEnv}): source ${source}`);
-    const own = rows.filter((row) => row.env === dataEnv);
-    if (source === "supabase") viaSupabase.push(...own);
-    else viaD1.set(env, own);
+    await refusePaused(deps, env);
+    byEnv.set(env, rows.filter((row) => row.env === dataEnv));
   }
   const plans: AdminPlan[] = [];
-  for (const [env, own] of viaD1) {
+  for (const [env, own] of byEnv) {
     // A read: allowed in a dry run too.
     const [existing] = await deps.d1(env).run([stmt(BUILTIN_IDS_SQL)]);
     const ids = new Map((existing ?? []).map((entry) => [String(entry.preset_key), String(entry.post_id)]));
     const groups = own.map((row) => builtinTournamentStatements(row, ids.get(row.preset_key) ?? null, uuid(deps), nowMs));
     log(deps, `  ${D1_DATABASES[env]}: ${own.filter((row) => ids.has(row.preset_key)).length} updated, ${own.filter((row) => !ids.has(row.preset_key)).length} new`);
     for (const statements of packCalls(groups)) {
-      plans.push({ store: "d1", env, statements });
+      plans.push({ env, statements });
       await runD1(deps, env, statements);
     }
   }
-  if (viaSupabase.length) {
-    // Exactly today's statement when every env is on Supabase (the rows of both envs together).
-    const sql = builtinSeedSql(viaSupabase, tag);
-    plans.push({ store: "supabase-sql", sql });
-    await runSupabaseSql(deps, sql);
-  }
-  return { plans, dryRun: Boolean(deps.dryRun), sources };
+  return { plans, dryRun: Boolean(deps.dryRun) };
 }
 
 // ------------------------------------------------------------------------------------------- 5. story patch line relink
@@ -608,11 +370,6 @@ export interface StoryRelinkInput {
   newId: string;
   entityType: string;
   entityId: string;
-}
-
-function sqlText(value: string): string {
-  if (value.includes("\u0000")) throw new AdminInputError("NUL in a value");
-  return `'${value.replace(/'/g, "''")}'`;
 }
 
 const RELINK_FLAGS: Record<keyof StoryRelinkInput, string> = { oldId: "--old", newId: "--new", entityType: "--entity-type", entityId: "--entity-id" };
@@ -626,35 +383,11 @@ function checkRelink(input: StoryRelinkInput): StoryRelinkInput {
   return input;
 }
 
-/** The skill's SELECT (Step 4.1), on Supabase; `env` narrows it when the envs' sources differ. */
-export function storyFindSql(oldId: string, env?: DataEnv): string {
-  return `SELECT id, sentence, patch_line_id FROM public.community_stories WHERE patch_line_id = ${sqlText(oldId)}${env ? ` AND env = ${sqlText(env)}` : ""};`;
-}
+const STORY_FIND_SQL = "SELECT id, sentence, patch_line_id FROM community_stories WHERE patch_line_id = ?1 ORDER BY id";
 
-/** The skill's UPDATE (Step 4.2), on Supabase; `env` narrows it when the envs' sources differ. */
-export function storyRelinkSql(input: StoryRelinkInput, env?: DataEnv): string {
-  return (
-    `UPDATE public.community_stories SET patch_line_id = ${sqlText(input.newId)}, entity_type = ${sqlText(input.entityType)}, ` +
-    `entity_id = ${sqlText(input.entityId)} WHERE patch_line_id = ${sqlText(input.oldId)}${env ? ` AND env = ${sqlText(env)}` : ""};`
-  );
-}
-
-export const STORY_RELINK_COLUMNS = ["patch_line_id", "entity_type", "entity_id"] as const;
-
-/**
- * The same UPDATE on D1: one outbox update per story it is about to change (read before the UPDATE in
- * the same call, as handlers/stories-contact.ts markRepliesSeen does), then the UPDATE.
- */
-export function storyRelinkStatements(input: StoryRelinkInput, nowMs: number): D1Statement[] {
-  mirrorTable("community_stories");
+/** The skill's UPDATE (Step 4.2) on D1, then the relinked stories. */
+export function storyRelinkStatements(input: StoryRelinkInput): D1Statement[] {
   return [
-    stmt(
-      "INSERT INTO outbox (table_name, op, match_key, payload, created_at) " +
-        "SELECT 'community_stories', 'update', json_object('id', id), ?2, ?3 FROM community_stories WHERE patch_line_id = ?1 ORDER BY id",
-      input.oldId,
-      JSON.stringify({ read: "community_stories", columns: [...STORY_RELINK_COLUMNS] }),
-      nowMs,
-    ),
     stmt(
       "UPDATE community_stories SET patch_line_id = ?2, entity_type = ?3, entity_id = ?4 WHERE patch_line_id = ?1",
       input.oldId,
@@ -662,65 +395,32 @@ export function storyRelinkStatements(input: StoryRelinkInput, nowMs: number): D
       input.entityType,
       input.entityId,
     ),
-    stmt("SELECT id, sentence, patch_line_id FROM community_stories WHERE patch_line_id = ?1 ORDER BY id", input.newId),
+    stmt(STORY_FIND_SQL, input.newId),
   ];
 }
 
-async function storySources(deps: AdminDeps): Promise<Record<D1EnvName, WriteSource>> {
-  const sources = {} as Record<D1EnvName, WriteSource>;
-  for (const env of D1_ENVS) sources[env] = sourceOf(await gateOf(deps, env), "stories");
-  log(deps, `community_stories: production source ${sources.production}, testbed source ${sources.testbed}`);
-  return sources;
-}
-
-/** Step 4.1: the stories that point at the old id, from each env's source. Supabase rows print through the CLI. */
+/** Step 4.1: the stories that point at the old id, in both databases. */
 export async function findStoriesByPatchLine(deps: AdminDeps, oldId: string): Promise<Record<string, unknown>[]> {
   if (!oldId.trim()) throw new AdminInputError("--old is required");
-  const sources = await storySources(deps);
   const found: Record<string, unknown>[] = [];
-  const supabaseEnvs = D1_ENVS.filter((env) => sources[env] === "supabase");
-  for (const env of D1_ENVS.filter((name) => sources[name] === "d1")) {
-    const [rows] = await deps.d1(env).run([stmt("SELECT id, sentence, patch_line_id FROM community_stories WHERE patch_line_id = ?1 ORDER BY id", oldId)]);
+  for (const env of D1_ENVS) {
+    const [rows] = await deps.d1(env).run([stmt(STORY_FIND_SQL, oldId)]);
     for (const row of rows ?? []) found.push({ ...row, env: DATA_ENV_OF[env] });
-  }
-  if (supabaseEnvs.length === D1_ENVS.length) {
-    await runSupabaseQuery(deps, storyFindSql(oldId));
-  } else {
-    for (const env of supabaseEnvs) await runSupabaseQuery(deps, storyFindSql(oldId, DATA_ENV_OF[env]));
   }
   return found;
 }
 
-/** A read on the linked project: runs in a dry run too (it changes nothing). */
-async function runSupabaseQuery(deps: AdminDeps, sql: string) {
-  if (!deps.supabaseSql) throw new AdminWriteError("no Supabase CLI runner");
-  await deps.supabaseSql(sql);
-}
-
-/** Step 4.2: point the stories at the new id and entity in each env's source. */
+/** Step 4.2: point the stories at the new id and entity in both databases. */
 export async function relinkStoryPatchLine(deps: AdminDeps, input: StoryRelinkInput): Promise<AdminWriteResult & { relinked: Record<string, unknown>[] }> {
   checkRelink(input);
-  const nowMs = now(deps);
-  const sources = await storySources(deps);
+  for (const env of D1_ENVS) await refusePaused(deps, env);
   const plans: AdminPlan[] = [];
   const relinked: Record<string, unknown>[] = [];
-  const supabaseEnvs = D1_ENVS.filter((env) => sources[env] === "supabase");
-  for (const env of D1_ENVS.filter((name) => sources[name] === "d1")) {
-    const statements = storyRelinkStatements(input, nowMs);
-    plans.push({ store: "d1", env, statements });
+  for (const env of D1_ENVS) {
+    const statements = storyRelinkStatements(input);
+    plans.push({ env, statements });
     const results = await runD1(deps, env, statements);
-    for (const row of results[2] ?? []) relinked.push({ ...row, env: DATA_ENV_OF[env] });
-  }
-  if (supabaseEnvs.length === D1_ENVS.length) {
-    const sql = storyRelinkSql(input);
-    plans.push({ store: "supabase-sql", sql });
-    await runSupabaseSql(deps, sql);
-  } else {
-    for (const env of supabaseEnvs) {
-      const sql = storyRelinkSql(input, DATA_ENV_OF[env]);
-      plans.push({ store: "supabase-sql", sql });
-      await runSupabaseSql(deps, sql);
-    }
+    for (const row of results[1] ?? []) relinked.push({ ...row, env: DATA_ENV_OF[env] });
   }
   return { plans, dryRun: Boolean(deps.dryRun), relinked };
 }

@@ -1,11 +1,10 @@
 import { postgrestTs } from "../../../src/lib/d1-time";
 import type { D1Database } from "../d1";
-import type { ApiDataEnv } from "../supabase-rest";
+import type { ApiDataEnv } from "../data-env";
 
 /**
  * Shared pieces of the D1 adapters (docs/supabase-exit/D1_SCHEMA_DESIGN.md 6): each adapter answers
- * one step-1 read route from D1 with the JSON the Supabase path returns today. Step 2 runs them as
- * shadow reads; step 3 serves their answers.
+ * one read route from D1 with the JSON the Supabase path returned (compared in step 2's shadow reads).
  */
 
 export type AdapterContext = {
@@ -25,7 +24,7 @@ export class AdapterInputError extends Error {}
 /**
  * A JSON column passed on as its stored text. Large documents (run game elements, pagestorm bodies)
  * are never parsed in the Worker (CPU budget, design 6 and 8): answerText() splices the text in,
- * materialize() parses it where a value is needed (the shadow comparison).
+ * materialize() parses it where a value is needed.
  */
 export class RawJson {
   constructor(readonly text: string) {}
@@ -82,18 +81,6 @@ export function answerText(value: unknown): string {
     return `{${parts.join(",")}}`;
   }
   return JSON.stringify(value ?? null);
-}
-
-/** Bytes of the RawJson text an answer carries (the shadow's CPU guard). */
-export function rawJsonLength(value: unknown): number {
-  if (value instanceof RawJson) return value.text.length;
-  if (Array.isArray(value)) return value.reduce((sum: number, item) => sum + rawJsonLength(item), 0);
-  if (value && typeof value === "object") {
-    let sum = 0;
-    for (const item of Object.values(value)) sum += rawJsonLength(item);
-    return sum;
-  }
-  return typeof value === "string" ? value.length : 0;
 }
 
 export type Query = { sql: string; params: unknown[] };

@@ -25,13 +25,9 @@ import {
   getLegacyCompendiumDetailRedirectPath,
   getSts1DetailRedirectPath,
 } from "../src/lib/compendium-resource-links";
-import { withFlagCookie } from "./api/flag-cookie";
 import { handleLegacyHostMove, type LegacyHostEnv } from "./legacy-host-move";
 import { isApiRouterPath, type ApiEnv } from "./api/router";
 import { apiRouter } from "./api/routes";
-import { runSync } from "./sync/run-sync";
-import type { SyncEnv } from "./sync/sync-env";
-import { scheduledOutboxMirror, type MirrorEnv } from "./api/d1-write/mirror";
 import { isSearchCrawlerUserAgent } from "../src/lib/locale-detection";
 import {
   handleLinkPreviewRequest,
@@ -559,15 +555,6 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContextLik
 }
 
 const mainWorker = {
-  /**
-   * Cron, every minute. Step 2 sync (D1_SCHEMA_DESIGN.md 5.3) runs only while sync.enabled is on; the step 5
-   * outbox mirror (5.5) only while a write source is d1. The cutover keeps the two from being on together.
-   */
-  async scheduled(controller: { scheduledTime: number }, env: Env & SyncEnv & MirrorEnv, ctx: ExecutionContextLike): Promise<void> {
-    ctx.waitUntil(runSync(env, { scheduledTime: controller.scheduledTime }).catch(() => undefined));
-    ctx.waitUntil(scheduledOutboxMirror(env).catch(() => undefined));
-  },
-
   async fetch(request: Request, env: Env, ctx: ExecutionContextLike): Promise<Response> {
     const url = new URL(request.url);
     const moved = await handleLegacyHostMove(request, url, env);
@@ -576,9 +563,7 @@ const mainWorker = {
     if (isApiRouterPath(url.pathname)) {
       return withSecurityHeaders(await apiRouter.handle(request, env, ctx, url));
     }
-    // withSecurityHeaders returns a mutable copy, so the flag cookie can be appended.
-    const response = withSecurityHeaders(await routeRequest(request, env, ctx));
-    return withFlagCookie(request, url, env, ctx, apiRouter.routedGroups, response);
+    return withSecurityHeaders(await routeRequest(request, env, ctx));
   },
 };
 

@@ -1,75 +1,40 @@
 import type { ApiSurfaceGroup } from "../../src/lib/api-surfaces";
+import { IDENTITY_CLAIM_PATH } from "../../src/lib/identity-cookies";
 import { redactPathname } from "../path-redaction";
-import type { D1Database, D1PreparedStatement } from "./d1";
-import { d1WriteHook } from "./d1-write";
-import { qaOverride } from "./flag-cookie";
-import {
-  apiFlags,
-  flagsDisabledReason,
-  readStoreFor,
-  rememberedFlagValues,
-  type ExecutionContextLike,
-  type FlagsEnv,
-  type ReadStore,
-  type ShadowRates,
-} from "./flags";
-import {
-  API_MARKER_HEADER,
-  apiError,
-  legacyResponse,
-  withoutBody,
-  type ApiErrorCode,
-  type LegacyReason,
-} from "./http";
-import { IDENTITY_CLAIM_PATH, type IdentityMode } from "../../src/lib/identity-cookies";
+import type { D1Database } from "./d1";
+import { d1ReadAnswer } from "./d1-read";
+import { d1Write } from "./d1-write";
+import { apiDataEnv, type ApiDataEnv, type DataEnvConfig } from "./data-env";
+import { API_MARKER_HEADER, apiError, noRouteResponse, withoutBody, type ApiErrorCode, type ExecutionContextLike } from "./http";
 import { handleIdentityClaim } from "./identity/claim";
 import { withSetCookies, type IdentityEnv } from "./identity/cookie";
-import { resolveRequestIdentity } from "./identity/resolve";
-import type { VerifiedSupabaseUser } from "./jwt";
+import { resolveRequestIdentity, type RequestUser } from "./identity/resolve";
 import { clientIp, withinRateLimit, type RateLimitEnv, type RateLimitKind } from "./rate-limit";
-import { supabaseApiConfig, type SupabaseApiConfig } from "./supabase-rest";
-import { workerWriteContext, writeActor, type WriteGateEnv } from "./write-gate/gate";
-import { withPathDefault } from "./path-default";
-import { meReadContext } from "./write-gate/me-read";
 
 /**
- * The same-origin API router (docs/supabase-exit/STEP1_DESIGN.md 4). It owns
- * /api/read/, /api/me/ and /api/write/; everything else under /api keeps its
- * current handler. Order of checks: route, method, cross-site, query, kill
- * switch, QA, flag, token, rate limit, body, handler. A GET whose group reads
- * from D1 (step 3, flags.ts readStoreFor) is answered by `d1Read` in place of
- * the handler, after the same checks.
+ * The same-origin API router (docs/supabase-exit/STEP1_DESIGN.md 4). It owns /api/read/, /api/me/,
+ * /api/write/ and /api/auth/claim. Order of checks: route, method, cross-site, query, config,
+ * identity, rate limit, body, then D1: a GET is answered by the route's D1 adapter (d1-read.ts), a
+ * write by its D1 write handler (d1-write/index.ts).
  */
 
-export type ApiEnv = FlagsEnv & RateLimitEnv & IdentityEnv & WriteGateEnv;
+export type ApiEnv = DataEnvConfig & RateLimitEnv & IdentityEnv & { DB?: D1Database };
 
 type BaseContext = {
   request: Request;
   url: URL;
   env: ApiEnv;
   ctx: ExecutionContextLike;
-  config: SupabaseApiConfig;
+  dataEnv: ApiDataEnv;
   now: number;
-  /** False for HEAD: answer from caches only, never call Supabase. */
+  /** False for HEAD: answer from caches only, never read D1 rows. */
   allowUpstream: boolean;
-  /** Results of the route's `prefetch` statements when they rode with the flags read. */
-  prefetched: unknown[][] | null;
   db: D1Database | null;
 };
 
 export type PublicRouteContext = BaseContext;
 export type UserRouteContext = BaseContext & {
-  user: VerifiedSupabaseUser;
-  /**
-   * The verified Supabase token to forward (RLS). Empty in step 4 cookie mode
-   * when the request carried no token for the cookie's uid (identity/resolve.ts).
-   */
-  token: string;
-  /**
-   * How `user` was established: `token` (step 1, and step 4 calls that carry no
-   * valid cookie yet) or `cookie` (step 4, plan 5.3).
-   */
-  identitySource: IdentityMode;
+  user: RequestUser;
   /** The parsed JSON body when the route declares `body`; otherwise undefined. */
   body: unknown;
   /** The unread JSON body when the route declares `rawBody` (length checked); otherwise null. */
@@ -96,9 +61,6 @@ type RouteBase = {
 export type PublicRoute = RouteBase & {
   method: "GET";
   access: "public";
-  /** D1 statements to send in the same batch as the flags read. */
-  prefetch?: (db: D1Database) => D1PreparedStatement[];
-  handle(context: PublicRouteContext): Promise<Response>;
 };
 
 export type UserRoute = RouteBase & {
@@ -112,7 +74,6 @@ export type UserRoute = RouteBase & {
    * browsers always send one for a string body, and HTTP framing holds the body to it.
    */
   rawBody?: { maxBytes: number };
-  handle(context: UserRouteContext): Promise<Response>;
 };
 
 export type ApiRoute = PublicRoute | UserRoute;
@@ -192,44 +153,14 @@ export async function readJsonBody(request: Request, maxBytes: number): Promise<
   }
 }
 
-/** A handler's response to a GET (never HEAD), seen by `ApiRouterOptions.onResponse`. */
-export type RouteResponseEvent = {
-  route: ApiRoute;
-  context: PublicRouteContext | UserRouteContext;
-  response: Response;
-  /** shadow.<group> sample rates read with the flags; null when the flags were not read (QA override). */
-  shadow: ShadowRates | null;
-  /** Runs the handler again (fresh time, no prefetch) inside another request's `ctx`. */
-  rerun(ctx: ExecutionContextLike): Promise<Response>;
-};
-
-/** A GET (never HEAD) of a group that reads from D1, handed to `ApiRouterOptions.d1Read`. */
-export type D1ReadEvent = {
-  route: ApiRoute;
-  context: PublicRouteContext | UserRouteContext;
-  store: Exclude<ReadStore, "supabase">;
-  /** The route's own (Supabase) handler for this request: the fallback while Supabase is the source. */
-  supabase(): Promise<Response>;
-};
-
-export type ApiRouterOptions = {
-  /** Returns the response to send; a throw keeps the handler's response (step 2 shadow reads). */
-  onResponse?: (event: RouteResponseEvent) => Response;
-  /** Step 3: answers a GET of a group whose read store is D1 (workers/api/d1-read.ts). */
-  d1Read?: (event: D1ReadEvent) => Promise<Response>;
-};
-
-export function createApiRouter(routes: readonly ApiRoute[], options: ApiRouterOptions = {}) {
-  const routedGroups: ReadonlySet<ApiSurfaceGroup> = new Set(routes.map((route) => route.group));
-
+export function createApiRouter(routes: readonly ApiRoute[]) {
   async function dispatch(request: Request, env: ApiEnv, ctx: ExecutionContextLike, url: URL): Promise<{ response: Response; label: string; code: string }> {
     const forPath = routes.filter((route) => route.path === url.pathname);
     // The matched route's id once the method is known; the path's first route before that.
     let label = forPath[0]?.id ?? redactPathname(url.pathname);
-    const legacy = (reason: LegacyReason) => ({ response: legacyResponse(reason), label, code: `legacy:${reason}` });
     const error = (code: ApiErrorCode, headers?: Record<string, string>) => ({ response: apiError(code, headers), label, code });
 
-    if (forPath.length === 0) return legacy("no_route");
+    if (forPath.length === 0) return { response: noRouteResponse(), label, code: "no_route" };
     if (request.method === "OPTIONS") {
       return {
         response: new Response(null, { status: 204, headers: { Allow: allowHeader(forPath), [API_MARKER_HEADER]: "1", "Cache-Control": "private, no-store" } }),
@@ -244,70 +175,25 @@ export function createApiRouter(routes: readonly ApiRoute[], options: ApiRouterO
     label = route.id;
     if (method !== "GET" && isCrossSiteWrite(request, url)) return error("cross_site");
     if (!validQuery(url, route.query)) return error("invalid");
+    const dataEnv = apiDataEnv(env);
+    if (!dataEnv || !env.DB) return error("unavailable");
 
-    const disabled = flagsDisabledReason(env);
-    if (disabled) return legacy(disabled);
-    const qa = qaOverride(request, env);
-    if (qa.noSupabase) return legacy("qa");
-
-    let prefetched: unknown[][] | null = null;
-    let shadow: ShadowRates | null = null;
-    // The QA override reads no flags: the read store is this isolate's last read, else supabase.
-    let flagValues: ReadonlyMap<string, string> = new Map();
-    if (qa.forcedGroups) {
-      if (!qa.forcedGroups.has(route.group)) return legacy("flag");
-      flagValues = rememberedFlagValues() ?? flagValues;
-    } else {
-      // A failed read takes API_PATH_DEFAULT (plan 7.2).
-      const decision = withPathDefault(env, routedGroups, await apiFlags(
-        env,
-        ctx,
-        routedGroups,
-        route.access === "public" && route.prefetch ? route.prefetch : undefined,
-      ));
-      if (!decision.ok) return legacy(decision.reason === "unknown" ? "flag" : decision.reason);
-      if (!decision.groups.has(route.group)) return legacy("flag");
-      shadow = decision.shadow;
-      flagValues = decision.values;
-      prefetched = route.access === "public" && route.prefetch ? decision.prefetched as unknown[][] : null;
-      if (prefetched && prefetched.length === 0) prefetched = null;
-    }
-
-    const config = supabaseApiConfig(env) as SupabaseApiConfig;
-    const base: BaseContext = {
-      request,
-      url,
-      env,
-      ctx,
-      config,
-      now: Date.now(),
-      allowUpstream: !isHead,
-      prefetched,
-      db: env.DB ?? null,
-    };
-
-    // Step 3: GET (not HEAD, which answers from caches only) of a group that reads from D1.
-    const readStore: ReadStore = !isHead && method === "GET" && options.d1Read ? readStoreFor(flagValues, route.group) : "supabase";
-    const answer = (context: PublicRouteContext | UserRouteContext, own: () => Promise<Response>): Promise<Response> => (
-      readStore !== "supabase" && options.d1Read ? options.d1Read({ route, context, store: readStore, supabase: own }) : own()
-    );
+    const base: BaseContext = { request, url, env, ctx, dataEnv, now: Date.now(), allowUpstream: !isHead, db: env.DB };
 
     let response: Response;
-    let handlerContext: PublicRouteContext | UserRouteContext = base;
     if (route.access === "public") {
       if (route.rateLimit === "ip" && !(await withinRateLimit(env, "ip", clientIp(request)))) {
         return error("rate_limited");
       }
-      response = await answer(base, () => route.handle(base));
+      response = await d1ReadAnswer(route, base);
     } else {
-      // Step 4 identity (identity/resolve.ts); token mode is the step 1 bearer check.
-      const resolved = await resolveRequestIdentity(request, env, ctx, config, routedGroups, qa.noSupabase, url);
+      const resolved = await resolveRequestIdentity(request, env, url);
       const userError = (code: ApiErrorCode) => {
         const result = error(code);
         return { ...result, response: withSetCookies(result.response, resolved.setCookies) };
       };
       if (!resolved.ok) return userError(resolved.code);
-      const { user, token, source } = resolved.identity;
+      const { user } = resolved;
       const allowed = route.rateLimit === "none"
         || (route.rateLimit === "ip"
           ? await withinRateLimit(env, "ip", clientIp(request))
@@ -329,42 +215,16 @@ export function createApiRouter(routes: readonly ApiRoute[], options: ApiRouterO
         if (Number(length) > route.rawBody.maxBytes) return userError("too_large");
         bodyStream = request.body;
       }
-      // Step 4: write.<group> = worker checks the write in the Worker and sends it with the service key,
-      // owned by the identity resolved above (write-gate/gate.ts writeActor). A personal read of a
-      // cookie-only identity (no Supabase token) goes out the same way, limited like RLS (write-gate/me-read.ts).
-      const gated = route.access === "write"
-        ? await workerWriteContext(env, ctx, route.group, config, writeActor(user))
-        : token === null ? meReadContext(env, config, writeActor(user)) : null;
-      handlerContext = { ...base, user, token: token ?? "", identitySource: source, body, bodyStream, ...gated };
-      const userContext = handlerContext as UserRouteContext;
-      // Step 5: the write gate (pause, D1 source); null keeps the route's own handler.
-      response = (route.access === "write" ? await d1WriteHook(route, userContext) : null)
-        ?? await answer(userContext, () => route.handle(userContext));
+      const context: UserRouteContext = { ...base, user, body, bodyStream };
+      response = route.access === "write" ? await d1Write(route, context) : await d1ReadAnswer(route, context);
       response = withSetCookies(response, resolved.setCookies);
-    }
-    // A D1 answer is never shadow-compared (nor its fallback: D1 just failed).
-    if (!isHead && method === "GET" && options.onResponse && readStore === "supabase") {
-      const seen = handlerContext;
-      const handle = route.handle as (context: PublicRouteContext | UserRouteContext) => Promise<Response>;
-      try {
-        response = options.onResponse({
-          route,
-          context: seen,
-          response,
-          shadow,
-          rerun: (nextCtx) => handle({ ...seen, ctx: nextCtx, now: Date.now(), prefetched: null }),
-        });
-      } catch {
-        // The hook never changes what the client gets when it fails.
-      }
     }
     return { response: isHead ? withoutBody(response) : response, label, code: "handler" };
   }
 
   return {
-    routedGroups,
     async handle(request: Request, env: ApiEnv, ctx: ExecutionContextLike, url = new URL(request.url)): Promise<Response> {
-      if (url.pathname === IDENTITY_CLAIM_PATH) return handleIdentityClaim(request, env, ctx, url, routedGroups);
+      if (url.pathname === IDENTITY_CLAIM_PATH) return handleIdentityClaim(request, env, ctx, url);
       let result: { response: Response; label: string; code: string };
       try {
         result = await dispatch(request, env, ctx, url);
