@@ -71,18 +71,17 @@ async function main() {
   assert.ok(isRefusedProposal("니다", texts));
   assert.ok(!isRefusedProposal("습니다", texts));
   assert.ok(!isRefusedProposal("피해", texts));
-  // The opening fragment: 2-3 letters, spaces between them don't count, and saying it lights exactly those letters.
+  // The opening fragment: 3 letters, spaces between them don't count, and saying it lights exactly those letters.
   const backflip = cardText(byId.get("BACKFLIP")!);
   for (let i = 0; i < 300; i += 1) {
     const fragment = randomFragment(backflip);
-    assert.ok(fragment.offsets.length >= 2 && fragment.offsets.length <= 3, JSON.stringify(fragment));
+    assert.equal(fragment.offsets.length, 3, JSON.stringify(fragment));
     assert.ok(fragment.offsets.every((offset) => /[가-힣0-9]/.test(backflip.plain[offset])), JSON.stringify(fragment));
     const lit = matchProposal(backflip, fragment.text);
     assert.ok(fragment.offsets.every((offset) => lit.includes(offset)), JSON.stringify(fragment));
   }
   // "다." ends the first sentence, so its 18 letters give 14 three-letter runs; the fourth (를, 5, 얻) reaches across two spaces.
-  const sequence = [0.1, 3.5 / 14];
-  assert.equal(randomFragment(backflip, () => sequence.shift() ?? 0).text, "를 5 얻");
+  assert.equal(randomFragment(backflip, () => 3.5 / 14).text, "를 5 얻");
   // A saved round replays to the same lives and status.
   const bText = cardText(byId.get("BLUDGEON")!);
   const opening = fragmentFromText(bText, "피해")!;
@@ -119,7 +118,7 @@ async function main() {
   const engBackflip = cardText(engCards.find((card) => card.id === "BACKFLIP")!, "eng");
   for (let i = 0; i < 50; i += 1) {
     const words = randomFragment(engBackflip).text.split(" ");
-    assert.ok(words.length >= 2 && words.length <= 3, words.join(" "));
+    assert.equal(words.length, 1, words.join(" "));
   }
 
   // Launch day opens #1-#8 (the 7 days before and the day itself) at midnight KST, then one a day.

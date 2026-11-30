@@ -123,8 +123,14 @@ export interface Fragment {
 const LETTER = /[가-힣A-Za-z0-9]/;
 const ENGLISH_WORD = /[A-Za-z0-9]+(?:['’][A-Za-z]+)*/g;
 
+/**
+ * How many units an opening shows: 3 Hangul syllables tell about as much as one English word,
+ * so both languages start a daily puzzle from the same amount.
+ */
+export const OPENING_UNITS: Record<InkyLang, number> = { kor: 3, eng: 1 };
+
 /** What an opening counts in: Hangul syllables (and digits) in Korean, whole words in English. Each unit is its offsets. */
-function textUnits(text: CardText): number[][] {
+export function textUnits(text: CardText): number[][] {
   if (text.lang === "eng") {
     return [...text.plain.matchAll(ENGLISH_WORD)].map((match) =>
       Array.from({ length: match[0].length }, (_, i) => (match.index ?? 0) + i));
@@ -149,21 +155,28 @@ function unitRuns(text: CardText, length: number): number[][] {
   return runs;
 }
 
-function fragmentOf(text: CardText, offsets: number[]): Fragment {
+export function fragmentOf(text: CardText, offsets: number[]): Fragment {
   return {
     offsets,
     text: offsets.length ? text.plain.slice(offsets[0], offsets[offsets.length - 1] + 1).replace(/\s+/g, " ") : "",
   };
 }
 
+/** Runs of the opening's length, or the longest shorter runs the text has ("소멸." alone on its line). */
+function openingRuns(text: CardText, fits: (run: number[]) => boolean = () => true): number[][] {
+  for (let length = OPENING_UNITS[text.lang]; length >= 1; length -= 1) {
+    const runs = unitRuns(text, length).filter(fits);
+    if (runs.length > 0) return runs;
+  }
+  return [];
+}
+
 /**
- * A random run of 2–3 units of the card text, shown from the start: Hangul syllables or digits
- * in Korean ("방어도를 얻을" can give "도를 얻"), words in English ("Gain 5 Block" can give "5 Block").
+ * A random opening shown from the start: 3 Hangul syllables or digits in Korean ("방어도를 얻을"
+ * can give "도를 얻"), one word in English ("Gain 5 Block" can give "Block").
  */
 export function randomFragment(text: CardText, random: () => number = Math.random): Fragment {
-  let choices = random() < 0.5 && unitRuns(text, 3).length > 0 ? unitRuns(text, 3) : unitRuns(text, 2);
-  // Keyword-only cards ("Unplayable. Ethereal.") have no two words in a row.
-  if (choices.length === 0) choices = unitRuns(text, 1);
+  const choices = openingRuns(text);
   return fragmentOf(text, choices[Math.floor(random() * choices.length)] ?? []);
 }
 
@@ -184,8 +197,8 @@ export function openingFragment(text: CardText, pool: CardText[], random: () => 
 export type InkyAnchor = { text: string } | { icon: "energy" | "star" };
 
 /**
- * A daily opening: a 2–3 unit run holding the anchor (or inside it, when the anchor is longer),
- * one unit when no longer run fits, the plain seeded opening when the card has no anchor.
+ * A daily opening: an opening-length run holding the anchor (or inside it, when the anchor is
+ * longer), a shorter one when none fits, the plain seeded opening when the card has no anchor.
  */
 export function anchoredOpening(text: CardText, anchor: InkyAnchor | null, pool: CardText[], random: () => number): Fragment {
   const runs = anchor ? anchorRuns(text, anchor) : [];
@@ -196,7 +209,7 @@ export function anchoredOpening(text: CardText, anchor: InkyAnchor | null, pool:
   return fragmentOf(text, choices[Math.floor(random() * choices.length)]);
 }
 
-/** The runs an opening around `anchor` can be: 2–3 units holding it (or inside it), else one unit. */
+/** The runs an opening around `anchor` can be: opening-length runs holding it (or inside it), else shorter ones. */
 export function anchorRuns(text: CardText, anchor: InkyAnchor): number[][] {
   const units = textUnits(text);
   const occurrences = "icon" in anchor ? [] : matchRuns(text, anchor.text).map((offsets) => ({
@@ -209,13 +222,12 @@ export function anchorRuns(text: CardText, anchor: InkyAnchor): number[][] {
       const after = run.at(-1)! + 1 + (text.plain.slice(run.at(-1)! + 1).length - text.plain.slice(run.at(-1)! + 1).trimStart().length);
       return text.icons[anchor.icon].some((offset) => offset === before || offset === after);
     }
-    // Whole when it fits in a run ("방어도", not "어도"), otherwise any run inside it.
-    return occurrences.some((occurrence) => (occurrence.units <= 3
+    // Whole when it fits in a run ("방어도", not "어도"), otherwise any run inside it ("Pile" of "Draw Pile").
+    return occurrences.some((occurrence) => (occurrence.units <= OPENING_UNITS[text.lang]
       ? occurrence.offsets.every((offset) => run.includes(offset))
       : run.every((offset) => occurrence.offsets.includes(offset))));
   };
-  const runs = [...unitRuns(text, 2), ...unitRuns(text, 3)].filter(fits);
-  return runs.length > 0 ? runs : unitRuns(text, 1).filter(fits);
+  return openingRuns(text, fits);
 }
 
 export function normalizeProposal(raw: string): string {
