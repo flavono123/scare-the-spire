@@ -40,3 +40,17 @@ resource "cloudflare_web_analytics_site" "main" {
   account_id   = local.account_id
   auto_install = false
 }
+
+# No cron since Supabase exit step 7 (the step 2 sync and the step 5 mirror are gone). wrangler
+# deploy with "crons": [] does not clear a deployed schedule, so the empty list lives here.
+resource "cloudflare_workers_cron_trigger" "main" {
+  account_id  = local.account_id
+  script_name = "scare-the-spire"
+  schedules   = []
+}
+
+resource "cloudflare_workers_cron_trigger" "testbed" {
+  account_id  = local.account_id
+  script_name = "scare-the-spire-testbed"
+  schedules   = []
+}
