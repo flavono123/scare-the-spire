@@ -39,7 +39,6 @@ export const UNUSED_PUBLIC_SOURCES = new Map([
   ]),
   ["images/game-assets/card-misc/card_highlight_ancient.png", "extracted game texture the card tile no longer draws"],
   ["images/game-assets/card-misc/card_portrait_border_plaque2.png", "extracted game texture the card tile never draws"],
-  ["images/game-assets/card-misc/card_unplayable_icon.png", "extracted game texture the card tile never draws"],
   ["images/game-assets/card-misc/energy_star_layer_2.png", "extracted game texture the card tile never draws"],
   ["images/game-assets/card-misc/energy_star_layer_3.png", "extracted game texture the card tile never draws"],
   ["images/game-assets/card-library/pool_filter_other_direct.webp", "extracted filter icon the card library never draws"],
