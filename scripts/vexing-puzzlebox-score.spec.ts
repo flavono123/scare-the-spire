@@ -92,10 +92,16 @@ assert.equal(INKY_MAX_SCORE, 1300);
 const english = puzzleboxScoreRun("inky", { hints: ["cost"], words: 2, misses: 1, guesses: 1, solved: true, lang: "eng" });
 assert.equal(english.score, puzzleboxScoreRun("inky", { hints: ["cost"], words: 2, misses: 1, guesses: 1, solved: true }).score);
 assert.equal(english.run.lang, "eng");
+// The page's game locale rides along for the rankings' flag: a Japanese page plays English.
+assert.equal(english.run.locale, "eng", "the locale defaults to the language");
+assert.equal(puzzleboxScoreRun("inky", { hints: [], words: 1, misses: 0, guesses: 1, solved: true, lang: "eng", locale: "jpn" }).run.locale, "jpn");
 for (const bad of [
   { hints: ["cost", "cost"], words: 1, misses: 0, guesses: 1, solved: true },
   { hints: ["mana"], words: 1, misses: 0, guesses: 1, solved: true },
   { hints: [], words: 1, misses: 0, guesses: 1, solved: true, lang: "jpn" },
+  { hints: [], words: 1, misses: 0, guesses: 1, solved: true, lang: "kor", locale: "jpn" },
+  { hints: [], words: 1, misses: 0, guesses: 1, solved: true, lang: "eng", locale: "kor" },
+  { hints: [], words: 1, misses: 0, guesses: 1, solved: true, lang: "eng", locale: "xx" },
 ]) {
   assert.throws(() => puzzleboxScoreRun("inky", bad), PuzzleboxRunError);
 }

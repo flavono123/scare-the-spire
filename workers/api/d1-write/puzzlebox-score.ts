@@ -6,6 +6,7 @@
  * outside int4 is an error (22003, also `invalid`).
  */
 
+import { isGameLocale } from "../../../src/lib/i18n";
 import { INKY_HINT_KEYS, INKY_LIVES, INKY_RUN_LANGS, scoreInky as scoreInkyRun, type InkyHintKey, type InkyRunLang } from "../../../src/lib/vexing-puzzlebox-score";
 
 export class PuzzleboxRunError extends Error {}
@@ -192,7 +193,10 @@ function scoreInky(run: Record<string, Json>): ScoredRun {
   if (solved ? guesses < 1 || lost >= INKY_LIVES : lost !== INKY_LIVES) fail("run is not finished");
   const lang = run.lang ?? "kor";
   if (!(INKY_RUN_LANGS as readonly unknown[]).includes(lang)) fail("lang must be kor or eng");
-  const normalized = { hints: hints as InkyHintKey[], words, misses, guesses, solved, lang: lang as InkyRunLang };
+  // The game locale of the page: Korean pages play Korean, every other locale plays English.
+  const locale = run.locale ?? lang;
+  if (!isGameLocale(String(locale)) || (locale === "kor") !== (lang === "kor")) fail("locale must be a game locale of the run's language");
+  const normalized = { hints: hints as InkyHintKey[], words, misses, guesses, solved, lang: lang as InkyRunLang, locale: locale as string };
   const { total, perfect } = scoreInkyRun(normalized);
   return {
     score: total,

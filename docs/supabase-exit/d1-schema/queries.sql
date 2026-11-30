@@ -719,9 +719,9 @@ page AS (SELECT CASE WHEN ?5 = 1 AND EXISTS (SELECT 1 FROM ranked WHERE user_id 
                      ELSE max(0, min(?6, 100000)) END AS start)
 SELECT r.*, p.nickname, p.avatar_id, p.avatar_kind, p.palette_id, p.palette_swapped,
        (SELECT count(*) FROM ranked) AS total_players, (SELECT start FROM page) AS start,
-       CASE WHEN ?3 = 'inky' THEN (SELECT group_concat(lang) FROM (
-         SELECT DISTINCT coalesce(json_extract(x.run, '$.lang'), 'kor') AS lang FROM puzzlebox_runs x
-         WHERE x.user_id = r.user_id AND x.game = 'inky' AND (?2 IS NULL OR x.board = ?2) ORDER BY lang)) END AS langs
+       CASE WHEN ?3 = 'inky' THEN (SELECT group_concat(locale) FROM (
+         SELECT DISTINCT coalesce(json_extract(x.run, '$.locale'), json_extract(x.run, '$.lang'), 'kor') AS locale FROM puzzlebox_runs x
+         WHERE x.user_id = r.user_id AND x.game = 'inky' AND (?2 IS NULL OR x.board = ?2) ORDER BY locale)) END AS locales
 FROM ranked r JOIN puzzlebox_players p ON p.user_id = r.user_id, page
 WHERE (r.rank > page.start AND r.rank <= page.start + 10) OR r.user_id = ?4
 ORDER BY r.rank;

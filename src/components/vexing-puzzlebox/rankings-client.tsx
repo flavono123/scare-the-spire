@@ -18,7 +18,7 @@ import {
 } from "@/hooks/use-puzzlebox-scores";
 import { useStoredProfileSnapshot } from "@/hooks/use-user-profile";
 import type { VexingPuzzleboxGameCopy } from "@/lib/borrowed-game-copy";
-import { localizeHrefWithGameLocale, type GameLocale, type ServiceLocale } from "@/lib/i18n";
+import { GAME_LOCALE_FLAGS, GAME_LOCALE_NATIVE_LABELS, localizeHrefWithGameLocale, type GameLocale, type ServiceLocale } from "@/lib/i18n";
 import { resolveSts2EnergyIcon } from "@/lib/sts2-energy-icons";
 import {
   BETA_ART_TOKEN_SRC,
@@ -157,10 +157,10 @@ function RankRow({
           nicknameClassName={`truncate text-sm sm:text-base ${row.is_me ? BLUE : ""}`}
         />
         <span className="shrink-0 text-[10px] tabular-nums text-white/30">#{row.tag}</span>
-        {/* 잉크투성이: the language(s) the board was finished in; both count the lower score. */}
-        {row.langs?.map((lang) => (
-          <span key={lang} className="shrink-0 self-center rounded-sm bg-white/10 px-1 text-[10px] font-semibold leading-4 text-[#fff6e2]/80">
-            {lang === "kor" ? "KO" : "EN"}
+        {/* 잉크투성이: the flag of each game locale the board was finished in. */}
+        {row.locales?.map((locale) => (
+          <span key={locale} role="img" aria-label={GAME_LOCALE_NATIVE_LABELS[locale] ?? locale} title={GAME_LOCALE_NATIVE_LABELS[locale] ?? locale} className="shrink-0 self-center text-base leading-none">
+            {GAME_LOCALE_FLAGS[locale] ?? ""}
           </span>
         ))}
       </span>

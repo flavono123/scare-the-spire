@@ -350,7 +350,7 @@ export function InkyClient({
       ensureUser,
       game: "inky",
       board: puzzle,
-      run: { ...run, lang },
+      run: { ...run, lang, locale: gameLocale },
       player: puzzleboxPlayer(messages.comments.defaultNickname),
     }).then((result) => setSubmission((current) => (current?.puzzle === puzzle ? { puzzle, pending: false, result } : current)));
   };

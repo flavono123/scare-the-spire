@@ -309,7 +309,7 @@ ORDER BY inquiry_id, created_at, id`;
 
 /**
  * X2: leaderboard of one board or all boards (valid boards drive PK seeks; t and r are CTE results).
- * 잉크투성이 rows also carry `langs`, the languages the player finished the board (or any board) in: "eng,kor".
+ * 잉크투성이 rows also carry `locales`, the game locales the player finished the board (or any board) in: "jpn,kor".
  */
 export const Q_X2 = `WITH valid AS (
   SELECT key AS board, CAST(value AS INTEGER) AS max_score FROM json_each(?1) WHERE ?2 IS NULL OR key = ?2),
@@ -325,9 +325,9 @@ page AS (SELECT CASE WHEN ?5 = 1 AND EXISTS (SELECT 1 FROM ranked WHERE user_id 
                      ELSE max(0, min(?6, 100000)) END AS start)
 SELECT r.*, p.nickname, p.avatar_id, p.avatar_kind, p.palette_id, p.palette_swapped,
        (SELECT count(*) FROM ranked) AS total_players, (SELECT start FROM page) AS start,
-       CASE WHEN ?3 = 'inky' THEN (SELECT group_concat(lang) FROM (
-         SELECT DISTINCT coalesce(json_extract(x.run, '$.lang'), 'kor') AS lang FROM puzzlebox_runs x
-         WHERE x.user_id = r.user_id AND x.game = 'inky' AND (?2 IS NULL OR x.board = ?2) ORDER BY lang)) END AS langs
+       CASE WHEN ?3 = 'inky' THEN (SELECT group_concat(locale) FROM (
+         SELECT DISTINCT coalesce(json_extract(x.run, '$.locale'), json_extract(x.run, '$.lang'), 'kor') AS locale FROM puzzlebox_runs x
+         WHERE x.user_id = r.user_id AND x.game = 'inky' AND (?2 IS NULL OR x.board = ?2) ORDER BY locale)) END AS locales
 FROM ranked r JOIN puzzlebox_players p ON p.user_id = r.user_id, page
 WHERE (r.rank > page.start AND r.rank <= page.start + 10) OR r.user_id = ?4
 ORDER BY r.rank`;

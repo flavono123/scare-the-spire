@@ -105,6 +105,24 @@ export const GAME_LOCALE_NATIVE_LABELS: Record<GameLocale, string> = {
   tur: "Türkçe",
 };
 
+/** A flag per game locale, where a player's game language shows (잉크투성이 rankings). */
+export const GAME_LOCALE_FLAGS: Record<GameLocale, string> = {
+  kor: "🇰🇷",
+  eng: "🇺🇸",
+  zhs: "🇨🇳",
+  jpn: "🇯🇵",
+  deu: "🇩🇪",
+  fra: "🇫🇷",
+  ita: "🇮🇹",
+  spa: "🇪🇸",
+  esp: "🇲🇽",
+  ptb: "🇧🇷",
+  rus: "🇷🇺",
+  pol: "🇵🇱",
+  tha: "🇹🇭",
+  tur: "🇹🇷",
+};
+
 export function isServiceLocale(value: string): value is ServiceLocale {
   return (SERVICE_LOCALES as readonly string[]).includes(value);
 }

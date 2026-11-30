@@ -220,6 +220,8 @@ export type InkyRun = {
   solved: boolean;
   /** The language played in; both share one board. Kept with the run, never scored. */
   lang?: InkyRunLang;
+  /** The page's game locale (a Japanese page plays the English cards); shown as a flag, never scored. */
+  locale?: string;
 };
 export const INKY_RUN_LANGS = ["kor", "eng"] as const;
 export type InkyRunLang = (typeof INKY_RUN_LANGS)[number];

@@ -37,8 +37,8 @@ function leaderboardRow(row: Row, userId: string | null): Row {
     palette_id: row.palette_id ?? null,
     palette_swapped: bool(row.palette_swapped),
     is_me: userId !== null && row.user_id === userId,
-    // 잉크투성이 only: the languages the player finished in.
-    ...(row.langs ? { langs: String(row.langs).split(",") } : {}),
+    // 잉크투성이 only: the game locales the player finished in.
+    ...(row.locales ? { locales: String(row.locales).split(",") } : {}),
   };
 }
 

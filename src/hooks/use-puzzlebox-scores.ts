@@ -5,6 +5,7 @@ import { ApiError, apiFetch, ApiUnavailableError } from "@/lib/api-client";
 import { currentIdentityUid } from "@/lib/api-identity";
 import { apiFetchAsUser } from "@/lib/api-session";
 import { dataEnv } from "@/lib/data-env";
+import type { GameLocale } from "@/lib/i18n";
 import { encodePuzzleboxBoards } from "@/lib/puzzlebox-api-rules";
 import {
   currentAuthorProfileToken,
@@ -43,8 +44,8 @@ export type PuzzleboxRankRow = {
   palette_id: string | null;
   palette_swapped: boolean;
   is_me: boolean;
-  /** 잉크투성이: the languages the player finished in ("kor", "eng"). */
-  langs?: ("kor" | "eng")[];
+  /** 잉크투성이: the game locales the player finished in ("kor", "jpn"). */
+  locales?: GameLocale[];
 };
 
 export type PuzzleboxBoardStats = {
