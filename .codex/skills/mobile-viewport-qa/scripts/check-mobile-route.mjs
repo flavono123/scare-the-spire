@@ -30,6 +30,9 @@ const options = {
   // Selectors clicked in order before the occlusion check, to reach filter/tab/menu states.
   openSteps: stringArg(args, "open", "").split("||").map((value) => value.trim()).filter(Boolean),
   occlusionScope: stringArg(args, "occlusion-scope", "body"),
+  // KEY=JSON pairs joined by "||", set before the page loads (e.g. a tutorial already seen).
+  localStorage: stringArg(args, "local-storage", "").split("||").map((value) => value.trim()).filter(Boolean)
+    .map((pair) => [pair.slice(0, pair.indexOf("=")), pair.slice(pair.indexOf("=") + 1)]),
   noOcclusion: Boolean(args["no-occlusion"]),
   // Without a browser language the site redirects prefixless routes to /en, so Korean would
   // never be checked. Korean is the default service language.
@@ -108,6 +111,11 @@ async function checkPreset(browser, preset, options) {
   if (!options.allowSupabase) {
     // The DNS block covers the browser only; this cookie keeps the Worker's /api off Supabase too.
     await context.addCookies([{ name: "slseoun_qa", value: "no-supabase", url: options.baseUrl }]);
+  }
+  if (options.localStorage.length) {
+    await context.addInitScript((entries) => {
+      for (const [key, value] of entries) window.localStorage.setItem(key, value);
+    }, options.localStorage);
   }
   const page = await context.newPage();
   const consoleEvents = [];
@@ -567,6 +575,8 @@ Options:
                                recheck overflow and covered controls after each click.
   --occlusion-scope SELECTOR   Where every visible control must take a tap at its center.
                                Default: body
+  --local-storage "K=V||K=V"   localStorage entries set before each page load (a tutorial
+                               already seen, a saved setting).
   --no-occlusion               Skip the covered-control check.
   --locale LOCALE              Browser language. Default: ko-KR (use en-US with /en routes).
   --output DIR                 Screenshot and summary directory.
