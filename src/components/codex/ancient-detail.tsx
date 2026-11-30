@@ -169,6 +169,16 @@ export function AncientDetail({
     });
     return () => window.cancelAnimationFrame(frame);
   }, [rewardRelicImages]);
+  const rewardChoices = rewardRelics.map((relic) => (
+    <GameChoiceFrame key={relic.id} backgroundImageUrl={resolveRelicDisplayImage(relic, relic.pool)}>
+      <div className="font-game-text text-[19px] font-bold leading-[1.05] text-[#d8cb72]">
+        <RichText text={relic.name} />
+      </div>
+      <div className="font-game-text text-[18px] leading-[1.08] text-[#fff6e2]">
+        <RichText text={relic.eventDescription || relic.description} />
+      </div>
+    </GameChoiceFrame>
+  ));
   const actLabel = getAncientActLabel(ancient, serviceText, gameUi);
   const actPillClass = ancient.act
     ? "border-blue-500/40 bg-blue-500/10 text-blue-300"
@@ -203,15 +213,13 @@ export function AncientDetail({
           <div ref={assetCopyTargetRef} className="w-full">
           <AncientSceneStage ancient={ancient}>
             <div className="pointer-events-none absolute bottom-3 left-3 z-20 max-w-[42%] text-left sm:bottom-5 sm:left-6">
-              {rewardRelics.length === 0 && (
-                // Without the reward panel the title sits above the epithet, not on it.
-                <h1
-                  id={`ancient-detail-title-${ancient.id.toLowerCase()}`}
-                  className="font-game-title text-xl font-bold text-[#efc850] [text-shadow:0_3px_0_rgba(0,0,0,0.9),0_0_12px_rgba(0,0,0,0.8)] sm:text-3xl"
-                >
-                  {ancient.name}
-                </h1>
-              )}
+              {/* Without the reward panel (always on phones, where the relics list below the scene) the title sits above the epithet. */}
+              <h1
+                id={`ancient-detail-title-${ancient.id.toLowerCase()}`}
+                className={`font-game-title text-xl font-bold text-[#efc850] [text-shadow:0_3px_0_rgba(0,0,0,0.9),0_0_12px_rgba(0,0,0,0.8)] sm:text-3xl ${rewardRelics.length > 0 ? "sm:hidden" : ""}`}
+              >
+                {ancient.name}
+              </h1>
               {ancient.epithet && (
                 <p className="truncate font-game-text text-xs italic text-[#fff6e2] [text-shadow:0_2px_0_rgba(0,0,0,0.95)] sm:text-base">
                   &ldquo;{ancient.epithet}&rdquo;
@@ -228,36 +236,28 @@ export function AncientDetail({
               className="z-10 sm:pr-[min(32rem,48%)]"
             />
             {rewardRelics.length > 0 && (
-              <div className="dark pointer-events-auto absolute inset-x-4 bottom-4 top-4 z-50 flex min-w-0 flex-col sm:inset-x-auto sm:bottom-[6%] sm:right-[3.5%] sm:top-[7%] sm:w-[45%] sm:min-w-[380px] sm:max-w-[540px]">
+              // Phones list the relics under the scene instead (tasks/010 #81): over it they covered the talk tabs.
+              <div className="dark pointer-events-auto absolute z-50 hidden min-w-0 flex-col sm:bottom-[6%] sm:right-[3.5%] sm:top-[7%] sm:flex sm:w-[45%] sm:min-w-[380px] sm:max-w-[540px]">
                 <div className="pointer-events-none absolute -inset-6 rounded-full bg-black/35 blur-2xl" />
                 <div className="relative flex min-h-0 flex-1 flex-col gap-2">
+                  {/* The scene's title is display:none from sm up, so this is the one heading shown there. */}
                   <h1
-                    id={`ancient-detail-title-${ancient.id.toLowerCase()}`}
                     className="shrink-0 font-game-title text-3xl font-bold leading-tight text-[#f3c640]"
                     style={{ textShadow: "3px 2px 0 rgba(0,0,0,0.5), 0 0 12px rgba(0,0,0,0.75)" }}
                   >
                     {ancient.name}
                   </h1>
                   <GameScrollArea className="h-full min-h-0" size="large" scrollerClassName="flex flex-col gap-2 py-1 pr-2">
-                    {rewardRelics.map((relic) => (
-                      <GameChoiceFrame
-                        key={relic.id}
-                        backgroundImageUrl={resolveRelicDisplayImage(relic, relic.pool)}
-                      >
-                        <div className="font-game-text text-[19px] font-bold leading-[1.05] text-[#d8cb72]">
-                          <RichText text={relic.name} />
-                        </div>
-                        <div className="font-game-text text-[18px] leading-[1.08] text-[#fff6e2]">
-                          <RichText text={relic.eventDescription || relic.description} />
-                        </div>
-                      </GameChoiceFrame>
-                    ))}
+                    {rewardChoices}
                   </GameScrollArea>
                 </div>
               </div>
             )}
           </AncientSceneStage>
           </div>
+          {rewardRelics.length > 0 && (
+            <div className="dark flex w-full flex-col gap-2 sm:hidden">{rewardChoices}</div>
+          )}
           <CompendiumAssetImageActions
             serviceLocale={serviceLocale}
             fileName={`${ancient.id}.png`}

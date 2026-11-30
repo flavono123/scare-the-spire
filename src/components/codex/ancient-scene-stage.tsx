@@ -39,8 +39,9 @@ export function AncientSceneStage({
   return (
     <section
       className={fill
-        ? "absolute inset-0 overflow-hidden bg-[#070910]"
-        : "relative min-h-[34rem] w-full overflow-hidden bg-[#070910] sm:min-h-[32rem] lg:aspect-[2560/1200] lg:min-h-0"}
+        // isolate: the scene's z-layers stay inside it, under the page's fixed mailbox and menus.
+        ? "absolute inset-0 isolate overflow-hidden bg-[#070910]"
+        : "relative isolate min-h-[34rem] w-full overflow-hidden bg-[#070910] sm:min-h-[32rem] lg:aspect-[2560/1200] lg:min-h-0"}
       data-ancient-art-stage
       data-ancient-id={ancient.id}
       data-ancient-vfx-support={sceneAsset.vfx.support}
