@@ -80,7 +80,10 @@ export async function fetchBuildApi(dataEnv: string, pathAndQuery: string): Prom
   const origin = buildApiOrigin(dataEnv);
   if (!origin) throw new Error(`no site origin serves data env "${dataEnv}"`);
   const url = `${origin}${pathAndQuery}`;
-  const response = await fetch(url, { headers: { Accept: "application/json" }, signal: buildQuerySignal() });
+  // GitHub runners sit on networks the zone's rules challenge; the deploy smoke secret skips them (infra/cloudflare/waf.tf).
+  const bypass = process.env.CF_SMOKE_BYPASS;
+  const headers: Record<string, string> = { Accept: "application/json", ...(bypass ? { "x-slseoun-smoke": bypass } : {}) };
+  const response = await fetch(url, { headers, signal: buildQuerySignal() });
   if (response.headers.get(API_MARKER_HEADER) !== "1") {
     await response.body?.cancel().catch(() => undefined);
     throw new Error(`${url} answered ${response.status} without the API marker`);
