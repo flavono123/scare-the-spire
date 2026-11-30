@@ -25,8 +25,8 @@
     // Record shells (/this-or-that/<id> etc.) get the record's own OG from one D1 row read (workers/detail-shell-og.ts).
     "DETAIL_SHELL_OG": "d1"
   },
-  // No cron since step 7 (the step 2 sync and the step 5 mirror are gone). An empty list removes the
-  // deployed trigger; leaving the key out would keep it.
+  // No cron since step 7 (the step 2 sync and the step 5 mirror are gone). wrangler deploy does not
+  // clear a deployed schedule from an empty list; infra/cloudflare/workers.tf holds it empty.
   "triggers": {
     "crons": []
   },
