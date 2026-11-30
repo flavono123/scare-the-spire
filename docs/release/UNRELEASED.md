@@ -5,6 +5,13 @@
 
 기준점: 마지막 정기 배포 `9584e2fa`(2026-11-30). 범위는 `9584e2fa..main`.
 
+## 배포 직전 정상 버전 (롤백용, 2026-12-01 Supabase 7단계 배포)
+
+- main `scare-the-spire`: `ff5a66fa-0dfe-4c50-be13-6153b91b2563`
+- patch `scare-the-spire-patches`: `5dfc46c0-6b21-4bc8-a147-6a162d4b0102`
+- STS1 `scare-the-spire-sts1`: `7a8b77f8-a979-4cc6-93c1-f722cdb881d1`
+- QA: testbed `cf:smoke` 258/258, `qa:cf:testbed` 15/16(남은 "record shells canonical"은 배포 직후 간헐 시간 초과로 단독 재실행 통과), claim `{}` → minted·`session:null`, `write.paused` on → 쓰기 503 `write_paused`·읽기 200, off 복구. 깨끗한 worktree에서 pre-push 통과(main 체크아웃에는 다른 세션의 추적 안 된 combat lab 파일이 있어 로컬 빌드가 깨졌었음).
+
 ## 열린 worktree
 
 | 이름 | 브랜치 | 목적 | 상태 |
