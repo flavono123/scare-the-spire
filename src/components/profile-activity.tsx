@@ -30,6 +30,7 @@ import {
   type ContactInquiryStatus,
 } from "@/lib/contact-inquiries";
 import { commentThreadHref } from "@/lib/comment-threads";
+import { getGameOnlyCompendiumDetailFallbackHref } from "@/lib/compendium-resource-links";
 import { localizeHrefWithGameLocale, type GameLocale, type ServiceLocale } from "@/lib/i18n";
 import { buildRichContentIndexes, resolveRichContentBlocks } from "@/lib/rich-content-blocks";
 import { cn } from "@/lib/utils";
@@ -115,7 +116,9 @@ function activityHref(
   else if (item.category === "combo") href = `/c-c-c-combo/${item.targetKey}`;
   else if (item.category === "history_course") href = `/history-course/${item.targetKey}`;
   else href = commentThreadHref(item.targetKey);
-  return localizeHrefWithGameLocale(href, serviceLocale, gameLocale);
+  const localized = localizeHrefWithGameLocale(href, serviceLocale, gameLocale);
+  // Game-only locales publish no Compendium details; open the list modal there (tasks/010 #80).
+  return getGameOnlyCompendiumDetailFallbackHref(localized) ?? localized;
 }
 
 function InquiryReplyForm({

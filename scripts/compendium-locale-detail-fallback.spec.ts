@@ -118,6 +118,11 @@ for (const href of [
 ]) {
   assert.equal(getGameOnlyCompendiumDetailFallbackHref(href), null, href);
 }
+// A comment anchor survives (courier and profile links to a thread on a game-only locale, tasks/010 #80).
+assert.equal(
+  getGameOnlyCompendiumDetailFallbackHref("/ja/compendium/characters/fool#history-comment-1"),
+  "/ja/compendium/characters?character=fool#history-comment-1",
+);
 assert.equal(languageHref("/compendium/cards", "jpn"), "/ja/compendium/cards");
 assert.equal(languageHref("/patches/0.105.1", "deu"), "/de/patches/0.105.1");
 

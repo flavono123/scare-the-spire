@@ -335,6 +335,7 @@
     - 페이지에 그 주소의 `<a>`는 없다. 어디서 prefetch하는지는 찾지 않았다. `/en` 같은 페이지는 열린 요청이 없다.
     - https://scare-the-spire.flavono123.workers.dev/ja/this-or-that/00000000-0000-4000-8000-000000000000
 
+    - 처리(2026-11-30): 고침. prefetch는 배달부(오른쪽 아래 최신 댓글)의 링크였다. `commentThreadHref`를 게임 로케일로 바꾼 STS2 상세 주소(`/ja/compendium/characters/fool#history-comment-…`)라 게임 전용 언어에는 없는 페이지였다. 배달부와 프로필 활동 링크가 `getGameOnlyCompendiumDetailFallbackHref`로 목록 모달 주소(`/ja/compendium/characters?character=fool#…`)를 쓰고, 그 함수는 `#` 앵커를 남긴다(`scripts/compendium-locale-detail-fallback.spec.ts`). 같은 측정에서 배포 직후 큰 정적 JSON(`/generated/this-or-that-resources-jpn.json` 1.4 MB)이 47초 뒤 500, kor가 16초 걸렸다가 곧 0.5초 캐시 HIT가 됐다. Worker 밖 asset 계층의 첫 요청 지연이다.
 ### 2026-11-30 정기 배포 모바일 QA에서 추가
 
 81. **고대의 존재 상세의 유물 선택지 패널이 휴대폰 폭에서 장면 밖으로 넘쳐 아래 대사 영역을 덮음**. 다브처럼 유물이 많은 고대의 존재에서 선택지 패널이 장면 상자 높이를 넘고, 그 아래 대사 섹션의 첫 방문·재방문·캐릭터 탭이 패널 밑에 깔려 눌리지 않는다. 운영(`scare-the-spire.com`)에서도 같다(mobile-viewport-qa 8개 프리셋 모두 covered control 57건). 이번 배포가 만든 문제는 아니다.

@@ -17,7 +17,8 @@ import {
 import { DECISIONS_DECISIONS_TOKEN_SRC } from "@/lib/decisions-decisions";
 import { DEFRAGMENT_TOKEN_SRC } from "@/lib/defragment";
 import { FAVORITE_TOURNAMENT_TOKEN_SRC } from "@/lib/favorite-tournament";
-import { getServiceLocaleForGameLocale, localizeHrefWithGameLocale, type GameLocale } from "@/lib/i18n";
+import { getGameOnlyCompendiumDetailFallbackHref } from "@/lib/compendium-resource-links";
+import { getServiceLocaleForGameLocale, localizeHrefWithGameLocale, type GameLocale, type ServiceLocale } from "@/lib/i18n";
 import { PAGESTORM_TOKEN_SRC } from "@/lib/pagestorm";
 import { loadNavSnapshot } from "@/lib/nav-snapshot";
 import { serviceMessages } from "@/messages/service";
@@ -142,6 +143,12 @@ function describe(storyId: string, locale: "ko" | "en"): { source: string; token
   return { source: locale === "ko" ? "댓글" : "Comment", token: COURIER_TOKEN_SRC };
 }
 
+/** Game-only locales publish no Compendium details, so a detail link opens the list modal there (tasks/010 #80). */
+function gameLocaleHref(href: string, serviceLocale: ServiceLocale, gameLocale: GameLocale): string {
+  const localized = localizeHrefWithGameLocale(href, serviceLocale, gameLocale);
+  return getGameOnlyCompendiumDetailFallbackHref(localized) ?? localized;
+}
+
 function commentHref(storyId: string, commentId: string): string {
   const base = commentThreadHref(storyId);
   if (base.includes("#") && !base.endsWith("#comments")) return base;
@@ -181,7 +188,7 @@ function loadCourierSession(gameLocale: GameLocale): Promise<CourierItem[]> {
           text,
           source: described.source,
           token: described.token,
-          href: localizeHrefWithGameLocale(commentHref(storyId, id), serviceLocale, gameLocale),
+          href: gameLocaleHref(commentHref(storyId, id), serviceLocale, gameLocale),
         }];
       });
       sessionItems = next;

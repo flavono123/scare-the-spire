@@ -199,10 +199,11 @@ export function buildCompendiumEntryHref(
  * detection, saved-language redirect) would 404. Returns the list URL that
  * opens the same entry instead, or null when `href` is not a detail path on a
  * game-only locale. Enchantment and affliction details share one path, so both
- * map to ?enchantment=<id>.
+ * map to ?enchantment=<id>. A #fragment (a comment anchor) is kept.
  */
 export function getGameOnlyCompendiumDetailFallbackHref(href: string): string | null {
   const url = new URL(href, "https://compendium.invalid");
+  const hash = url.hash;
   const localized = localizedCompendiumPath(url.pathname);
   if (!localized || supportsDirectCompendiumDetails(localized.localePrefix)) return null;
 
@@ -213,7 +214,7 @@ export function getGameOnlyCompendiumDetailFallbackHref(href: string): string | 
     const id = detailIdFromPath(localized.path, config.detailPath);
     if (!id) continue;
     const next = updateCompendiumResourceModalUrl(url, type as CompendiumResourceLinkType, id);
-    return `${next.pathname}${next.search}`;
+    return `${next.pathname}${next.search}${hash}`;
   }
 
   return null;
@@ -235,7 +236,7 @@ function sts1DetailListHref(
   for (const param of COMPENDIUM_SELECTOR_PARAMS) next.searchParams.delete(param);
   const param = STS1_LIST_SELECTOR_PARAMS[listType as keyof typeof STS1_LIST_SELECTOR_PARAMS];
   if (param) next.searchParams.set(param, id.toLowerCase());
-  return `${next.pathname}${next.search}`;
+  return `${next.pathname}${next.search}${url.hash}`;
 }
 
 /**
