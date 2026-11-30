@@ -17,7 +17,7 @@ import {
   type InkyProgress,
 } from "@/lib/vexing-puzzlebox-storage";
 import { InkletLinesProvider } from "./inklet-lines-provider";
-import InkyGame, { type InkyRound } from "./inky-game";
+import InkyGame, { type InkyResult, type InkyRound } from "./inky-game";
 import { InkyMaker } from "./maker";
 import { useAuth } from "@/hooks/use-auth";
 import { puzzleboxPlayer, submitPuzzleboxRun, type PuzzleboxSubmitResult } from "@/hooks/use-puzzlebox-scores";
@@ -27,6 +27,9 @@ import { INKY_TOKEN_SRC, RANKINGS_TOKEN_SRC, VEXING_PUZZLEBOX_RANKINGS_HREF } fr
 import type { InkyRun } from "@/lib/vexing-puzzlebox-score";
 import { serviceMessages } from "@/messages/service";
 
+
+/** The 이야기책 (Storybook) relic: the tutorial. */
+const TUTORIAL_ICON = "/images/sts2/relics/storybook.webp";
 
 type View =
   | { kind: "puzzle"; puzzle: number }
@@ -118,6 +121,7 @@ export function InkyClient({
   const [tutorial, setTutorial] = useState<{ game: string; run: number } | null>(null);
   const { ensureUser } = useAuth();
   const [submission, setSubmission] = useState<{ puzzle: number; pending: boolean; result: PuzzleboxSubmitResult | null } | null>(null);
+  const [shared, setShared] = useState(false);
   const rankCopy = messages.vexingPuzzlebox;
 
   useEffect(() => {
@@ -152,6 +156,7 @@ export function InkyClient({
 
   const go = (next: View) => {
     setView(next);
+    setShared(false);
     const url = new URL(window.location.href);
     const keep = url.searchParams.get("now");
     url.search = "";
@@ -182,9 +187,10 @@ export function InkyClient({
       type="button"
       onClick={() => setTutorial((current) => ({ game: gameKey, run: (current?.run ?? 0) + 1 }))}
       aria-label={ui.tutorial}
-      className="ml-auto flex h-8 w-8 items-center justify-center rounded-full border border-zinc-600 text-sm font-bold text-zinc-300 hover:border-primary hover:text-primary"
+      title={ui.tutorial}
+      className="ml-auto flex h-9 w-9 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900/60 transition-transform hover:scale-110 hover:border-primary/60"
     >
-      ?
+      <StaticImage src={TUTORIAL_ICON} alt="" width={64} height={64} className="h-7 w-7 object-contain" />
     </button>
   );
 
@@ -233,6 +239,37 @@ export function InkyClient({
     </p>
   );
 
+  // The result modal's way out: older puzzles, a custom round of this card, and the result to share.
+  const resultActions = (cardId: string) => function ResultActions(result: InkyResult) {
+    const share = async () => {
+      const url = new URL(window.location.href);
+      url.hash = "";
+      if (view.kind === "puzzle") {
+        url.search = "";
+        url.searchParams.set("p", String(view.puzzle));
+      }
+      const line = `${copy.title} ${heading} · ${ui.score.replace("{total}", String(result.total))}`;
+      const text = `${line}\n${result.marks}\n${url.toString()}`;
+      try {
+        if (navigator.share) await navigator.share({ text });
+        else await navigator.clipboard.writeText(text);
+        setShared(true);
+      } catch {
+        // A closed share sheet changes nothing.
+      }
+    };
+    const button = "flex-1 rounded border border-zinc-700 px-3 py-2 text-sm text-zinc-200 hover:border-primary/60 hover:text-primary";
+    return (
+      <div className="flex gap-2">
+        <button type="button" onClick={() => go({ kind: "list" })} className={button}>{rankCopy.puzzleList}</button>
+        <button type="button" onClick={() => go({ kind: "make", cardId })} className={button}>{ui.make}</button>
+        <button type="button" onClick={share} className={`${button} border-primary/50 text-primary`}>
+          {shared ? ui.shareCopied : ui.share}
+        </button>
+      </div>
+    );
+  };
+
   let round: InkyRound | null = null;
   let heading = "";
   if (view.kind === "puzzle") {
@@ -255,7 +292,7 @@ export function InkyClient({
             {listButton}
             <span className="font-game-title text-zinc-200">{ui.make}</span>
           </nav>
-          <InkyMaker key={view.cardId ?? ""} cards={cards} initialCardId={view.cardId} label={copy.randomSentence} lang={lang} />
+          <InkyMaker key={view.cardId ?? ""} cards={cards} initialCardId={view.cardId} lang={lang} />
         </>
       ) : view.kind === "list" ? (
         <section className="mx-auto max-w-2xl">
@@ -284,33 +321,10 @@ export function InkyClient({
         </section>
       ) : (
         <>
+          {/* The board alone: the list, custom rounds and sharing wait in the result. */}
           <nav className="mb-4 flex items-center gap-2 text-sm">
-            {listButton}
-            {view.kind === "puzzle" && (
-              <>
-                <button
-                  type="button"
-                  disabled={view.puzzle <= 1}
-                  onClick={() => go({ kind: "puzzle", puzzle: view.puzzle - 1 })}
-                  aria-label={rankCopy.olderPuzzle}
-                  className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-300 hover:border-zinc-500 disabled:opacity-30"
-                >
-                  ←
-                </button>
-                <button
-                  type="button"
-                  disabled={view.puzzle >= open}
-                  onClick={() => go({ kind: "puzzle", puzzle: view.puzzle + 1 })}
-                  aria-label={rankCopy.newerPuzzle}
-                  className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-300 hover:border-zinc-500 disabled:opacity-30"
-                >
-                  →
-                </button>
-              </>
-            )}
-            <span className="font-game-title text-zinc-200">{heading}</span>
+            <span className="font-game-title text-lg text-zinc-200">{heading}</span>
             {helpButton}
-            {makeButton}
           </nav>
           {round && (
             <InkyGame
@@ -329,7 +343,8 @@ export function InkyClient({
               tutorialRun={tutorial?.game === gameKey ? tutorial.run : 0}
               onFinish={view.kind === "puzzle" ? (run) => submit(view.puzzle, run) : undefined}
               rankSlot={view.kind === "puzzle" ? rankSlot(view.puzzle) : undefined}
-              onMake={() => go({ kind: "make", cardId: round!.answerId })}
+              resultTitle={heading}
+              resultActions={resultActions(round.answerId)}
               lang={lang}
               inklet={inklet}
             />

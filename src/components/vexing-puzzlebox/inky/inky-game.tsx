@@ -44,19 +44,21 @@ import { playPurchaseFailedWiggle } from "@/lib/merchant-feedback";
 import { matchEntities } from "@/lib/chemical-utils";
 import type { EntityInfo } from "@/components/patch-note-renderer";
 import { HintRoulette, type HintOption } from "./hint-roulette";
+import { ServiceModalFrame } from "@/components/service-modal-frame";
+import { cardKey, puzzleDate, puzzleSeed } from "@/lib/inky-daily";
 import { InkyScoreCalculator } from "./score-calculator";
 import { InkyScoreBoard } from "./score-board";
 import { InkyCoach } from "./inky-coach";
 
 // Near-black grayscale: darker than any game frame (curse frames sit at v=0.55), so a ghost never reads as a real value.
-const GHOST_FILTER = "grayscale(1) brightness(0.3)";
-const GHOST_TEXT = "#5b5b5b";
-const GHOST_STROKE = "#151515";
+export const GHOST_FILTER = "grayscale(1) brightness(0.3)";
+export const GHOST_TEXT = "#5b5b5b";
+export const GHOST_STROKE = "#151515";
 const ROTATE_MS = 700;
 const SPEEDS = [1, 2, 4, 8, 16] as const;
 const DEFAULT_SPEED = 4;
 const CARD_WIDTH = 300;
-const HIDDEN_RUN = { color: "transparent", textShadow: "none" } as const;
+export const HIDDEN_RUN = { color: "transparent", textShadow: "none" } as const;
 const HEART_SRC = "/images/sts2/ui/topbar/top_bar_heart.png";
 
 const VALUE_ORDER: Record<HintKey, string[]> = {
@@ -129,6 +131,18 @@ interface Flight {
 
 type Status = "playing" | "won" | "lost";
 
+/** A finished round, for the result modal's share line. */
+export interface InkyResult {
+  solved: boolean;
+  total: number;
+  /** One mark per word: 🟩 found on the card, 🟥 a miss. */
+  marks: string;
+}
+
+/** The tutorial bodies the dev page can proofread live. */
+type CoachCopy = Record<"coachIntro" | "coachWord" | "coachHint" | "coachGuess", string>;
+const COACH_KEYS: (keyof CoachCopy)[] = ["coachIntro", "coachWord", "coachHint", "coachGuess"];
+
 /** What is being played: a daily puzzle, a shared link, or the dev page's free rounds. */
 export type InkyRound =
   | { kind: "daily"; puzzle: number; answerId: string; seed: number; anchor: InkyAnchor | null }
@@ -182,9 +196,11 @@ export default function InkyGame({
   onTutorialEnd,
   onFinish,
   rankSlot,
-  onMake,
+  resultTitle,
+  resultActions,
   lang,
   inklet,
+  daily,
 }: {
   cards: CodexCard[];
   keywords: CodexKeyword[];
@@ -204,19 +220,26 @@ export default function InkyGame({
   onFinish?: (run: InkyRun) => void;
   /** Under the score board: the rank once the server answers. */
   rankSlot?: ReactNode;
-  /** After the round: a custom round of this card to share. */
-  onMake?: () => void;
+  /** The result modal's title: the puzzle's date or the shared round. */
+  resultTitle?: string;
+  /** The result modal's buttons: the puzzle list, a custom round, sharing. */
+  resultActions?: (result: InkyResult) => ReactNode;
   /** The language of the cards and the board. */
   lang: InkyLang;
   /** The Inklet's Spine asset; null falls back to its still. */
   inklet: MonsterSpineAsset | null;
+  /** Dev: the daily schedule, to play any daily puzzle exactly as the live page opens it. */
+  daily?: { schedule: number[]; anchors: (InkyAnchor | null)[]; puzzle?: number };
 }) {
   const say = useMerchantSay();
   const ui = serviceMessages[lang === "kor" ? "ko" : "en"].vexingPuzzlebox.inky;
   const texts = useMemo(() => new Map(cards.map((card) => [card.id, cardText(card, lang)])), [cards, lang]);
   const poolTexts = useMemo(() => [...texts.values()], [texts]);
-  // Ranked rounds score with the frozen points the server uses; the dev page tunes them from the pool.
-  const points = useMemo(() => (dev ? hintPoints(cards) : INKY_HINT_POINTS), [cards, dev]);
+  // Dev: which daily puzzle is on the board (null for a free round), to replay it exactly.
+  const [devPuzzle, setDevPuzzle] = useState<number | null>(dev ? daily?.puzzle ?? null : null);
+  // Ranked rounds score with the frozen points the server uses; the dev page's free rounds tune them from the pool.
+  const tunedPoints = useMemo(() => hintPoints(cards), [cards]);
+  const points = dev && devPuzzle === null ? tunedPoints : INKY_HINT_POINTS;
   const rotation = useMemo(() => {
     const present = (key: HintKey) => new Set(cards.map((card) => hintValue(card, key)));
     return Object.fromEntries(
@@ -289,14 +312,18 @@ export default function InkyGame({
   /** Where the Inklet is on this screen: its stage under the inputs, or its icon in the word row. */
   const inkletAnchor = () => inkletRef.current ?? inkletIconRef.current;
   const [status, setStatus] = useState<Status>(played.status);
+  // The result opens over the board once a round ends (after the answer card has turned), and on a finished round.
+  const [resultOpen, setResultOpen] = useState(false);
   // The tutorial: explain, then a word, then a hint, then the answer box. Each move beat waits
   // for the move or a skip; nothing forces the suggested word or a hint to be used.
   const [coach, setCoach] = useState<"intro" | "word" | "hint" | "end" | null>(null);
   const [coachRun, setCoachRun] = useState(0);
-  if (tutorialRun !== coachRun) {
-    setCoachRun(tutorialRun);
-    setCoach(tutorialRun > 0 && played.status === "playing" ? "intro" : null);
+  const [devCoachRun, setDevCoachRun] = useState(0);
+  if (tutorialRun + devCoachRun !== coachRun) {
+    setCoachRun(tutorialRun + devCoachRun);
+    setCoach(tutorialRun + devCoachRun > 0 && status === "playing" ? "intro" : null);
   }
+  const [coachCopy, setCoachCopy] = useState<CoachCopy>(() => Object.fromEntries(COACH_KEYS.map((key) => [key, ui[key]])) as CoachCopy);
   const endCoach = () => {
     setCoach(null);
     onTutorialEnd?.();
@@ -327,6 +354,13 @@ export default function InkyGame({
   });
   // Reported once, when a round that was under way here ends.
   const reported = useRef(played.status !== "playing");
+  // A round finished here waits for the answer card to turn; a finished round opens with its result.
+  const [finishedOnOpen] = useState(played.status !== "playing");
+  useEffect(() => {
+    if (status === "playing") return;
+    const timer = window.setTimeout(() => setResultOpen(true), finishedOnOpen ? 300 : 1400);
+    return () => window.clearTimeout(timer);
+  }, [status, finishedOnOpen]);
   useEffect(() => {
     if (status === "playing" || reported.current) return;
     reported.current = true;
@@ -610,10 +644,11 @@ export default function InkyGame({
     playWhiteFlash([...tileRef.current.querySelectorAll<HTMLElement>(selector)]);
   }, [flash]);
 
-  const newRound = (next?: CodexCard) => {
+  /** Dev: a new round, or the same card and opening again (`again`), or a daily puzzle (`puzzle`). */
+  const newRound = (next?: CodexCard, again?: Fragment, puzzle: number | null = null) => {
     clearClones();
     const nextAnswer = next ?? pickAnswer(cards);
-    const nextOpening = openingFragment(texts.get(nextAnswer.id)!, poolTexts, Math.random);
+    const nextOpening = again ?? openingFragment(texts.get(nextAnswer.id)!, poolTexts, Math.random);
     setAnswer(nextAnswer);
     setOpening(nextOpening);
     setHints({});
@@ -628,13 +663,22 @@ export default function InkyGame({
     setLanded(new Set(nextOpening.offsets));
     setFlight(null);
     setStatus("playing");
+    setResultOpen(false);
+    setDevPuzzle(puzzle);
     reported.current = false;
     setWord("");
     setGuessQuery("");
     const url = new URL(window.location.href);
-    if (next) url.searchParams.set("card", next.id);
-    else url.searchParams.delete("card");
+    url.searchParams.delete("card");
+    url.searchParams.delete("p");
+    if (puzzle !== null) url.searchParams.set("p", String(puzzle));
+    else if (next) url.searchParams.set("card", next.id);
     window.history.replaceState(null, "", url);
+  };
+  const playDaily = (puzzle: number) => {
+    const card = daily && cards.find((item) => cardKey(item.id) === daily.schedule[puzzle - 1]);
+    if (!daily || !card) return;
+    newRound(card, anchoredOpening(texts.get(card.id)!, daily.anchors[puzzle - 1], poolTexts, seededRandom(puzzleSeed(puzzle))), puzzle);
   };
 
   const valueOf = (key: HintKey) =>
@@ -784,34 +828,33 @@ export default function InkyGame({
               )}
             </div>
           </div>
+          {wide && status === "playing" && (
+            // Under the card, where nothing grows (the inputs' column changes height as its lists open).
+            // It talks from the empty space at its right, so the bubble never covers the card.
+            <div className="pointer-events-none relative h-44 w-full" aria-hidden="true">
+              <MonsterSpineStage
+                asset={inklet}
+                fallbackImageUrl={INKLET_FALLBACK}
+                monsterName={copy.inkletName}
+                selectedMoveId={inkletAttack > 0 ? "ATTACK" : null}
+                selectedMoveNonce={inkletAttack}
+                showLoadingLabel={false}
+                className="relative h-full w-[9.5rem]"
+              />
+              <div ref={inkletRef} className="absolute left-[9rem] top-[9.5rem] h-0 w-6" />
+            </div>
+          )}
         </section>
 
         <section className="flex w-full max-w-sm flex-col gap-5">
           {status !== "playing" ? (
-            <>
-            <InkyScoreBoard
-              key={`${answer.id}-${status}`}
-              solved={status === "won"}
-              lossBanner={copy.lossBanner}
-              answerName={answer.name}
-              lines={lines}
-              total={totalScore(lines)}
-              totalLabel={ui.score}
-              lang={lang}
-              iconFor={lineIcon}
-              salt={salt}
-            />
-            {rankSlot}
-            {onMake && (
-              <button
-                type="button"
-                onClick={onMake}
-                className="rounded border border-primary/40 px-3 py-1.5 text-sm text-primary hover:bg-primary/10"
-              >
-                {ui.makeFromCard}
-              </button>
-            )}
-            </>
+            <button
+              type="button"
+              onClick={() => setResultOpen(true)}
+              className="rounded bg-primary px-4 py-2.5 text-base font-semibold text-black hover:brightness-110"
+            >
+              {ui.showResult}
+            </button>
           ) : (
             <>
               <form ref={formRef} onSubmit={onWordSubmit} className="flex flex-col gap-2" data-inky-tour="word">
@@ -928,20 +971,6 @@ export default function InkyGame({
                 )}
               </div>
 
-              {wide && (
-                <div ref={inkletRef} className="pointer-events-none h-40 w-full" aria-hidden="true">
-                  <MonsterSpineStage
-                    asset={inklet}
-                    fallbackImageUrl={INKLET_FALLBACK}
-                    monsterName={copy.inkletName}
-                    selectedMoveId={inkletAttack > 0 ? "ATTACK" : null}
-                    selectedMoveNonce={inkletAttack}
-                    showLoadingLabel={false}
-                    className="relative h-full w-full"
-                  />
-                </div>
-              )}
-
               <div data-inky-tour="hints">
               <HintRoulette
                 forceOpen={coach === "hint"}
@@ -960,13 +989,58 @@ export default function InkyGame({
           )}
 
           {dev && (
-          <button
-            type="button"
-            onClick={() => newRound()}
-            className="self-start rounded border border-zinc-600 bg-zinc-800 px-4 py-2 text-sm hover:border-zinc-400"
-          >
-            새 판
-          </button>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <button
+              type="button"
+              onClick={() => newRound(answer, opening, devPuzzle)}
+              className="rounded border border-zinc-600 bg-zinc-800 px-4 py-2 hover:border-zinc-400"
+            >
+              다시 하기
+            </button>
+            <button
+              type="button"
+              onClick={() => newRound()}
+              className="rounded border border-zinc-600 bg-zinc-800 px-4 py-2 hover:border-zinc-400"
+            >
+              새 판
+            </button>
+            <button
+              type="button"
+              onClick={() => setDevCoachRun((value) => value + 1)}
+              disabled={status !== "playing"}
+              className="rounded border border-zinc-600 bg-zinc-800 px-4 py-2 hover:border-zinc-400 disabled:opacity-40"
+            >
+              튜토리얼
+            </button>
+            <span className="ml-auto flex overflow-hidden rounded border border-zinc-600">
+              {(["kor", "eng"] as const).map((value) => (
+                <a
+                  key={value}
+                  href={`?locale=${value}${devPuzzle !== null ? `&p=${devPuzzle}` : `&card=${answer.id}`}`}
+                  aria-current={lang === value}
+                  className={`px-3 py-2 ${lang === value ? "bg-amber-500/20 text-amber-200" : "bg-zinc-800 hover:bg-zinc-700"}`}
+                >
+                  {value === "kor" ? "한국어" : "English"}
+                </a>
+              ))}
+            </span>
+            {daily && (
+              <label className="flex w-full items-center gap-2 text-zinc-400">
+                <span>일일 문제</span>
+                <select
+                  value={devPuzzle ?? ""}
+                  onChange={(event) => event.target.value && playDaily(Number(event.target.value))}
+                  className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-zinc-100"
+                >
+                  <option value="">자유 판</option>
+                  {daily.schedule.map((_, i) => (
+                    <option key={i} value={i + 1}>{puzzleDate(i + 1)}</option>
+                  ))}
+                </select>
+                {devPuzzle !== null && <span className="text-xs">운영과 같은 카드·시작 조각·점수표</span>}
+              </label>
+            )}
+          </div>
           )}
 
           {dev && (
@@ -1035,11 +1109,11 @@ export default function InkyGame({
       {coach && status === "playing" && (
         coach === "intro" ? (
           <InkyCoach target="card" title={copy.title} nextLabel={ui.next} skipLabel={ui.skip} onNext={() => setCoach("word")} onSkip={endCoach}>
-            {ui.coachIntro}
+            {coachCopy.coachIntro}
           </InkyCoach>
         ) : coach === "word" ? (
           <InkyCoach target="word" title={ui.words} skipLabel={ui.skip} onSkip={() => setCoach("hint")}>
-            {ui.coachWord}
+            {coachCopy.coachWord}
             {suggestion && (
               <button
                 type="button"
@@ -1055,16 +1129,56 @@ export default function InkyGame({
           </InkyCoach>
         ) : coach === "hint" ? (
           <InkyCoach target="hints" title={ui.hints} skipLabel={ui.skip} onSkip={() => setCoach("end")}>
-            {ui.coachHint}
+            {coachCopy.coachHint}
           </InkyCoach>
         ) : (
           <InkyCoach target="guess" title={ui.answer} nextLabel={ui.start} onNext={endCoach}>
-            {ui.coachGuess}
+            {coachCopy.coachGuess}
           </InkyCoach>
         )
       )}
+      {resultOpen && status !== "playing" && (
+        <ServiceModalFrame
+          title={resultTitle ?? ui.resultTitle}
+          titleId="inky-result-title"
+          closeLabel={ui.close}
+          onClose={() => setResultOpen(false)}
+          panelClassName="max-h-[90vh] max-w-md"
+          bodyClassName="flex flex-col gap-3 p-4"
+        >
+          <InkyScoreBoard
+            key={`${answer.id}-${status}`}
+            solved={status === "won"}
+            lossBanner={copy.lossBanner}
+            answerName={answer.name}
+            lines={lines}
+            total={totalScore(lines)}
+            totalLabel={ui.score}
+            lang={lang}
+            iconFor={lineIcon}
+            salt={salt}
+          />
+          {rankSlot}
+          {resultActions?.({
+            solved: status === "won",
+            total: totalScore(lines),
+            marks: proposals.map((p) => (p.hit ? "🟩" : "🟥")).join(""),
+          })}
+          {dev && (
+            <div className="flex gap-2 text-sm">
+              <button type="button" onClick={() => newRound(answer, opening, devPuzzle)} className="flex-1 rounded border border-zinc-600 bg-zinc-800 px-3 py-2 hover:border-zinc-400">
+                다시 하기
+              </button>
+              <button type="button" onClick={() => newRound()} className="flex-1 rounded border border-zinc-600 bg-zinc-800 px-3 py-2 hover:border-zinc-400">
+                새 판
+              </button>
+            </div>
+          )}
+        </ServiceModalFrame>
+      )}
       {dev && (
       <>
+      <CoachCopyPanel value={coachCopy} lang={lang} onChange={setCoachCopy} onRun={() => setDevCoachRun((value) => value + 1)} />
       <InkyScoreCalculator
         answerName={answer.name}
         lossBanner={copy.lossBanner}
@@ -1081,6 +1195,58 @@ export default function InkyGame({
       </>
       )}
     </div>
+  );
+}
+
+/** Dev: the tutorial's four bodies in both languages; this language's edits show in the next run. */
+function CoachCopyPanel({ value, lang, onChange, onRun }: { value: CoachCopy; lang: InkyLang; onChange: (next: CoachCopy) => void; onRun: () => void }) {
+  const other = serviceMessages[lang === "kor" ? "en" : "ko"].vexingPuzzlebox.inky;
+  const own = serviceMessages[lang === "kor" ? "ko" : "en"].vexingPuzzlebox.inky;
+  const [copied, setCopied] = useState(false);
+  const edited = COACH_KEYS.filter((key) => value[key] !== own[key]);
+  const copyEdits = async () => {
+    try {
+      await navigator.clipboard.writeText(edited.map((key) => `${key}: ${JSON.stringify(value[key])}`).join("\n"));
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <section className="mx-auto mt-6 max-w-4xl rounded-lg border border-dashed border-zinc-700 p-4 text-sm text-zinc-300">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-base font-bold text-zinc-100">튜토리얼 문구</h2>
+        <button type="button" onClick={onRun} className="ml-auto rounded bg-zinc-800 px-2 py-0.5 hover:bg-zinc-700">튜토리얼 실행</button>
+        <button type="button" onClick={() => onChange(Object.fromEntries(COACH_KEYS.map((key) => [key, own[key]])) as CoachCopy)} className="rounded bg-zinc-800 px-2 py-0.5 hover:bg-zinc-700">
+          되돌리기
+        </button>
+        <button type="button" onClick={copyEdits} disabled={edited.length === 0} className="rounded bg-zinc-800 px-2 py-0.5 hover:bg-zinc-700 disabled:opacity-40">
+          {copied ? "복사함" : `고친 ${edited.length}줄 복사`}
+        </button>
+      </div>
+      <div className="mt-3 grid gap-3">
+        {COACH_KEYS.map((key, i) => (
+          <div key={key} className="grid gap-1 md:grid-cols-2 md:gap-3">
+            <label className="flex flex-col gap-1">
+              <span className="text-xs text-zinc-500">{i + 1}. {key} · {lang === "kor" ? "한국어" : "English"}</span>
+              <textarea
+                value={value[key]}
+                onChange={(event) => {
+                  setCopied(false);
+                  onChange({ ...value, [key]: event.target.value });
+                }}
+                rows={3}
+                className={`rounded border bg-zinc-900 px-2 py-1 text-zinc-100 outline-none focus:border-amber-400 ${value[key] !== own[key] ? "border-amber-500/60" : "border-zinc-700"}`}
+              />
+            </label>
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-zinc-500">{lang === "kor" ? "English" : "한국어"}</span>
+              <p className="rounded border border-zinc-800 px-2 py-1 text-zinc-400">{other[key]}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
