@@ -108,6 +108,7 @@
 23. **큰 정적 페이지(약 4 MB)를 동시에 요청하면 가끔 빈 본문 HTTP 500**(두 호스트 모두, 재현 드묾).
     - https://scare-the-spire.flavono123.workers.dev/de/byrdispatch
     - 원인 미확인(Worker 자원 한도·시간 초과 추정). 묶음 2b가 이 페이지 용량을 크게 줄이므로 2b 배포 뒤 다시 확인한다.
+    - 처리(2026-11-30): 재현(운영 `scare-the-spire.com`, 배포 직후 동시 4개씩 12·16번 중 4·3번 빈 본문 500). 20분 뒤에는 80번 모두 200이고 tail의 Worker 오류 0이라 배포 직후 asset 계층의 일시 오류로 본다. `fetchStaticPageAsset`이 asset 5xx를 한 번 다시 받는다(`scripts/worker-routing.spec.ts`).
 24. **JavaScript를 끄면 사이트 헤더(내비)가 없음**.
     - https://scare-the-spire.flavono123.workers.dev/compendium/events/dense_vegetation
     - 원인: 레이아웃의 사이트 헤더가 Suspense 경계 안에서 스트리밍된다.

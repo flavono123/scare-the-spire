@@ -91,6 +91,22 @@ async function main() {
   assert.equal(latestEn.headers.get("location"), "/en/patches/0.114.0");
   assert.equal(await patchPage("/xx/patches/latest"), "404 not-found:ko");
 
+  // An empty 500 from the asset layer gets one retry (tasks/010 #23).
+  let homeCalls = 0;
+  const flakyAssets = {
+    async fetch(request: Request) {
+      if (new URL(request.url).pathname !== "/_cf_static_pages/index.html") return new Response("missing", { status: 404 });
+      homeCalls += 1;
+      return homeCalls === 1 ? new Response(null, { status: 500 }) : new Response("<html lang=\"ko\"></html>");
+    },
+  };
+  const retried = await mainWorker.fetch(
+    new Request(`${ORIGIN}/`, { headers: { accept: "text/html", "accept-language": "ko-KR", "user-agent": CHROME_UA } }),
+    { ASSETS: flakyAssets },
+    ctx,
+  );
+  assert.equal(retried.status, 200);
+  assert.equal(homeCalls, 2);
 }
 
 main().then(

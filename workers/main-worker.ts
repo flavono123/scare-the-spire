@@ -266,6 +266,11 @@ async function fetchStaticPageAsset(
   assetUrl.search = "";
 
   let assetResponse = await assets.fetch(new Request(assetUrl, request));
+  // Large pages fetched together right after a deploy sometimes come back as an empty 500 (tasks/010 #23); one retry clears it.
+  if (assetResponse.status >= 500) {
+    await assetResponse.body?.cancel().catch(() => undefined);
+    assetResponse = await assets.fetch(new Request(assetUrl, request));
+  }
   if ([301, 302, 307, 308].includes(assetResponse.status)) {
     const location = assetResponse.headers.get("Location");
     if (location?.startsWith("/_cf_static_pages/")) {
