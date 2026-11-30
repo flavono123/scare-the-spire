@@ -218,7 +218,11 @@ export type InkyRun = {
   /** Cards submitted as the answer, the winning one included. */
   guesses: number;
   solved: boolean;
+  /** The language played in; both share one board. Kept with the run, never scored. */
+  lang?: InkyRunLang;
 };
+export const INKY_RUN_LANGS = ["kor", "eng"] as const;
+export type InkyRunLang = (typeof INKY_RUN_LANGS)[number];
 
 export function inkyLivesLeft(run: InkyRun): number {
   return Math.max(0, INKY_LIVES - run.misses - (run.guesses - (run.solved ? 1 : 0)));

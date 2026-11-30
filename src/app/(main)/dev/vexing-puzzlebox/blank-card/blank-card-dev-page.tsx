@@ -3,6 +3,7 @@ import { VexingPuzzleboxEffects } from "@/components/vexing-puzzlebox/vexing-puz
 import { InkletLinesProvider } from "@/components/vexing-puzzlebox/inky/inklet-lines-provider";
 import InkyGame from "@/components/vexing-puzzlebox/inky/inky-game";
 import { getInkyGameCopy, getVexingPuzzleboxGameCopy } from "@/lib/borrowed-game-copy";
+import { inkyLang } from "@/lib/blank-card";
 import { isGameLocale } from "@/lib/i18n";
 import { getInkyData } from "@/lib/inky-data";
 
@@ -11,12 +12,13 @@ function drawSeed(): number {
   return Math.floor(Math.random() * 2 ** 32);
 }
 
-/** `locale` stands in for the visitor's game locale (`?locale=eng`). Free rounds with the test and tuning panels. */
+/** `locale` picks the language played (`?locale=eng`). Free rounds with the test and tuning panels. */
 export default async function BlankCardDevPage({ cardId, locale }: { cardId?: string; locale?: string }) {
+  const lang = inkyLang(locale && isGameLocale(locale) ? locale : "kor");
   const [data, gameCopy, copy] = await Promise.all([
-    getInkyData(),
+    getInkyData(lang),
     getVexingPuzzleboxGameCopy("kor"),
-    getInkyGameCopy("kor"),
+    getInkyGameCopy(lang),
   ]);
   const pool = data.cards;
   // One server-drawn seed picks the answer and its opening fragment, so the browser hydrates the same round.
@@ -37,7 +39,7 @@ export default async function BlankCardDevPage({ cardId, locale }: { cardId?: st
             round={{ kind: "dev", answerId, seed }}
             copy={copy}
             dev
-            gameLocale={locale && isGameLocale(locale) ? locale : "kor"}
+            lang={lang}
           />
         </InkletLinesProvider>
       </VexingPuzzleboxEffects>

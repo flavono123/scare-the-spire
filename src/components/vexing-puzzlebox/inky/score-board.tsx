@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import StaticImage from "@/components/ui/static-image";
 import { RichText } from "@/components/rich-text";
 import { gameOverQuote } from "@/lib/game-over-copy";
-import type { ScoreLine } from "@/lib/blank-card";
+import type { InkyLang, ScoreLine } from "@/lib/blank-card";
 import { cn } from "@/lib/utils";
 
 /** Beats of HistoryGameOverScreen (NGameOverScreen): the banner, then one score line at a time, then the total. */
@@ -19,6 +19,8 @@ export function InkyScoreBoard({
   total,
   iconFor,
   salt,
+  totalLabel,
+  lang,
 }: {
   solved: boolean;
   /** The 진리의 석판 loss line with 잉크투성이 in it. */
@@ -28,6 +30,9 @@ export function InkyScoreBoard({
   total: number;
   iconFor: (line: ScoreLine) => string;
   salt: number;
+  /** "점수: {total}" */
+  totalLabel: string;
+  lang: InkyLang;
 }) {
   const [shown, setShown] = useState(0);
   useEffect(() => {
@@ -44,7 +49,7 @@ export function InkyScoreBoard({
       {!solved && (
         <>
           <div className="font-game-text text-sm text-zinc-100">{answerName}</div>
-          <div className="font-game-text text-xs text-zinc-300">{gameOverQuote("kor", salt + 3)}</div>
+          <div className="font-game-text text-xs text-zinc-300">{gameOverQuote(lang, salt + 3)}</div>
         </>
       )}
       <ul className="mt-1 w-full space-y-1">
@@ -66,7 +71,7 @@ export function InkyScoreBoard({
           shown > lines.length ? "" : "invisible",
         )}
       >
-        점수: {total}
+        {totalLabel.replace("{total}", String(total))}
       </div>
     </div>
   );

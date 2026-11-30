@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import StaticImage from "@/components/ui/static-image";
-import { cardText, fragmentAt, openingFragment, replayRound, randomFragment } from "@/lib/blank-card";
+import { anchoredOpening, cardText, fragmentAt, replayRound, randomFragment, type InkyAnchor, type InkyLang } from "@/lib/blank-card";
 import { seededRandom } from "@/lib/beta-art-quiz";
 import type { InkyGameCopy } from "@/lib/borrowed-game-copy-types";
 import type { CodexCard, CodexKeyword, MonsterSpineAsset } from "@/lib/codex-types";
-import type { GameLocale } from "@/lib/i18n";
+import { switchGameLocalePath, type GameLocale } from "@/lib/i18n";
 import { INKY_PRELAUNCH, cardKey, decodeShare, openPuzzleCount, puzzleDate, puzzleSeed, type SharedPuzzle } from "@/lib/inky-daily";
 import {
   markInkyTutorialSeen,
@@ -34,26 +34,40 @@ type View =
   | { kind: "shared"; share: SharedPuzzle }
   | { kind: "make"; cardId?: string };
 
-function formatDate(date: string): string {
+/** A puzzle's KST date ("11월 29일", "Nov 29"): puzzles open at 0시 KST everywhere. */
+function formatDate(date: string, lang: InkyLang): string {
   const [, month, day] = date.split("-").map(Number);
-  return `${month}월 ${day}일`;
+  if (lang === "kor") return `${month}월 ${day}일`;
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(Date.UTC(2026, month - 1, day));
 }
 
-function formatSharedAt(ms: number): string {
-  return new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" }).format(new Date(ms));
+function formatSharedAt(ms: number, lang: InkyLang): string {
+  if (lang === "kor") {
+    return new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" }).format(new Date(ms));
+  }
+  // KST spelled out ("GMT+9"): the puzzles' day is Korea's.
+  return new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Seoul",
+    timeZoneName: "short",
+  }).format(new Date(ms));
 }
 
 type PuzzleStatus = "new" | "playing" | "won" | "lost";
 
 /** The 잉크투성이 token as a status mark: dark untouched, dim while playing, inked when solved, red when lost. */
-function StatusMark({ status }: { status: PuzzleStatus }) {
+function StatusMark({ status, labels }: { status: PuzzleStatus; labels: Record<PuzzleStatus, string> }) {
   const tone = {
     new: "opacity-25 grayscale",
     playing: "opacity-60 grayscale",
     won: "",
     lost: "[filter:sepia(1)_saturate(6)_hue-rotate(-48deg)_brightness(0.8)]",
   }[status];
-  const label = { new: "안 풂", playing: "푸는 중", won: "풀었음", lost: "실패" }[status];
+  const label = labels[status];
   return (
     <span title={label} aria-label={label} role="img" className="inline-flex h-7 w-7 shrink-0">
       <StaticImage src={INKY_TOKEN_SRC} alt="" width={56} height={56} className={`h-full w-full object-contain ${tone}`} />
@@ -71,8 +85,10 @@ export function InkyClient({
   colorLabels,
   version,
   schedule,
+  anchors,
   copy,
   inklet,
+  lang,
   gameLocale,
 }: {
   cards: CodexCard[];
@@ -81,12 +97,19 @@ export function InkyClient({
   version: string;
   /** Card keys by puzzle number − 1, so the page source doesn't list the answers by name. */
   schedule: number[];
+  /** Each daily puzzle's opening anchor, by puzzle number − 1. */
+  anchors: (InkyAnchor | null)[];
   copy: InkyGameCopy;
   inklet: MonsterSpineAsset | null;
+  lang: InkyLang;
   gameLocale: GameLocale;
 }) {
+  const messages = serviceMessages[lang === "kor" ? "ko" : "en"];
+  const ui = messages.vexingPuzzlebox.inky;
+  const statusLabels = { new: ui.statusNew, playing: ui.statusPlaying, won: ui.statusWon, lost: ui.statusLost };
+  const date = (puzzle: number) => formatDate(puzzleDate(puzzle), lang);
   const byKey = useMemo(() => new Map(cards.map((card) => [cardKey(card.id), card])), [cards]);
-  const poolTexts = useMemo(() => cards.map(cardText), [cards]);
+  const poolTexts = useMemo(() => cards.map((card) => cardText(card, lang)), [cards, lang]);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(0);
   const [view, setView] = useState<View>({ kind: "list" });
@@ -95,7 +118,7 @@ export function InkyClient({
   const [tutorial, setTutorial] = useState<{ game: string; run: number } | null>(null);
   const { ensureUser } = useAuth();
   const [submission, setSubmission] = useState<{ puzzle: number; pending: boolean; result: PuzzleboxSubmitResult | null } | null>(null);
-  const rankCopy = serviceMessages.ko.vexingPuzzlebox;
+  const rankCopy = messages.vexingPuzzlebox;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -103,10 +126,15 @@ export function InkyClient({
     const now = process.env.NODE_ENV === "development" && params.get("now") ? Date.parse(params.get("now")!) : Date.now();
     const count = openPuzzleCount(now, schedule.length);
     const share = params.get("s") ? decodeShare(params.get("s")!) : null;
+    if (share && share.lang !== lang) {
+      // A link counts in its own language's text: open it on that language's page.
+      window.location.replace(`${switchGameLocalePath(window.location.pathname, share.lang)}${window.location.search}`);
+      return;
+    }
     const requested = Number(params.get("p"));
     /* eslint-disable react-hooks/set-state-in-effect -- the day and the URL are only known in the browser */
     setOpen(count);
-    setProgress(readInkyProgress());
+    setProgress(readInkyProgress(lang));
     if (share && byKey.has(share.cardKey)) setView({ kind: "shared", share });
     else if (params.has("list")) setView({ kind: "list" });
     else if (params.has("make")) setView({ kind: "make" });
@@ -120,7 +148,7 @@ export function InkyClient({
     }
     setReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [schedule.length, byKey]);
+  }, [schedule.length, byKey, lang]);
 
   const go = (next: View) => {
     setView(next);
@@ -139,8 +167,8 @@ export function InkyClient({
     const saved = progress[puzzle];
     const card = byKey.get(schedule[puzzle - 1]);
     if (!saved || !card) return "new";
-    const text = cardText(card);
-    const opening = openingFragment(text, poolTexts, seededRandom(puzzleSeed(puzzle)));
+    const text = cardText(card, lang);
+    const opening = anchoredOpening(text, anchors[puzzle - 1], poolTexts, seededRandom(puzzleSeed(puzzle)));
     const { status } = replayRound(text, card.id, opening, saved.proposals, saved.guesses);
     if (status !== "playing") return status;
     return saved.proposals.length + saved.guesses.length + saved.hints.length > 0 ? "playing" : "new";
@@ -153,7 +181,7 @@ export function InkyClient({
     <button
       type="button"
       onClick={() => setTutorial((current) => ({ game: gameKey, run: (current?.run ?? 0) + 1 }))}
-      aria-label="튜토리얼"
+      aria-label={ui.tutorial}
       className="ml-auto flex h-8 w-8 items-center justify-center rounded-full border border-zinc-600 text-sm font-bold text-zinc-300 hover:border-primary hover:text-primary"
     >
       ?
@@ -162,7 +190,7 @@ export function InkyClient({
 
   const listButton = (
     <button type="button" onClick={() => go({ kind: "list" })} className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-300 hover:border-zinc-500">
-      문제 목록
+      {rankCopy.puzzleList}
     </button>
   );
   const makeButton = (
@@ -171,7 +199,7 @@ export function InkyClient({
       onClick={() => go({ kind: "make" })}
       className={`${view.kind === "list" ? "ml-auto " : ""}rounded border border-zinc-700 px-2.5 py-1 text-sm text-zinc-300 hover:border-zinc-500`}
     >
-      문제 만들기
+      {ui.make}
     </button>
   );
 
@@ -182,8 +210,8 @@ export function InkyClient({
       ensureUser,
       game: "inky",
       board: puzzle,
-      run,
-      player: puzzleboxPlayer(serviceMessages.ko.comments.defaultNickname),
+      run: { ...run, lang },
+      player: puzzleboxPlayer(messages.comments.defaultNickname),
     }).then((result) => setSubmission((current) => (current?.puzzle === puzzle ? { puzzle, pending: false, result } : current)));
   };
   const rankSlot = (puzzle: number) => (
@@ -209,14 +237,14 @@ export function InkyClient({
   let heading = "";
   if (view.kind === "puzzle") {
     const card = byKey.get(schedule[view.puzzle - 1]);
-    if (card) round = { kind: "daily", puzzle: view.puzzle, answerId: card.id, seed: puzzleSeed(view.puzzle) };
-    heading = formatDate(puzzleDate(view.puzzle));
+    if (card) round = { kind: "daily", puzzle: view.puzzle, answerId: card.id, seed: puzzleSeed(view.puzzle), anchor: anchors[view.puzzle - 1] };
+    heading = date(view.puzzle);
   } else if (view.kind === "shared") {
     const card = byKey.get(view.share.cardKey)!;
-    const text = cardText(card);
+    const text = cardText(card, lang);
     const opening = fragmentAt(text, view.share.start, view.share.length) ?? randomFragment(text);
     round = { kind: "shared", answerId: card.id, opening };
-    heading = `공유된 문제 · ${formatSharedAt(view.share.sharedAt)}`;
+    heading = ui.shared.replace("{date}", formatSharedAt(view.share.sharedAt, lang));
   }
 
   return (
@@ -225,18 +253,18 @@ export function InkyClient({
         <>
           <nav className="mb-4 flex items-center gap-2 text-sm">
             {listButton}
-            <span className="font-game-title text-zinc-200">문제 만들기</span>
+            <span className="font-game-title text-zinc-200">{ui.make}</span>
           </nav>
-          <InkyMaker key={view.cardId ?? ""} cards={cards} initialCardId={view.cardId} label={copy.randomSentence} />
+          <InkyMaker key={view.cardId ?? ""} cards={cards} initialCardId={view.cardId} label={copy.randomSentence} lang={lang} />
         </>
       ) : view.kind === "list" ? (
         <section className="mx-auto max-w-2xl">
           <div className="mb-3 flex items-center gap-2">
-            <h2 className="font-game-title text-lg text-zinc-200">문제 목록</h2>
+            <h2 className="font-game-title text-lg text-zinc-200">{rankCopy.puzzleList}</h2>
             {makeButton}
           </div>
           {open === 0 ? (
-            <p className="text-sm text-zinc-400">{formatDate(puzzleDate(INKY_PRELAUNCH + 1))} 0시에 첫 문제가 드러납니다.</p>
+            <p className="text-sm text-zinc-400">{ui.firstOpens.replace("{date}", date(INKY_PRELAUNCH + 1))}</p>
           ) : (
             <ul className="grid gap-1.5 sm:grid-cols-2">
               {Array.from({ length: open }, (_, i) => open - i).map((puzzle) => (
@@ -246,8 +274,8 @@ export function InkyClient({
                     onClick={() => go({ kind: "puzzle", puzzle })}
                     className="flex w-full items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-left hover:border-primary/40"
                   >
-                    <StatusMark status={statusOf(puzzle)} />
-                    <span className="font-game-title text-zinc-100">{formatDate(puzzleDate(puzzle))}</span>
+                    <StatusMark status={statusOf(puzzle)} labels={statusLabels} />
+                    <span className="font-game-title text-zinc-100">{date(puzzle)}</span>
                   </button>
                 </li>
               ))}
@@ -264,7 +292,7 @@ export function InkyClient({
                   type="button"
                   disabled={view.puzzle <= 1}
                   onClick={() => go({ kind: "puzzle", puzzle: view.puzzle - 1 })}
-                  aria-label="이전 문제"
+                  aria-label={rankCopy.olderPuzzle}
                   className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-300 hover:border-zinc-500 disabled:opacity-30"
                 >
                   ←
@@ -273,7 +301,7 @@ export function InkyClient({
                   type="button"
                   disabled={view.puzzle >= open}
                   onClick={() => go({ kind: "puzzle", puzzle: view.puzzle + 1 })}
-                  aria-label="다음 문제"
+                  aria-label={rankCopy.newerPuzzle}
                   className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-300 hover:border-zinc-500 disabled:opacity-30"
                 >
                   →
@@ -294,7 +322,7 @@ export function InkyClient({
               round={round}
               saved={view.kind === "puzzle" ? progress[view.puzzle] : undefined}
               onProgress={view.kind === "puzzle" ? (next) => {
-                writeInkyProgress(view.puzzle, next);
+                writeInkyProgress(lang, view.puzzle, next);
                 setProgress((current) => ({ ...current, [view.puzzle]: next }));
               } : undefined}
               copy={copy}
@@ -302,7 +330,7 @@ export function InkyClient({
               onFinish={view.kind === "puzzle" ? (run) => submit(view.puzzle, run) : undefined}
               rankSlot={view.kind === "puzzle" ? rankSlot(view.puzzle) : undefined}
               onMake={() => go({ kind: "make", cardId: round!.answerId })}
-              gameLocale={gameLocale}
+              lang={lang}
               inklet={inklet}
             />
           )}

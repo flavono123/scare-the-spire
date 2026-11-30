@@ -63,6 +63,8 @@ export function HintRoulette({
   hintsLeft,
   disabled,
   labels,
+  title,
+  leftLabel,
   forceOpen = false,
   onReveal,
 }: {
@@ -72,6 +74,9 @@ export function HintRoulette({
   hintsLeft: number;
   disabled: boolean;
   labels: Record<HintKey, string>;
+  title: string;
+  /** "남은 힌트 {count}" */
+  leftLabel: string;
   /** The tutorial's hint beat keeps the rows open. */
   forceOpen?: boolean;
   onReveal: (key: HintKey) => void;
@@ -111,9 +116,9 @@ export function HintRoulette({
         aria-expanded={open}
         className="flex w-full items-center justify-between px-3 py-1.5 text-xs text-zinc-400"
       >
-        <span>힌트</span>
+        <span>{title}</span>
         <span className="flex items-center gap-2">
-          <span className="flex gap-1" aria-label={`남은 힌트 ${hintsLeft}`}>
+          <span className="flex gap-1" aria-label={leftLabel.replace("{count}", String(hintsLeft))}>
             {Array.from({ length: hintsLeft }, (_, i) => (
               <span key={i} className="h-2 w-2 rounded-full bg-amber-300" />
             ))}

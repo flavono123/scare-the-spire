@@ -3,9 +3,10 @@
 import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { CardTile } from "@/components/codex/card-tile";
 import { RichText } from "@/components/rich-text";
-import { cardText, fragmentAt, randomFragment, type Fragment } from "@/lib/blank-card";
+import { MIN_PROPOSAL_LETTERS, cardText, fragmentAt, randomFragment, type Fragment, type InkyLang } from "@/lib/blank-card";
 import type { CodexCard } from "@/lib/codex-types";
 import { cardKey, encodeShare } from "@/lib/inky-daily";
+import { serviceMessages } from "@/messages/service";
 
 /** Longest opening a link can carry: the span is 6 bits. */
 const MAX_SPAN = 40;
@@ -24,15 +25,18 @@ export function InkyMaker({
   cards,
   initialCardId,
   label,
+  lang,
 }: {
   cards: CodexCard[];
   initialCardId?: string;
   /** The game's "random unintelligible sentence", naming the fragment. */
   label: string;
+  lang: InkyLang;
 }) {
+  const ui = serviceMessages[lang === "kor" ? "ko" : "en"].vexingPuzzlebox.inky;
   const [card, setCard] = useState<CodexCard | null>(() => cards.find((item) => item.id === initialCardId) ?? null);
   const [query, setQuery] = useState("");
-  const text = useMemo(() => (card ? cardText(card) : null), [card]);
+  const text = useMemo(() => (card ? cardText(card, lang) : null), [card, lang]);
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
   const dragFrom = useRef<number | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -54,10 +58,10 @@ export function InkyMaker({
   const span = fragment ? fragment.offsets.at(-1)! - fragment.offsets[0] + 1 : 0;
   const problem = !text || !range
     ? null
-    : !fragment || letterCount(text.plain, fragment) < 2
-      ? "두 글자 이상 골라야 합니다."
+    : !fragment || letterCount(text.plain, fragment) < MIN_PROPOSAL_LETTERS[lang]
+      ? ui.tooFewLetters
       : span > MAX_SPAN
-        ? `${MAX_SPAN}자까지 고를 수 있습니다.`
+        ? ui.tooLong.replace("{max}", String(MAX_SPAN))
         : null;
   const ready = fragment !== null && problem === null;
 
@@ -94,7 +98,7 @@ export function InkyMaker({
     if (!card || !fragment || !ready) return;
     // eslint-disable-next-line react-hooks/purity -- a click handler, not render
     const sharedAt = Date.now();
-    const code = encodeShare({ cardKey: cardKey(card.id), start: fragment.offsets[0], length: span, sharedAt });
+    const code = encodeShare({ lang, cardKey: cardKey(card.id), start: fragment.offsets[0], length: span, sharedAt });
     const url = new URL(window.location.href);
     url.search = "";
     url.hash = "";
@@ -118,7 +122,7 @@ export function InkyMaker({
           <CardTile card={card} showUpgrade={false} showBeta={false} width={200} interactive={false} />
         ) : (
           <div className="flex h-[280px] w-[200px] items-center justify-center rounded-xl border border-dashed border-zinc-700 text-sm text-zinc-500">
-            카드
+            {ui.cardSlot}
           </div>
         )}
       </div>
@@ -128,8 +132,8 @@ export function InkyMaker({
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              aria-label="카드 이름"
-              placeholder="카드 이름"
+              aria-label={ui.cardName}
+              placeholder={ui.cardName}
               autoComplete="off"
               className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-zinc-100 outline-none focus:border-primary"
             />
@@ -138,7 +142,7 @@ export function InkyMaker({
               onClick={() => choose(cards[Math.floor(Math.random() * cards.length)])}
               className="shrink-0 rounded border border-zinc-700 px-3 text-sm text-zinc-300 hover:border-zinc-500"
             >
-              무작위 카드
+              {ui.randomCard}
             </button>
           </div>
           {matches.length > 0 && (
@@ -190,7 +194,7 @@ export function InkyMaker({
                 onClick={drawRandom}
                 className="ml-auto rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-300 hover:border-zinc-500"
               >
-                무작위
+                {ui.randomFragment}
               </button>
             </div>
             <button
@@ -199,9 +203,9 @@ export function InkyMaker({
               disabled={!ready}
               className="rounded bg-primary px-3 py-2 font-semibold text-black hover:brightness-110 disabled:opacity-40"
             >
-              공유 링크 복사
+              {ui.copyLink}
             </button>
-            {copied && <p className="break-all text-xs text-zinc-400">복사했습니다 · {copied}</p>}
+            {copied && <p className="break-all text-xs text-zinc-400">{ui.copied.replace("{url}", copied)}</p>}
           </>
         )}
       </div>

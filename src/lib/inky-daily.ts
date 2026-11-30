@@ -1,5 +1,7 @@
 // 잉크투성이 daily puzzles and share links. No React, so scripts can check it.
 
+import type { InkyLang } from "@/lib/blank-card";
+
 /**
  * The day 잉크투성이 opens: puzzles #1–#8 open together (the 7 days before it, then the day
  * itself), then one more each day at RELEASE_HOUR_KST.
@@ -47,6 +49,8 @@ export function cardKey(id: string): number {
 }
 
 export interface SharedPuzzle {
+  /** The text the offsets count in. */
+  lang: InkyLang;
   cardKey: number;
   /** Opening fragment offsets in the card text: first letter, and the letter count after it. */
   start: number;
@@ -55,7 +59,8 @@ export interface SharedPuzzle {
   sharedAt: number;
 }
 
-const SHARE_VERSION = 1;
+/** The version field also says the language: offsets of one language's text mean nothing in the other's. */
+const SHARE_VERSIONS: Record<InkyLang, number> = { kor: 1, eng: 2 };
 const SHARE_EPOCH = Date.parse("2026-01-01T00:00:00Z");
 const MASK = [0x5a, 0xc3, 0x17, 0x9e, 0x64, 0xb1, 0x2f, 0xd8, 0x43];
 
@@ -67,7 +72,7 @@ function bits(value: number, width: number): string {
 /** version 4 bits · card 24 · start 10 · length 6 · minutes 26 = 70 bits, padded to 9 bytes. */
 export function encodeShare(share: SharedPuzzle): string {
   const minutes = Math.max(0, Math.floor((share.sharedAt - SHARE_EPOCH) / 60_000));
-  const packed = `${bits(SHARE_VERSION, 4)}${bits(share.cardKey, 24)}${bits(share.start, 10)}${bits(share.length, 6)}${bits(minutes, 26)}00`;
+  const packed = `${bits(SHARE_VERSIONS[share.lang], 4)}${bits(share.cardKey, 24)}${bits(share.start, 10)}${bits(share.length, 6)}${bits(minutes, 26)}00`;
   const bytes = Array.from({ length: 9 }, (_, i) => parseInt(packed.slice(i * 8, i * 8 + 8), 2) ^ MASK[i]);
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_");
 }
@@ -84,6 +89,7 @@ export function decodeShare(code: string): SharedPuzzle | null {
   const field = (from: number, width: number) => parseInt(packed.slice(from, from + width), 2);
   const version = field(0, 4);
   const length = field(38, 6);
-  if (version !== SHARE_VERSION || length < 1) return null;
-  return { cardKey: field(4, 24), start: field(28, 10), length, sharedAt: SHARE_EPOCH + field(44, 26) * 60_000 };
+  const lang = (Object.keys(SHARE_VERSIONS) as InkyLang[]).find((key) => SHARE_VERSIONS[key] === version);
+  if (!lang || length < 1) return null;
+  return { lang, cardKey: field(4, 24), start: field(28, 10), length, sharedAt: SHARE_EPOCH + field(44, 26) * 60_000 };
 }

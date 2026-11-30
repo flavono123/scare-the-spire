@@ -64,7 +64,7 @@ async function main() {
   assert.equal(totalScore(scoreLines({ solved: false, hintsUsed: [], attempts: 9, submissions: 3, livesLeft: 0 }, points)), 0);
 
   // One syllable and near-universal endings are refused; content words are not.
-  const texts = pool.map(cardText);
+  const texts = pool.map((card) => cardText(card));
   assert.ok(isRefusedProposal("다", texts));
   assert.ok(isRefusedProposal("3", texts));
   assert.ok(isRefusedProposal("A", texts));
@@ -96,12 +96,31 @@ async function main() {
   assert.equal(new Set(pool.map((card) => cardKey(card.id))).size, pool.length);
   const span = { start: opening.offsets[0], length: opening.offsets.at(-1)! - opening.offsets[0] + 1 };
   assert.deepEqual(fragmentAt(bText, span.start, span.length)?.offsets, opening.offsets);
-  const shared = { cardKey: cardKey("BLUDGEON"), start: span.start, length: span.length, sharedAt: Date.parse("2026-11-29T06:31:00Z") };
+  const shared = { lang: "kor" as const, cardKey: cardKey("BLUDGEON"), start: span.start, length: span.length, sharedAt: Date.parse("2026-11-29T06:31:00Z") };
   const code = encodeShare(shared);
   assert.equal(code.length, 12);
   assert.ok(!code.includes("BLUDGEON"));
   assert.deepEqual(decodeShare(code), shared);
   assert.equal(decodeShare("AAAAAAAAAAAA"), null);
+  const englishShare = { ...shared, lang: "eng" as const };
+  assert.deepEqual(decodeShare(encodeShare(englishShare)), englishShare);
+
+  // English: whole words in any case, three letters or more, numbers never inside longer ones.
+  const engCards = (await getCodexCards({ gameLocale: "eng" })).filter(isBlankCardAnswer);
+  const engTexts = engCards.map((card) => cardText(card, "eng"));
+  const engBludgeon = cardText(engCards.find((card) => card.id === "BLUDGEON")!, "eng");
+  assert.equal(engBludgeon.plain, "Deal 32 damage.");
+  assert.deepEqual(matchProposal(engBludgeon, "DEAL"), [0, 1, 2, 3]);
+  assert.deepEqual(matchProposal(engBludgeon, "dam"), []);
+  assert.deepEqual(matchProposal(engBludgeon, "3"), []);
+  assert.equal(matchProposal(engBludgeon, "32 damage").length, 8);
+  assert.ok(isRefusedProposal("de", engTexts));
+  assert.ok(!isRefusedProposal("Deal", engTexts));
+  const engBackflip = cardText(engCards.find((card) => card.id === "BACKFLIP")!, "eng");
+  for (let i = 0; i < 50; i += 1) {
+    const words = randomFragment(engBackflip).text.split(" ");
+    assert.ok(words.length >= 2 && words.length <= 3, words.join(" "));
+  }
 
   // Launch day opens #1-#8 (the 7 days before and the day itself) at midnight KST, then one a day.
   assert.equal(openPuzzleCount(Date.parse("2026-11-28T14:59:00Z"), 656), 0);

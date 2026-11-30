@@ -88,7 +88,15 @@ for (const hintCount of [0, 1, 2, 4]) {
 }
 assert.equal(scoreInky({ hints: [], words: 0, misses: 0, guesses: 1, solved: true }).total, INKY_MAX_SCORE);
 assert.equal(INKY_MAX_SCORE, 1300);
-for (const bad of [{ hints: ["cost", "cost"], words: 1, misses: 0, guesses: 1, solved: true }, { hints: ["mana"], words: 1, misses: 0, guesses: 1, solved: true }]) {
+// Korean and English runs share a board and score the same; the language is only kept.
+const english = puzzleboxScoreRun("inky", { hints: ["cost"], words: 2, misses: 1, guesses: 1, solved: true, lang: "eng" });
+assert.equal(english.score, puzzleboxScoreRun("inky", { hints: ["cost"], words: 2, misses: 1, guesses: 1, solved: true }).score);
+assert.equal(english.run.lang, "eng");
+for (const bad of [
+  { hints: ["cost", "cost"], words: 1, misses: 0, guesses: 1, solved: true },
+  { hints: ["mana"], words: 1, misses: 0, guesses: 1, solved: true },
+  { hints: [], words: 1, misses: 0, guesses: 1, solved: true, lang: "jpn" },
+]) {
   assert.throws(() => puzzleboxScoreRun("inky", bad), PuzzleboxRunError);
 }
 

@@ -18,6 +18,7 @@ export function InkyCoach({
   title,
   children,
   nextLabel,
+  skipLabel,
   onNext,
   onSkip,
 }: {
@@ -26,6 +27,7 @@ export function InkyCoach({
   title: string;
   children: ReactNode;
   nextLabel?: string;
+  skipLabel?: string;
   onNext?: () => void;
   /** Moves on without the lit move; the last beat has none. */
   onSkip?: () => void;
@@ -91,12 +93,12 @@ export function InkyCoach({
         <div className="mt-2 flex items-center justify-end gap-2">
           {onSkip && (
             <button type="button" onClick={onSkip} className="px-2 py-1 text-xs text-zinc-400 hover:text-zinc-200">
-              건너뛰기
+              {skipLabel}
             </button>
           )}
           {onNext && (
             <button type="button" onClick={onNext} className="rounded bg-primary px-3 py-1 text-sm font-semibold text-black hover:brightness-110">
-              {nextLabel ?? "다음"}
+              {nextLabel}
             </button>
           )}
         </div>

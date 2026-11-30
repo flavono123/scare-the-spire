@@ -44,6 +44,8 @@ type VexingPuzzleboxRecord = {
   display?: Record<string, StoredItemDisplay>;
   /** 잉크투성이 rounds by puzzle number. Missing in older saves. */
   inky?: Record<string, InkyProgress>;
+  /** English 잉크투성이 rounds: the same puzzles over other text, so their words never replay into the Korean ones. */
+  inkyEng?: Record<string, InkyProgress>;
   /** The 잉크투성이 tutorial opened once on its own. */
   inkyTutorialSeen?: boolean;
 };
@@ -76,13 +78,15 @@ export function recordLocalScore(
   return next;
 }
 
-export function readInkyProgress(): Record<string, InkyProgress> {
-  return readVexingPuzzleboxRecord().inky ?? {};
+const INKY_PROGRESS_KEY = { kor: "inky", eng: "inkyEng" } as const;
+
+export function readInkyProgress(lang: "kor" | "eng"): Record<string, InkyProgress> {
+  return readVexingPuzzleboxRecord()[INKY_PROGRESS_KEY[lang]] ?? {};
 }
 
-export function writeInkyProgress(puzzle: number, progress: InkyProgress): void {
+export function writeInkyProgress(lang: "kor" | "eng", puzzle: number, progress: InkyProgress): void {
   updateVexingPuzzleboxRecord((record) => {
-    record.inky = { ...record.inky, [puzzle]: progress };
+    record[INKY_PROGRESS_KEY[lang]] = { ...record[INKY_PROGRESS_KEY[lang]], [puzzle]: progress };
   });
 }
 

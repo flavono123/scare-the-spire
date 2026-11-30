@@ -142,6 +142,8 @@ export function InkyScoreCalculator({
             total={totalScore(lines)}
             iconFor={iconFor}
             salt={replay}
+            totalLabel="점수: {total}"
+            lang="kor"
           />
         </div>
       </div>

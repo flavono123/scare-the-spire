@@ -15,12 +15,13 @@ import { MonsterSpineStage } from "@/components/codex/monster-spine-stage";
 import { InkyCopyPanel } from "./copy-panel";
 import type { InkyGameCopy } from "@/lib/borrowed-game-copy-types";
 import type { InkyProgress } from "@/lib/vexing-puzzlebox-storage";
-import type { GameLocale } from "@/lib/i18n";
+import { serviceMessages } from "@/messages/service";
 import {
   HINTS,
   HINT_KEYS,
   HINT_LABELS,
   LIVES,
+  anchoredOpening,
   cardText,
   hintPoints,
   hintValue,
@@ -33,6 +34,8 @@ import {
   totalScore,
   type Fragment,
   type HintKey,
+  type InkyAnchor,
+  type InkyLang,
   type ScoreLine,
 } from "@/lib/blank-card";
 import { seededRandom } from "@/lib/beta-art-quiz";
@@ -128,7 +131,7 @@ type Status = "playing" | "won" | "lost";
 
 /** What is being played: a daily puzzle, a shared link, or the dev page's free rounds. */
 export type InkyRound =
-  | { kind: "daily"; puzzle: number; answerId: string; seed: number }
+  | { kind: "daily"; puzzle: number; answerId: string; seed: number; anchor: InkyAnchor | null }
   | { kind: "shared"; answerId: string; opening: Fragment }
   | { kind: "dev"; answerId: string; seed: number };
 
@@ -180,7 +183,7 @@ export default function InkyGame({
   onFinish,
   rankSlot,
   onMake,
-  gameLocale,
+  lang,
   inklet,
 }: {
   cards: CodexCard[];
@@ -203,13 +206,14 @@ export default function InkyGame({
   rankSlot?: ReactNode;
   /** After the round: a custom round of this card to share. */
   onMake?: () => void;
-  /** The visitor's locale. The game is Korean only, which a non-Korean visitor sees marked. */
-  gameLocale: GameLocale;
+  /** The language of the cards and the board. */
+  lang: InkyLang;
   /** The Inklet's Spine asset; null falls back to its still. */
   inklet: MonsterSpineAsset | null;
 }) {
   const say = useMerchantSay();
-  const texts = useMemo(() => new Map(cards.map((card) => [card.id, cardText(card)])), [cards]);
+  const ui = serviceMessages[lang === "kor" ? "ko" : "en"].vexingPuzzlebox.inky;
+  const texts = useMemo(() => new Map(cards.map((card) => [card.id, cardText(card, lang)])), [cards, lang]);
   const poolTexts = useMemo(() => [...texts.values()], [texts]);
   // Ranked rounds score with the frozen points the server uses; the dev page tunes them from the pool.
   const points = useMemo(() => (dev ? hintPoints(cards) : INKY_HINT_POINTS), [cards, dev]);
@@ -228,8 +232,8 @@ export default function InkyGame({
     if (key === "color") return colorLabels[value] ?? value;
     if (key === "rarity") return labels.rarityLabels.get(value) ?? value;
     if (key === "type") return labels.typeLabels.get(value) ?? value;
-    return value === "" ? "없음" : value;
-  }, [colorLabels, labels]);
+    return value === "" ? (lang === "kor" ? "없음" : "None") : value;
+  }, [colorLabels, labels, lang]);
   const hintOptions = useMemo(() => Object.fromEntries(HINT_KEYS.map((key) => [
     key,
     rotation[key].map((value): HintOption => (key === "cost"
@@ -254,10 +258,13 @@ export default function InkyGame({
   );
 
   const [answer, setAnswer] = useState<CodexCard>(() => pickAnswer(cards, round.answerId));
-  // A 2-3 letter run of the text sits in place from the start: the same one for everyone on a daily puzzle.
+  // A 2-3 unit run of the text sits in place from the start. A daily puzzle's is the same for everyone,
+  // and opens on the same anchor in either language.
   const [opening, setOpening] = useState(() => (round.kind === "shared"
     ? round.opening
-    : openingFragment(texts.get(answer.id)!, poolTexts, seededRandom(round.seed))));
+    : round.kind === "daily"
+      ? anchoredOpening(texts.get(answer.id)!, round.anchor, poolTexts, seededRandom(round.seed))
+      : openingFragment(texts.get(answer.id)!, poolTexts, seededRandom(round.seed))));
   // A saved round replays into place, lives and all.
   const [played] = useState(() => replayRound(texts.get(answer.id)!, answer.id, opening, saved?.proposals ?? [], saved?.guesses ?? []));
   const [hints, setHints] = useState<Partial<Record<HintKey, string>>>(
@@ -508,7 +515,7 @@ export default function InkyGame({
       say("forbidden", inkletAnchor() ?? form);
       return;
     }
-    if (proposals.some((p) => p.text === proposal)) {
+    if (proposals.some((p) => p.text.toLowerCase() === proposal.toLowerCase())) {
       playPurchaseFailedWiggle(form);
       return;
     }
@@ -645,7 +652,8 @@ export default function InkyGame({
 
   const wordQuery = normalizeProposal(word);
   const keywordSuggestions = wordFocus && status === "playing"
-    ? keywordNames.filter((name) => !proposals.some((p) => p.text === name) && (!wordQuery || name.includes(wordQuery)))
+    ? keywordNames.filter((name) => !proposals.some((p) => p.text.toLowerCase() === name.toLowerCase())
+      && (!wordQuery || name.toLowerCase().includes(wordQuery.toLowerCase())))
     : [];
 
   const searchCards = (query: string, limit: number) => {
@@ -666,16 +674,19 @@ export default function InkyGame({
     const unseen = (word: string) => matchProposal(text, word).some((offset) => !revealed.has(offset));
     const keyword = keywordNames.find((name) => unseen(name) && !isRefusedProposal(name, poolTexts));
     if (keyword) return keyword;
+    if (lang === "eng") {
+      return text.plain.match(/[A-Za-z]{3,}/g)?.find((word) => unseen(word) && !isRefusedProposal(word, poolTexts)) ?? null;
+    }
     for (let i = 0; i + 1 < text.plain.length; i += 1) {
       const pair = text.plain.slice(i, i + 2);
       if (/^[가-힣]{2}$/.test(pair) && unseen(pair) && !isRefusedProposal(pair, poolTexts)) return pair;
     }
     return null;
-  }, [coach, text, revealed, keywordNames, poolTexts]);
+  }, [coach, text, revealed, keywordNames, poolTexts, lang]);
 
   const lines = status === "playing"
     ? []
-    : scoreLines({ solved: status === "won", hintsUsed, attempts, submissions, livesLeft: lives }, points);
+    : scoreLines({ solved: status === "won", hintsUsed, attempts, submissions, livesLeft: lives }, points, undefined, lang);
   const answerOption = (key: HintKey) => hintOptions[key].find((option) => option.value === hintValue(answer, key));
   const lineIcon = (line: ScoreLine) => {
     if (line.hint) return answerOption(line.hint)?.icon ?? CURSE_ICON;
@@ -700,7 +711,7 @@ export default function InkyGame({
       <div className="mx-auto flex max-w-4xl flex-col items-center gap-8 md:flex-row md:items-start md:justify-center">
         <section className="flex flex-col items-center gap-3">
           <div className="flex w-full items-center justify-between text-sm">
-            <span className="flex items-center gap-1" aria-label={`라이프 ${lives}`} data-inky-tour="lives">
+            <span className="flex items-center gap-1" aria-label={ui.lives.replace("{count}", String(lives))} data-inky-tour="lives">
               {Array.from({ length: LIVES }, (_, i) => (
                 <StaticImage
                   key={`${i}-${i === lives ? hurt : 0}`}
@@ -713,11 +724,6 @@ export default function InkyGame({
               ))}
             </span>
             <span className="flex items-center gap-1.5 text-xs">
-              {gameLocale !== "kor" && (
-                <span lang="ko" className="rounded border border-primary/40 px-1.5 py-0.5 text-primary">
-                  한국어 전용 <span lang="en">· Korean only</span>
-                </span>
-              )}
               <span className="rounded border border-zinc-600 bg-zinc-900 px-1.5 py-0.5 font-mono text-zinc-200">v{version}</span>
             </span>
           </div>
@@ -763,6 +769,8 @@ export default function InkyGame({
               answerName={answer.name}
               lines={lines}
               total={totalScore(lines)}
+              totalLabel={ui.score}
+              lang={lang}
               iconFor={lineIcon}
               salt={salt}
             />
@@ -773,14 +781,14 @@ export default function InkyGame({
                 onClick={onMake}
                 className="rounded border border-primary/40 px-3 py-1.5 text-sm text-primary hover:bg-primary/10"
               >
-                이 카드로 문제 만들기
+                {ui.makeFromCard}
               </button>
             )}
             </>
           ) : (
             <>
               <form ref={formRef} onSubmit={onWordSubmit} className="flex flex-col gap-2" data-inky-tour="word">
-                <label htmlFor="blank-card-word" className="text-base font-semibold text-primary">문구</label>
+                <label htmlFor="blank-card-word" className="text-base font-semibold text-primary">{ui.words}</label>
                 <div className="flex gap-2">
                   {!wide && (
                     // Phones get the Inklet as an icon in the word row; it jabs instead of playing its Spine attack.
@@ -805,7 +813,7 @@ export default function InkyGame({
                     onKeyDown={(event) => {
                       if (event.key === "Escape") event.currentTarget.blur();
                     }}
-                    placeholder="두 글자 이상의 아무 글자로 예측해보세요"
+                    placeholder={ui.wordPlaceholder}
                     autoComplete="off"
                     className="min-w-0 flex-1 rounded border-2 border-primary/50 bg-zinc-900 px-3 py-2.5 text-lg text-zinc-100 outline-none focus:border-primary"
                   />
@@ -814,7 +822,7 @@ export default function InkyGame({
                     disabled={Boolean(flight)}
                     className="rounded bg-primary px-4 text-base font-semibold text-black hover:brightness-110 disabled:opacity-40"
                   >
-                    제안
+                    {ui.propose}
                   </button>
                 </div>
                 {keywordSuggestions.length > 0 && (
@@ -853,7 +861,7 @@ export default function InkyGame({
               </form>
 
               <div className="flex flex-col gap-2" data-inky-tour="guess">
-                <label htmlFor="blank-card-guess" className="text-base font-semibold text-zinc-400">정답</label>
+                <label htmlFor="blank-card-guess" className="text-base font-semibold text-zinc-400">{ui.answer}</label>
                 <input
                   id="blank-card-guess"
                   value={guessQuery}
@@ -898,7 +906,7 @@ export default function InkyGame({
                   <MonsterSpineStage
                     asset={inklet}
                     fallbackImageUrl={INKLET_FALLBACK}
-                    monsterName="잉클릿"
+                    monsterName={copy.inkletName}
                     selectedMoveId={inkletAttack > 0 ? "ATTACK" : null}
                     selectedMoveNonce={inkletAttack}
                     showLoadingLabel={false}
@@ -915,7 +923,9 @@ export default function InkyGame({
                 revealed={hints}
                 hintsLeft={HINTS - hintsUsed.length}
                 disabled={status !== "playing"}
-                labels={HINT_LABELS}
+                labels={HINT_LABELS[lang]}
+                title={ui.hints}
+                leftLabel={ui.hintsLeft}
                 onReveal={revealHint}
               />
               </div>
@@ -997,12 +1007,12 @@ export default function InkyGame({
       </div>
       {coach && status === "playing" && (
         coach === "intro" ? (
-          <InkyCoach target="card" title={copy.title} nextLabel="다음" onNext={() => setCoach("word")} onSkip={endCoach}>
-            잉클릿이 카드의 색과 문구를 지워버렸습니다. 남은 글자에서 시작해 지워진 문구를 되살리고, 어떤 카드인지 맞혀 보세요.
+          <InkyCoach target="card" title={copy.title} nextLabel={ui.next} skipLabel={ui.skip} onNext={() => setCoach("word")} onSkip={endCoach}>
+            {ui.coachIntro}
           </InkyCoach>
         ) : coach === "word" ? (
-          <InkyCoach target="word" title="문구" onSkip={() => setCoach("hint")}>
-            카드에 있을 법한 말을 두 글자 이상 제안합니다. 있으면 그 자리마다 써지고, 없으면 라이프를 하나 잃습니다.
+          <InkyCoach target="word" title={ui.words} skipLabel={ui.skip} onSkip={() => setCoach("hint")}>
+            {ui.coachWord}
             {suggestion && (
               <button
                 type="button"
@@ -1017,12 +1027,12 @@ export default function InkyGame({
             )}
           </InkyCoach>
         ) : coach === "hint" ? (
-          <InkyCoach target="hints" title="힌트" onSkip={() => setCoach("end")}>
-            에너지·캐릭터·희귀도·유형 가운데 3개까지 열 수 있습니다. 열지 않은 힌트는 점수로 돌아옵니다.
+          <InkyCoach target="hints" title={ui.hints} skipLabel={ui.skip} onSkip={() => setCoach("end")}>
+            {ui.coachHint}
           </InkyCoach>
         ) : (
-          <InkyCoach target="guess" title="정답" nextLabel="시작" onNext={endCoach}>
-            카드 이름을 찾아 고르면 정답을 냅니다. 틀리면 라이프를 하나 잃습니다. 문제는 매일 0시에 하나씩 쌓입니다.
+          <InkyCoach target="guess" title={ui.answer} nextLabel={ui.start} onNext={endCoach}>
+            {ui.coachGuess}
           </InkyCoach>
         )
       )}
@@ -1032,7 +1042,7 @@ export default function InkyGame({
         answerName={answer.name}
         lossBanner={copy.lossBanner}
         points={points}
-        hintLabels={HINT_LABELS}
+        hintLabels={HINT_LABELS[lang]}
         hintIcon={(key) => hintOptions[key][0]?.icon ?? CURSE_ICON}
         iconFor={lineIcon}
       />

@@ -29,9 +29,24 @@ export type ScoreTable = { solved: number; life: number; attemptCap: number; att
 /** A proposal that this share of the answer pool says gives positions away for free ("니다"). */
 export const FREE_PROPOSAL_SHARE = 0.75;
 
+/** The language a round is played in: Korean on the Korean pages, English everywhere else. */
+export type InkyLang = "kor" | "eng";
+export function inkyLang(gameLocale: string): InkyLang {
+  return gameLocale === "kor" ? "kor" : "eng";
+}
+/** Fewest letters a proposal needs: an English letter tells far less than a Hangul syllable. */
+export const MIN_PROPOSAL_LETTERS: Record<InkyLang, number> = { kor: 2, eng: 3 };
+
 export type HintKey = "cost" | "color" | "rarity" | "type";
 export const HINT_KEYS: readonly HintKey[] = ["cost", "color", "rarity", "type"];
-export const HINT_LABELS: Record<HintKey, string> = { cost: "에너지", color: "캐릭터", rarity: "희귀도", type: "유형" };
+export const HINT_LABELS: Record<InkyLang, Record<HintKey, string>> = {
+  kor: { cost: "에너지", color: "캐릭터", rarity: "희귀도", type: "유형" },
+  eng: { cost: "Energy", color: "Character", rarity: "Rarity", type: "Type" },
+};
+const SCORE_LABELS: Record<InkyLang, Record<"failed" | "solved" | "lives" | "attempts" | "hole-in-one", string>> = {
+  kor: { failed: "실패", solved: "정답", lives: "라이프", attempts: "시도", "hole-in-one": "홀인원" },
+  eng: { failed: "Failed", solved: "Solved", lives: "Lives", attempts: "Words", "hole-in-one": "Hole in one" },
+};
 
 const ANSWER_COLORS = new Set([
   "ironclad", "silent", "defect", "necrobinder", "regent", "fool", "colorless", "curse", "token",
@@ -62,6 +77,7 @@ export interface TextSlot {
 }
 
 export interface CardText {
+  lang: InkyLang;
   slots: TextSlot[];
   plain: string;
   /** Offsets of icon characters, by icon kind. */
@@ -69,7 +85,7 @@ export interface CardText {
 }
 
 /** Base card text in CardTile's plain render order (keywords, description, keywords), keyed by its mask slots. */
-export function cardText(card: CodexCard): CardText {
+export function cardText(card: CodexCard, lang: InkyLang = "kor"): CardText {
   const { preDescriptionKeywords: pre, postDescriptionKeywords: post } = splitCardDisplayKeywords(
     getCardDisplayKeywords(card),
   );
@@ -95,7 +111,7 @@ export function cardText(card: CodexCard): CardText {
   });
   if (post.length > 0) push("", "\n");
   post.forEach(keyword);
-  return { slots, plain, icons };
+  return { lang, slots, plain, icons };
 }
 
 export interface Fragment {
@@ -104,26 +120,51 @@ export interface Fragment {
   text: string;
 }
 
-/**
- * A random run of 2–3 letters (Hangul, digits, Latin) of the card text, shown from
- * the start. Spaces and line breaks between the letters don't count ("방어도를 얻을"
- * can give "도를 얻"); punctuation and icons end a run.
- */
-export function randomFragment(text: CardText, random: () => number = Math.random): Fragment {
-  const letters: number[] = [];
-  for (let i = 0; i < text.plain.length; i += 1) {
-    if (/[가-힣A-Za-z0-9]/.test(text.plain[i])) letters.push(i);
+const LETTER = /[가-힣A-Za-z0-9]/;
+const ENGLISH_WORD = /[A-Za-z0-9]+(?:['’][A-Za-z]+)*/g;
+
+/** What an opening counts in: Hangul syllables (and digits) in Korean, whole words in English. Each unit is its offsets. */
+function textUnits(text: CardText): number[][] {
+  if (text.lang === "eng") {
+    return [...text.plain.matchAll(ENGLISH_WORD)].map((match) =>
+      Array.from({ length: match[0].length }, (_, i) => (match.index ?? 0) + i));
   }
-  const runs = (length: number) => letters
-    .slice(0, Math.max(0, letters.length - length + 1))
-    .map((_, start) => letters.slice(start, start + length))
-    .filter((offsets) => offsets.every((offset, i) => i === 0 || /^\s*$/.test(text.plain.slice(offsets[i - 1] + 1, offset))));
-  const choices = random() < 0.5 && runs(3).length > 0 ? runs(3) : runs(2);
-  const offsets = choices[Math.floor(random() * choices.length)] ?? [];
+  const units: number[][] = [];
+  for (let i = 0; i < text.plain.length; i += 1) {
+    if (LETTER.test(text.plain[i])) units.push([i]);
+  }
+  return units;
+}
+
+/** Every run of `length` units with only spaces or line breaks between them; punctuation and icons end a run. */
+function unitRuns(text: CardText, length: number): number[][] {
+  const units = textUnits(text);
+  const runs: number[][] = [];
+  for (let start = 0; start + length <= units.length; start += 1) {
+    const window = units.slice(start, start + length);
+    if (window.every((unit, i) => i === 0 || /^\s*$/.test(text.plain.slice(window[i - 1].at(-1)! + 1, unit[0])))) {
+      runs.push(window.flat());
+    }
+  }
+  return runs;
+}
+
+function fragmentOf(text: CardText, offsets: number[]): Fragment {
   return {
     offsets,
     text: offsets.length ? text.plain.slice(offsets[0], offsets[offsets.length - 1] + 1).replace(/\s+/g, " ") : "",
   };
+}
+
+/**
+ * A random run of 2–3 units of the card text, shown from the start: Hangul syllables or digits
+ * in Korean ("방어도를 얻을" can give "도를 얻"), words in English ("Gain 5 Block" can give "5 Block").
+ */
+export function randomFragment(text: CardText, random: () => number = Math.random): Fragment {
+  let choices = random() < 0.5 && unitRuns(text, 3).length > 0 ? unitRuns(text, 3) : unitRuns(text, 2);
+  // Keyword-only cards ("Unplayable. Ethereal.") have no two words in a row.
+  if (choices.length === 0) choices = unitRuns(text, 1);
+  return fragmentOf(text, choices[Math.floor(random() * choices.length)] ?? []);
 }
 
 /**
@@ -136,29 +177,82 @@ export function openingFragment(text: CardText, pool: CardText[], random: () => 
   return fragment;
 }
 
+/**
+ * What a daily opening is built around, so both languages start from the same thing: a number,
+ * a keyword or a gold word in the card's own language, or the side of an energy or star icon.
+ */
+export type InkyAnchor = { text: string } | { icon: "energy" | "star" };
+
+/**
+ * A daily opening: a 2–3 unit run holding the anchor (or inside it, when the anchor is longer),
+ * one unit when no longer run fits, the plain seeded opening when the card has no anchor.
+ */
+export function anchoredOpening(text: CardText, anchor: InkyAnchor | null, pool: CardText[], random: () => number): Fragment {
+  const runs = anchor ? anchorRuns(text, anchor) : [];
+  if (runs.length === 0) return openingFragment(text, pool, random);
+  // A run nearly every card says still beats losing the anchor the other language starts from.
+  const usable = runs.filter((run) => !isRefusedProposal(fragmentOf(text, run).text, pool));
+  const choices = usable.length > 0 ? usable : runs;
+  return fragmentOf(text, choices[Math.floor(random() * choices.length)]);
+}
+
+/** The runs an opening around `anchor` can be: 2–3 units holding it (or inside it), else one unit. */
+export function anchorRuns(text: CardText, anchor: InkyAnchor): number[][] {
+  const units = textUnits(text);
+  const occurrences = "icon" in anchor ? [] : matchRuns(text, anchor.text).map((offsets) => ({
+    offsets,
+    units: units.filter((unit) => unit.some((offset) => offsets.includes(offset))).length,
+  }));
+  const fits = (run: number[]) => {
+    if ("icon" in anchor) {
+      const before = text.plain.slice(0, run[0]).trimEnd().length - 1;
+      const after = run.at(-1)! + 1 + (text.plain.slice(run.at(-1)! + 1).length - text.plain.slice(run.at(-1)! + 1).trimStart().length);
+      return text.icons[anchor.icon].some((offset) => offset === before || offset === after);
+    }
+    // Whole when it fits in a run ("방어도", not "어도"), otherwise any run inside it.
+    return occurrences.some((occurrence) => (occurrence.units <= 3
+      ? occurrence.offsets.every((offset) => run.includes(offset))
+      : run.every((offset) => occurrence.offsets.includes(offset))));
+  };
+  const runs = [...unitRuns(text, 2), ...unitRuns(text, 3)].filter(fits);
+  return runs.length > 0 ? runs : unitRuns(text, 1).filter(fits);
+}
+
 export function normalizeProposal(raw: string): string {
   return raw.trim().replace(/\s+/g, " ");
 }
 
 /** Words that light up icons instead of text: the ENERGY keyword and the Regent's star. */
-export const ICON_WORDS: Record<"energy" | "star", string> = { energy: "에너지", star: "별" };
+export const ICON_WORDS: Record<InkyLang, Record<"energy" | "star", string>> = {
+  kor: { energy: "에너지", star: "별" },
+  eng: { energy: "Energy", star: "Star" },
+};
 
-/** Every text offset a proposal reveals; spaces also match line breaks. Empty means the card does not say it. */
+/**
+ * The places the card says `query`, each as its non-space offsets; spaces also match line breaks.
+ * English matches whole words, any case; a number never matches inside a longer one.
+ */
+export function matchRuns(text: CardText, query: string): number[][] {
+  const normalized = normalizeProposal(query);
+  if (!normalized) return [];
+  const english = text.lang === "eng";
+  const body = normalized.split(" ").map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+");
+  const edge = english ? "A-Za-z0-9" : "0-9";
+  const open = english || /^[0-9]/.test(normalized) ? `(?<![${edge}])` : "";
+  const close = english || /[0-9]$/.test(normalized) ? `(?![${edge}])` : "";
+  const pattern = new RegExp(`${open}${body}${close}`, english ? "gi" : "g");
+  return [...text.plain.matchAll(pattern)].map((match) => [...match[0]]
+    .map((char, i) => (/\s/.test(char) ? -1 : (match.index ?? 0) + i))
+    .filter((offset) => offset >= 0));
+}
+
+/** Every text offset a proposal reveals. Empty means the card does not say it. */
 export function matchProposal(text: CardText, proposal: string): number[] {
   const query = normalizeProposal(proposal);
   if (!query) return [];
-  const pattern = new RegExp(
-    query.split(" ").map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"),
-    "g",
-  );
-  const hits = new Set<number>();
-  for (const match of text.plain.matchAll(pattern)) {
-    for (let i = 0; i < match[0].length; i += 1) {
-      if (!/\s/.test(match[0][i])) hits.add((match.index ?? 0) + i);
-    }
-  }
+  const hits = new Set(matchRuns(text, query).flat());
   for (const icon of ["energy", "star"] as const) {
-    if (query === ICON_WORDS[icon]) text.icons[icon].forEach((offset) => hits.add(offset));
+    if (query.toLowerCase() === ICON_WORDS[text.lang][icon].toLowerCase()) text.icons[icon].forEach((offset) => hits.add(offset));
   }
   return [...hits].sort((a, b) => a - b);
 }
@@ -201,10 +295,10 @@ export function hintPoints(cards: CodexCard[]): Record<HintKey, number> {
   ) as Record<HintKey, number>;
 }
 
-/** Proposals refused without a cost: fewer than two letters, or text nearly every answer says. */
+/** Proposals refused without a cost: too few letters, or text nearly every answer says. */
 export function isRefusedProposal(proposal: string, pool: CardText[]): boolean {
   const query = normalizeProposal(proposal);
-  if ([...query.replace(/\s/g, "")].length < 2) return true;
+  if ([...query.replace(/\s/g, "")].length < MIN_PROPOSAL_LETTERS[pool[0]?.lang ?? "kor"]) return true;
   const saying = pool.filter((text) => matchProposal(text, query).length > 0).length;
   return saying >= pool.length * FREE_PROPOSAL_SHARE;
 }
@@ -229,22 +323,28 @@ export interface ScoreLine {
 }
 
 /** Run-end style score lines of a finished round; a failed round scores nothing. An unused hint is an attribute the player worked out, so it is named by itself. */
-export function scoreLines(round: Round, points: Record<HintKey, number>, table: ScoreTable = SCORE): ScoreLine[] {
-  if (!round.solved) return [{ key: "failed", label: "실패", value: 0 }];
-  const lines: ScoreLine[] = [{ key: "solved", label: "정답", value: table.solved }];
+export function scoreLines(
+  round: Round,
+  points: Record<HintKey, number>,
+  table: ScoreTable = SCORE,
+  lang: InkyLang = "kor",
+): ScoreLine[] {
+  const label = SCORE_LABELS[lang];
+  if (!round.solved) return [{ key: "failed", label: label.failed, value: 0 }];
+  const lines: ScoreLine[] = [{ key: "solved", label: label.solved, value: table.solved }];
   for (const key of HINT_KEYS) {
-    if (!round.hintsUsed.includes(key)) lines.push({ key: `hint-${key}`, label: HINT_LABELS[key], hint: key, value: points[key] });
+    if (!round.hintsUsed.includes(key)) lines.push({ key: `hint-${key}`, label: HINT_LABELS[lang][key], hint: key, value: points[key] });
   }
   if (round.livesLeft > 0) {
-    lines.push({ key: "lives", label: "라이프", count: round.livesLeft, value: round.livesLeft * table.life });
+    lines.push({ key: "lives", label: label.lives, count: round.livesLeft, value: round.livesLeft * table.life });
   }
   lines.push({
     key: "attempts",
-    label: "시도",
+    label: label.attempts,
     value: Math.max(0, table.attemptCap - round.attempts * table.attempt),
   });
   if (round.attempts === 0 && round.submissions === 1 && round.hintsUsed.length === 0) {
-    lines.push({ key: "hole-in-one", label: "홀인원", value: table.holeInOne });
+    lines.push({ key: "hole-in-one", label: label["hole-in-one"], value: table.holeInOne });
   }
   return lines;
 }
@@ -302,15 +402,12 @@ export function fragmentAt(text: CardText, start: number, length: number): Fragm
   for (let i = start; i < start + length; i += 1) {
     if (!/\s/.test(text.plain[i])) offsets.push(i);
   }
-  if (!offsets.some((offset) => /[가-힣A-Za-z0-9]/.test(text.plain[offset]))) return null;
+  if (!offsets.some((offset) => LETTER.test(text.plain[offset]))) return null;
   return { offsets, text: text.plain.slice(start, start + length).replace(/\s+/g, " ") };
 }
 
 /** The first place the card says `query`, as a fragment; null when it doesn't. */
 export function fragmentFromText(text: CardText, query: string): Fragment | null {
-  const normalized = normalizeProposal(query);
-  if (!normalized) return null;
-  const pattern = new RegExp(normalized.split(" ").map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"));
-  const match = pattern.exec(text.plain);
-  return match ? fragmentAt(text, match.index, match[0].length) : null;
+  const [first] = matchRuns(text, query);
+  return first ? fragmentAt(text, first[0], first.at(-1)! - first[0] + 1) : null;
 }
