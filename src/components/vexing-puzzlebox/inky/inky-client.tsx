@@ -30,27 +30,8 @@ import type { InkyRun } from "@/lib/vexing-puzzlebox-score";
 import { serviceMessages } from "@/messages/service";
 
 
-/** The game's tutorial (FTUE) popup; its corner lightbulb is the tutorial button. */
-const FTUE_POPUP = "/images/sts2/ui/ftue_popup.png";
-
-/** The lightbulb of the game's tutorial popup, cut from the popup (579×257, bulb at 34,24 36×46). */
-function TutorialBulb({ height = 32 }: { height?: number }) {
-  const scale = height / 46;
-  return (
-    <span
-      aria-hidden="true"
-      className="block"
-      style={{
-        width: 36 * scale,
-        height,
-        backgroundImage: `url(${FTUE_POPUP})`,
-        backgroundSize: `${579 * scale}px ${257 * scale}px`,
-        backgroundPosition: `${-34 * scale}px ${-24 * scale}px`,
-        backgroundRepeat: "no-repeat",
-      }}
-    />
-  );
-}
+/** The lightbulb of the game's tutorial (FTUE) popup, cut out of `ui/ftue_popup.png`: the tutorial button. */
+const TUTORIAL_BULB = "/images/sts2/ui/ftue_bulb.webp";
 
 type View =
   | { kind: "puzzle"; puzzle: number }
@@ -322,6 +303,8 @@ export function InkyClient({
 
   // A first-time visitor gets the tutorial on the first round they open that is still to play.
   const [replay, setReplay] = useState(0);
+  // The tutorial button is for a round under way; a finished one hides it.
+  const [playing, setPlaying] = useState(true);
   const gameKey = view.kind === "puzzle" ? `p${view.puzzle}-${replay}` : view.kind === "shared" ? `s${view.share.sharedAt}` : "";
   useEffect(() => {
     if (!ready || !gameKey || readInkyTutorialSeen()) return;
@@ -341,7 +324,7 @@ export function InkyClient({
       title={ui.tutorial}
       className="ml-auto drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)] transition-transform hover:scale-110"
     >
-      <TutorialBulb />
+      <StaticImage src={TUTORIAL_BULB} alt="" width={33} height={43} className="h-8 w-auto" />
     </button>
   );
 
@@ -481,7 +464,7 @@ export function InkyClient({
           {/* The board alone: the list, custom rounds and sharing wait in the result. */}
           <nav className="mb-4 flex items-center gap-2 text-sm">
             <span className="font-game-title text-lg text-zinc-200">{heading}</span>
-            {helpButton}
+            {playing && helpButton}
           </nav>
           {round && (
             <InkyGame
@@ -504,6 +487,7 @@ export function InkyClient({
               resultActions={resultActions}
               lang={lang}
               inklet={inklet}
+              onPlayingChange={setPlaying}
             />
           )}
         </>

@@ -43,6 +43,8 @@ export type PuzzleboxRankRow = {
   palette_id: string | null;
   palette_swapped: boolean;
   is_me: boolean;
+  /** 잉크투성이: the languages the player finished in ("kor", "eng"). */
+  langs?: ("kor" | "eng")[];
 };
 
 export type PuzzleboxBoardStats = {

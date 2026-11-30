@@ -538,6 +538,30 @@ async function puzzlebox() {
     assert.equal(await bad({ game: "connections", board: "3", run, player: { ...player, palette_swapped: "maybe" } }), "invalid", "::boolean");
   });
 
+  await check("잉크투성이: each language counts its first finish, both languages stand on the lower", async () => {
+    // Each run moves to its own past second, in order, so the next one clears the 3-second burst rule.
+    let seconds = 0;
+    const age = () => h.db.run(`UPDATE puzzlebox_runs SET created_at = '2026-01-01T00:00:${String(seconds++).padStart(2, "0")}.000000Z' WHERE game = 'inky' AND created_at > '2026-06'`);
+    const post = async (run: Record<string, unknown>) => {
+      const res = await h.call("/api/write/puzzlebox/runs", { method: "POST", body: { game: "inky", board: "5", run, player }, as: OTHER });
+      assert.equal(res.status, 200, JSON.stringify(res.json));
+      age();
+      return res.json.result as Record<string, number>;
+    };
+    const kor = { hints: [], words: 1, misses: 0, guesses: 1, solved: true, lang: "kor" };
+    const eng = { hints: ["cost", "color"], words: 6, misses: 2, guesses: 1, solved: true, lang: "eng" };
+    const first = await post(kor);
+    assert.equal(first.best, first.score);
+    const korReplay = await post({ ...kor, words: 3, misses: 3, guesses: 0, solved: false });
+    assert.equal(korReplay.best, first.score, "a replay in the same language never counts");
+    const english = await post(eng);
+    assert.ok(english.score < first.score);
+    assert.equal(english.best, english.score, "the other language's lower first finish stands");
+    const engReplay = await post({ ...eng, hints: [], words: 1, misses: 0, guesses: 1 });
+    assert.equal(engReplay.best, english.score, "a better replay doesn't lift it");
+    assert.equal(h.db.one("SELECT players FROM puzzlebox_board_stats WHERE game = 'inky' AND board = '5'")!.players, 1);
+  });
+
   const prod = await setupHarness({ dataEnv: "production" });
   await check("puzzlebox_players is mirrored from production only", async () => {
     await prod.call("/api/write/puzzlebox/runs", { method: "POST", body: { game: "connections", board: "2", run, player } });

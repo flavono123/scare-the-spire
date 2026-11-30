@@ -193,6 +193,7 @@ export default function InkyGame({
   lang,
   inklet,
   daily,
+  onPlayingChange,
 }: {
   cards: CodexCard[];
   keywords: CodexKeyword[];
@@ -220,6 +221,8 @@ export default function InkyGame({
   lang: InkyLang;
   /** The Inklet's Spine asset; null falls back to its still. */
   inklet: MonsterSpineAsset | null;
+  /** Whether the round is still being played, for the page's tutorial button. */
+  onPlayingChange?: (playing: boolean) => void;
   /** Dev: the daily schedule, to play any daily puzzle exactly as the live page opens it. */
   daily?: { schedule: number[]; anchors: (InkyAnchor | null)[]; puzzle?: number };
 }) {
@@ -259,7 +262,8 @@ export default function InkyGame({
       })),
   ])) as Record<HintKey, HintOption[]>, [rotation, valueLabel]);
   const cardEntities = useMemo<EntityInfo[]>(
-    () => cards.map((card) => ({ id: card.id, nameKo: card.name, nameEn: card.nameEn, imageUrl: card.imageUrl, color: card.color, type: "card" })),
+    // Cards with only beta art (most of the Fool's) show it, as the Compendium does.
+    () => cards.map((card) => ({ id: card.id, nameKo: card.name, nameEn: card.nameEn, imageUrl: card.imageUrl ?? card.betaImageUrl, color: card.color, type: "card" })),
     [cards],
   );
   const keywordNames = useMemo(
@@ -343,6 +347,7 @@ export default function InkyGame({
   const reported = useRef(played.status !== "playing");
   // A round finished here waits for the answer card to turn; a finished round opens with its result.
   const [finishedOnOpen] = useState(played.status !== "playing");
+  useEffect(() => onPlayingChange?.(status === "playing"), [status, onPlayingChange]);
   // A solve kills the Inklet (its own die clip); a solved round reopened finds it already down.
   const inkletMove = status === "won"
     ? { selectedMoveId: "die", selectedMoveNonce: 0, holdDeathPose: finishedOnOpen }

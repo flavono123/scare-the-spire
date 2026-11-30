@@ -36,6 +36,25 @@ function addArrays(column: string, param: string): string {
   );
 }
 
+/**
+ * 잉크투성이 keeps no best: a puzzle counts its first finish in each language (replays never
+ * count), and a player who finished it in both languages stands on the lower of the two.
+ */
+function inkyBestStatement(runId: number): D1Statement {
+  const lang = (alias: string) => `coalesce(json_extract(${alias}.run, '$.lang'), 'kor')`;
+  return stmt(
+    "INSERT INTO puzzlebox_best (game, board, user_id, score, perfect, run_id, achieved_at, attempts) " +
+      "SELECT f.game, f.board, f.user_id, f.score, f.perfect, f.id, f.created_at, n.attempt " +
+      "FROM puzzlebox_runs n JOIN puzzlebox_runs f ON f.game = n.game AND f.board = n.board AND f.user_id = n.user_id " +
+      "WHERE n.id = ?1 AND NOT EXISTS (SELECT 1 FROM puzzlebox_runs e WHERE e.game = f.game AND e.board = f.board " +
+      `AND e.user_id = f.user_id AND ${lang("e")} = ${lang("f")} AND (e.created_at < f.created_at OR (e.created_at = f.created_at AND e.id < f.id))) ` +
+      "ORDER BY f.score, f.created_at LIMIT 1 " +
+      "ON CONFLICT (game, board, user_id) DO UPDATE SET attempts = excluded.attempts, perfect = excluded.perfect, " +
+      "run_id = excluded.run_id, achieved_at = excluded.achieved_at, score = excluded.score",
+    runId,
+  );
+}
+
 export async function submitRun(write: D1WriteContext): Promise<Response> {
   const body = write.context.body;
   if (!isPlainObject(body)) return apiError("invalid");
@@ -96,7 +115,7 @@ export async function submitRun(write: D1WriteContext): Promise<Response> {
       write.uid, token.nickname, token.avatar_id, token.avatar_kind, token.palette_id, token.palette_swapped ? 1 : 0, write.now, runId,
     ),
     // X1c
-    stmt(
+    game === "inky" ? inkyBestStatement(runId) : stmt(
       "INSERT INTO puzzlebox_best (game, board, user_id, score, perfect, run_id, achieved_at, attempts) " +
         "SELECT game, board, user_id, score, perfect, id, created_at, attempt FROM puzzlebox_runs WHERE id = ?1 " +
         "ON CONFLICT (game, board, user_id) DO UPDATE SET attempts = excluded.attempts, " +

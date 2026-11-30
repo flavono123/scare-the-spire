@@ -157,6 +157,12 @@ function RankRow({
           nicknameClassName={`truncate text-sm sm:text-base ${row.is_me ? BLUE : ""}`}
         />
         <span className="shrink-0 text-[10px] tabular-nums text-white/30">#{row.tag}</span>
+        {/* 잉크투성이: the language(s) the board was finished in; both count the lower score. */}
+        {row.langs?.map((lang) => (
+          <span key={lang} className="shrink-0 self-center rounded-sm bg-white/10 px-1 text-[10px] font-semibold leading-4 text-[#fff6e2]/80">
+            {lang === "kor" ? "KO" : "EN"}
+          </span>
+        ))}
       </span>
       <span className="text-right font-game-title text-lg font-bold tabular-nums">{row.score}</span>
       <span className="flex justify-center text-sm tabular-nums">
