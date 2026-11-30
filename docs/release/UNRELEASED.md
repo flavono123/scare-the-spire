@@ -5,6 +5,13 @@
 
 기준점: 마지막 성공 프로덕션 실행 `438e5e86`(2026-11-09). 범위는 `438e5e86..main`.
 
+## 2026-11-30 정기 배포 직전 정상 버전 (롤백용)
+
+- main `scare-the-spire`: `408a0d47-3d5d-490b-9987-4db061b527f1` (2026-11-27 04:31Z)
+- patch `scare-the-spire-patches`: `5cfceb94-c64a-4364-bf73-af336b7518aa` (2026-11-27 04:14Z)
+- STS1 `scare-the-spire-sts1`: `8123902b-a62f-4650-b568-03764dfe9852` (2026-11-27 04:31Z)
+- QA: CI 게이트(pre-push, patch:test, codex:validate, test:version-api, cf:build, cf:size 114 KiB gzip), testbed `cf:smoke --scope all` 258/258, `qa:cf:testbed` 16/16(첫 실행은 배포 직후 시간 초과 7건, 재실행 통과), 범위 spec 10종, mobile-viewport-qa(잉크투성이 ko·en·ja·달력·만들기, 짜퍼 허브·커넥션스·순위, 섀소식 ko·en, 메뉴, 풀·다브·밴텀·신비의 형상, 8개 프리셋). 320px 잉크투성이 카드 넘침은 `85b7bd45`로 고침. 다브 상세의 대사 탭 가림은 운영에도 있는 문제라 tasks/010 #81로 남김.
+
 ## 열린 worktree
 
 | 이름 | 브랜치 | 목적 | 상태 |
