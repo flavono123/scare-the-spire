@@ -1954,7 +1954,7 @@
     "type": "Buff",
     "stack_type": "Counter",
     "allow_negative": null,
-    "image_url": null,
+    "image_url": "/static/images/powers/mythic_form_power.png",
     "vars": {},
     "introducedInPatch": "v0.113.0"
   },
