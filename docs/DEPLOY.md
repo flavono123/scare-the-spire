@@ -14,8 +14,8 @@ STS1 백과사전 상세 페이지를 싣고, main이 service binding으로 부�
 - `.env*` 값은 Worker에 실리지 않는다. 브라우저용 `NEXT_PUBLIC_*`만 `next build`가
   클라이언트 코드에 넣는다. main Worker가 런타임에 읽는 값은 Worker 변수뿐이라,
   기록 셸 OG(`workers/detail-shell-og.ts`)는 Worker 변수 `DETAIL_SHELL_OG=d1`과
-  D1 binding `DB`가 둘 다 있을 때만 동작한다. `wrangler.jsonc`에는 이 변수를 넣지 않아
-  운영과 testbed에서는 꺼져 있고 목록 기본 OG가 나간다(tasks/010 #32).
+  D1 binding `DB`가 둘 다 있을 때만 동작한다. `wrangler.jsonc`가 운영과 testbed 모두에
+  켜 둔다(2026-11-30, tasks/010 #32). 기록 셸 요청마다 D1을 한 행 읽는다.
 
 ## Main Worker
 

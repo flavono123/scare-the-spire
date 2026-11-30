@@ -134,8 +134,8 @@ async function main() {
   }
 
   // No network and no OG lookups: the Worker must answer from assets. The env below has neither
-  // DETAIL_SHELL_OG nor a DB binding, so record shells are served without OG enrichment, as in
-  // production (workers/detail-shell-og.ts).
+  // DETAIL_SHELL_OG nor a DB binding, so record shells are served without OG enrichment
+  // (production enriches them from D1; workers/detail-shell-og.ts).
   globalThis.fetch = (() => Promise.reject(new Error("network disabled in route coverage check"))) as typeof fetch;
   (globalThis as { HTMLRewriter?: unknown }).HTMLRewriter = class {
     on() {

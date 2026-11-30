@@ -48,7 +48,9 @@
     "API_WRITE_MODE_DEFAULT": "worker",
     "API_WRITE_SOURCE_DEFAULT": "d1",
     "API_IDENTITY_MODE_DEFAULT": "cookie",
-    "LEGACY_HOST_REDIRECT": "https://scare-the-spire.com"
+    "LEGACY_HOST_REDIRECT": "https://scare-the-spire.com",
+    // Record shells (/this-or-that/<id> etc.) get the record's own OG from one D1 row read (workers/detail-shell-og.ts).
+    "DETAIL_SHELL_OG": "d1"
   },
   // Step 2 1-minute D1 sync (docs/supabase-exit/D1_SCHEMA_DESIGN.md 5.3). A no-op unless
   // API_RUNTIME_FLAGS is "d1" and runtime_flags sync.enabled is on; API_SUPABASE_SECRET_KEY is a secret.
@@ -104,7 +106,8 @@
         "API_WRITE_MODE_DEFAULT": "worker",
         "API_WRITE_SOURCE_DEFAULT": "d1",
         "API_IDENTITY_MODE_DEFAULT": "cookie",
-        "LEGACY_HOST_REDIRECT": ""
+        "LEGACY_HOST_REDIRECT": "",
+        "DETAIL_SHELL_OG": "d1"
       },
       "triggers": {
         "crons": ["* * * * *"]
