@@ -266,6 +266,7 @@
 68. **역사 강의서 런을 내렸다 다시 공유하면 좋아요·댓글 수가 0부터 다시 셈**. 공유를 지우고 같은 런을 다시 올리면 `runs.like_count`·`comment_count`가 0으로 시작한다. 그런데 그 런의 좋아요·댓글 행(`history-course:<id>` 스레드)은 남아 있다. 역사 강의서 목록은 행을 직접 세어 맞게 보이지만, 조각모음 게시판의 역사 강의서 항목과 그 정렬(추천순·댓글순)은 어긋난 열을 쓴다. 근거: `docs/supabase-exit/d1-schema/notes/inventory-runs-profile.md`(D1 설계 조사, 화면으로는 확인하지 않음). D1 이관 5단계에 그 런의 좋아요나 댓글이 바뀌면(다시 올린 런은 올릴 때) 행 수로 맞춰진다. 그 뒤 활동이 없는 런에는 복사한 수가 남는다(`D1_SCHEMA_DESIGN.md` 2.3절, 10.1절).
     - https://scare-the-spire.flavono123.workers.dev/defragment
     - 처리(2026-11-15): D1 쓰기는 이미 맞춘다(`workers/api/d1-write/context.ts`의 `ownerCopyStatement`가 스레드 수를 글에 복사). 남은 것은 5단계 전에 다시 올렸고 그 뒤 활동이 없는 런의 옛 값이다. 운영 D1에서 어긋난 런이 있는지 세어야 알 수 있고, 값을 고치려면 운영 D1 쓰기 승인이 필요하다. 확인하지 않았다.
+    - 처리(2026-11-30): 해소. 운영 D1을 읽기만 해서 셌다. 글 8종 871개(역사 강의서 585개)의 `like_count`·`comment_count`가 스레드 값과 모두 같고, 스레드 318개도 실제 `likes`·`comments` 행 수와 모두 같다. 고칠 값이 없다.
 69. **꺼져 있는 상세 OG 코드가 없는 표를 읽음**. `workers/detail-shell-og.ts:460`이 어려운 결정 글을 `decisions_posts`에서 찾는데, 실제 표는 `decisions_decisions_posts`다. 지금은 상세 OG가 꺼져 있어(Worker에 Supabase 변수가 없음) 드러나지 않는다. 켜거나 D1로 옮길 때 같이 고친다.
     - https://scare-the-spire.flavono123.workers.dev/decisions-decisions
     - 덧붙임(2026-11-09, Supabase 이관 6단계): D1으로 옮기면서도 지금과 같게 질의 없이 null로 두었다(`workers/detail-shell-og.ts`의 decisions-decisions 분기). 고칠 때는 D1 `post_decisions_decisions`에서 읽고 이미지 규칙도 새로 정해야 한다. 옛 코드가 쓰던 `situation_character` 열은 실제 표에도 없다.
