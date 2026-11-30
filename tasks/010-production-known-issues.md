@@ -331,3 +331,8 @@
     - 열린 채 남는 요청: testbed `/ja/compendium/cards/abrasive?_rsc=…`, 운영 `/ja/compendium/characters/fool?_rsc=…`·`/ja/compendium/cards/wah_symphony?_rsc=…`(Supabase를 막은 Playwright, 로드 후 15초). curl로는 둘 다 0.3초 만에 404(`x-cf-static-page: not-found`).
     - 페이지에 그 주소의 `<a>`는 없다. 어디서 prefetch하는지는 찾지 않았다. `/en` 같은 페이지는 열린 요청이 없다.
     - https://scare-the-spire.flavono123.workers.dev/ja/this-or-that/00000000-0000-4000-8000-000000000000
+
+### 2026-11-30 정기 배포 모바일 QA에서 추가
+
+81. **고대의 존재 상세의 유물 선택지 패널이 휴대폰 폭에서 장면 밖으로 넘쳐 아래 대사 영역을 덮음**. 다브처럼 유물이 많은 고대의 존재에서 선택지 패널이 장면 상자 높이를 넘고, 그 아래 대사 섹션의 첫 방문·재방문·캐릭터 탭이 패널 밑에 깔려 눌리지 않는다. 운영(`scare-the-spire.com`)에서도 같다(mobile-viewport-qa 8개 프리셋 모두 covered control 57건). 이번 배포가 만든 문제는 아니다.
+    - https://scare-the-spire.com/compendium/ancients/darv (390x844 등 모든 휴대폰 프리셋)
