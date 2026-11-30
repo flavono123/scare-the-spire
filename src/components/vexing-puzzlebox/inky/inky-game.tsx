@@ -54,6 +54,8 @@ import { DEFAULT_SPEED, HIDDEN_RUN, InkyBlankTile, hintRotation, useRotationTick
 
 const SPEEDS = [1, 2, 4, 8, 16] as const;
 const CARD_WIDTH = 300;
+/** Below 340px a 300px card in its padded table is wider than the screen. */
+const NARROW_CARD_WIDTH = 260;
 const HEART_SRC = "/images/sts2/ui/topbar/top_bar_heart.png";
 
 const CURSE_ICON = "/images/game-assets/card-library/filter_curse.webp";
@@ -117,6 +119,8 @@ function subscribeQuery(query: string) {
 }
 const subscribeWide = subscribeQuery(WIDE_QUERY);
 const subscribeStage = subscribeQuery(STAGE_QUERY);
+const NARROW_QUERY = "(max-width: 339px)";
+const subscribeNarrow = subscribeQuery(NARROW_QUERY);
 
 interface Flight {
   id: number;
@@ -301,6 +305,9 @@ export default function InkyGame({
   const inkletIconRef = useRef<HTMLDivElement>(null);
   const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE_QUERY).matches, () => true);
   const stage = useSyncExternalStore(subscribeStage, () => window.matchMedia(STAGE_QUERY).matches, () => true);
+  const cardWidth = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW_QUERY).matches, () => false)
+    ? NARROW_CARD_WIDTH
+    : CARD_WIDTH;
   /** Where the Inklet is on this screen: its stage under the inputs, or its icon in the word row. */
   const inkletAnchor = () => inkletRef.current ?? inkletIconRef.current;
   const [status, setStatus] = useState<Status>(played.status);
@@ -754,15 +761,15 @@ export default function InkyGame({
           <div
             ref={cardRef}
             data-inky-tour="card"
-            className="relative rounded-2xl px-8 py-6"
+            className="relative rounded-2xl px-3 py-6 sm:px-8"
             style={{ background: "radial-gradient(circle at 50% 40%, #4a4f5c 0%, #262a33 75%)" }}
           >
             {hurt > 0 && <div key={`hurt-${hurt}`} className="beta-quiz-hurt pointer-events-none absolute inset-0 z-10 rounded-2xl" aria-hidden="true" />}
             <div ref={tileRef}>
               {status === "playing" ? (
-                <InkyBlankTile cards={cards} answer={answer} hints={hints} tick={tick} width={CARD_WIDTH} descriptionMask={descriptionMask} />
+                <InkyBlankTile cards={cards} answer={answer} hints={hints} tick={tick} width={cardWidth} descriptionMask={descriptionMask} />
               ) : (
-                <CardTile card={answer} showUpgrade={false} showBeta={false} width={CARD_WIDTH} interactive={false} />
+                <CardTile card={answer} showUpgrade={false} showBeta={false} width={cardWidth} interactive={false} />
               )}
             </div>
           </div>
