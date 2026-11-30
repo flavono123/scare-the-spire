@@ -1,12 +1,13 @@
 # Task 010: 운영에도 있는 기존 문제 모음
 
-## 상태: 수정 완료 후 사용자 검수 대기 (2026-11-02, 2026-11-15 2차, 미배포)
+## 상태: 수정 완료 후 사용자 검수 대기 (2026-11-02, 2026-11-15 2차, 2026-11-30 3차)
 
 - 고침: #1~20, #22, #24~31, #33~37, #39~41, #43, #44, #46~59, #61.
 - 이미 고쳐짐: #19, #21, #38. 재현 안 됨: #23(동시 4회 전부 200, 드문 500이 사라졌다고 단정은 못 함).
 - 결정 대기: #32(기록별 OG, 요청마다 Supabase 조회), #42(Realtime publication), #45(DB 낮은 항목), #60(Free 인스턴스, Pro 사용 안 함).
 - 2026-11-15 2차: #62~79를 훑었다. 고침: #63~66, #69, #71~74, #77~79. 해소(이미 고쳐짐·구조로 해결): #70, #75, #76. 버그 아님: #62.
   마이그레이션만 만들고 적용 안 함: #67. 남은 것: #68(운영 D1 값 확인), #32·#42·#45·#60(결정 대기), #23(재현 안 됨). 각 항목의 '처리' 줄을 본다.
+- 2026-11-30 3차: #23(asset 5xx 한 번 재시도), #32(기록 OG 켬), #68(운영 D1 대조 이상 없음), #80(게임 전용 언어 배달부·프로필 링크), #81(고대의 존재 휴대폰 배치) 고침. #42·#45·#60은 Supabase 퇴역으로 해소, #67은 Supabase 일시정지로 해소 예정.
 - 아래 목록은 기록으로 남긴다. 수정 내용은 `docs/release/UNRELEASED.md`의 known-issues-fixes에 있다.
 
 ## 분류
@@ -179,6 +180,7 @@
     - https://scare-the-spire.flavono123.workers.dev/c-c-c-combo
     - 원인 추정: 해당 표가 `supabase_realtime` publication에 없다(저장소 마이그레이션에는 `defragment_posts` 추가만 있음). live DB의 publication은 확인하지 못했다.
     - 덧붙임(2026-11-06, Supabase 이관 조사): 0단계 백업의 publication 목록에도 `defragment_posts` 하나뿐이라 실시간 갱신은 한 번도 동작하지 않았다. 남은 부작용은 채널 join이 실패하거나 10초를 넘기면 이미 받은 피드를 unavailable로 덮는 것이다(`use-toybox-feed.ts:128-132`, Supabase를 막은 브라우저 QA에서도 재현). 결정: 이관 1단계의 api 경로는 채널을 열지 않는다. legacy 경로는 이 목록을 고칠 때 채널을 없애는 쪽으로 정리한다.
+    - 처리(2026-12-01): 해소. Realtime 채널은 6단계에서 지웠고 Supabase는 7단계로 퇴역했다(main Worker에 Supabase 경로 없음, `bab11aaf`).
 43. **`scripts/encounter-compositions.spec.ts`의 기대값이 낡음**(고유 전투 배경 수 11, 기대 17, 16행). 화면 버그는 아니다. CI에 없어 드러나지 않았다.
     - https://scare-the-spire.flavono123.workers.dev/compendium/encounters
     - 원인: `c946b7d3`이 바이트가 같은 배경을 한 파일로 합치면서 고유 배경이 17개에서 11개가 됐고(그림은 그대로) 스펙을 고치지 않았다. 기대값을 11로 바꾸면 나머지 단언은 통과한다.
@@ -190,6 +192,7 @@
     - `transfigure_posts_extra_variants_shape` CHECK가 `octet_length(extra_variants::text)`라 좋아요마다 직렬화한다.
     - `comments.parent_id`·`meta`는 앱이 쓰지 않는데 클라이언트가 쓸 수 있다. `parent_id`는 다른 스레드의 댓글도 가리킬 수 있다.
     - likes·votes·리액션의 `created_at`, 글 INSERT의 `id`는 여전히 클라이언트가 정할 수 있다.
+    - 처리(2026-12-01): 해소. 모두 Supabase 쪽 RPC·CHECK·RLS 항목이다. D1 쓰기는 Worker가 `created_at`을 서버 시각으로 넣고, 댓글 INSERT에는 `parent_id`·`meta` 열이 없다. 남은 것은 글 `id`를 클라이언트가 UUID로 정할 수 있는 것인데, 재시도 멱등을 위한 설계이고 형식·중복을 검사한다.
 46. **목록 모달 데이터 chunk가 응답하지 않으면 '불러오는 중...'에서 끝나지 않음**. 실패 응답이 아니라 무응답이면 묶음 3의 실패 안내와 다시 시도 버튼도 나오지 않는다. Esc, ✕, 뒤로가기, 새로고침으로는 빠져나온다.
     - https://scare-the-spire.flavono123.workers.dev/compendium/relics
     - 원인: `src/lib/compendium-data-chunks.ts`의 `fetchChunk`에 시간 제한이 없고, `chunkPromises`가 끝나지 않은 promise를 계속 들고 있다.
@@ -234,6 +237,7 @@
 60. **Supabase Free 인스턴스가 메모리와 디스크 I/O 부족으로 주기적으로 멈춤**. 로그 기준 구간(KST): 10-28 22:10~10-29 02:30, 10-31 00:20~02:30, 10-31 23:35~11-01 02:55, 11-02 09:47~09:52(5xx 없이 6~24초 지연). 멈춘 동안 시스템 카탈로그 조회도 10~22초 걸렸고, 시작 직전 요청이 5분당 50개 미만인 구간도 있어 요청량이나 특정 앱 쿼리 탓이 아니다. 메모리 428 MB, 스왑 약 480 MB 사용, 부팅 47일간 스왑 인 약 5.3 TB, 디스크 읽기 약 47 TB(DB는 49 MB), iowait 2.18%(CPU steal 0, OOM 0). 원인 판단은 추론이며 EBS 버스트 잔량은 직접 보지 못했다.
     - https://supabase.com/dashboard/project/vhscirjiywwmwlafkhjh
 
+    - 처리(2026-12-01): 해소. 운영은 2026-11-19부터 Supabase를 쓰지 않고, 7단계 정리가 2026-12-01 배포됐다. 프로젝트 일시정지는 사용자 대시보드 로그인 대기.
 ### 2026-11-02 배포 뒤 추가
 
 61. **sitemap의 `lastmod`에 미래 날짜가 나옴**. `/patches`, `/patches/changes`, `/patches/2026-11-12`와 각 영어판 6줄이 빌드 시점보다 뒤인 2026-11-12다.
@@ -263,6 +267,7 @@
 
 67. **이아저? 월드컵 플레이 기록 전체가 누구에게나 열려 있음**. https://scare-the-spire.flavono123.workers.dev/this-or-that/tournament 의 플레이가 쌓이는 `favorite_tournament_plays`의 SELECT 정책 `favorite_tournament_plays_read`가 `TO public USING (true)`라, 공개 anon 키만 있으면 모든 사람의 플레이(`user_id`, 대진 `matches`, 우승 후보)를 읽을 수 있다. 앱은 이 표를 읽지 않는다(쓰기는 RPC `complete_favorite_tournament_play`, 읽기는 dev 관리 지표의 service 키뿐). 고치는 방법은 정책 삭제. 근거: `docs/supabase-exit/CLEANUP_AUDIT.md` 3.4절.
     - 처리(2026-11-15): 마이그레이션을 만들었고 적용하지 않았다(`ac1087ab`, `20261115000000_drop_favorite_tournament_plays_read.sql`: 정책과 anon·authenticated select 권한 삭제, 되돌리기 `docs/release/favorite-plays-read/`). 읽는 앱이 없어 배포 순서와 무관하다. 운영 DB 적용은 승인이 필요하다.
+    - 처리(2026-12-01): 마이그레이션은 적용하지 않는다. Supabase 프로젝트를 일시정지하면 anon 키로 읽을 길이 없어진다. 일시정지 전까지는 남아 있다(사용자 대시보드 로그인 대기).
 68. **역사 강의서 런을 내렸다 다시 공유하면 좋아요·댓글 수가 0부터 다시 셈**. 공유를 지우고 같은 런을 다시 올리면 `runs.like_count`·`comment_count`가 0으로 시작한다. 그런데 그 런의 좋아요·댓글 행(`history-course:<id>` 스레드)은 남아 있다. 역사 강의서 목록은 행을 직접 세어 맞게 보이지만, 조각모음 게시판의 역사 강의서 항목과 그 정렬(추천순·댓글순)은 어긋난 열을 쓴다. 근거: `docs/supabase-exit/d1-schema/notes/inventory-runs-profile.md`(D1 설계 조사, 화면으로는 확인하지 않음). D1 이관 5단계에 그 런의 좋아요나 댓글이 바뀌면(다시 올린 런은 올릴 때) 행 수로 맞춰진다. 그 뒤 활동이 없는 런에는 복사한 수가 남는다(`D1_SCHEMA_DESIGN.md` 2.3절, 10.1절).
     - https://scare-the-spire.flavono123.workers.dev/defragment
     - 처리(2026-11-15): D1 쓰기는 이미 맞춘다(`workers/api/d1-write/context.ts`의 `ownerCopyStatement`가 스레드 수를 글에 복사). 남은 것은 5단계 전에 다시 올렸고 그 뒤 활동이 없는 런의 옛 값이다. 운영 D1에서 어긋난 런이 있는지 세어야 알 수 있고, 값을 고치려면 운영 D1 쓰기 승인이 필요하다. 확인하지 않았다.
