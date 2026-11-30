@@ -27,6 +27,9 @@ export const SHUFFLE_GRIP_MS = APPROACH_MS;
 export const SHUFFLE_RELEASE_MS = APPROACH_MS + CARRY_MS;
 export const SHUFFLE_TOTAL_MS = TOTAL_MS;
 
+/** The shuffle still on screen: a new one replaces it, so rapid shuffles never stack hands (iOS kills the tab). */
+let active: { layer: HTMLElement; carries: Animation[] } | null = null;
+
 export type ShuffleMove = {
   element: HTMLElement;
   from: DOMRect;
@@ -97,6 +100,11 @@ function handImage(src: string, scale: number): HTMLImageElement {
  * The tiles must already sit in their new slots; they are drawn back to `from` until gripped.
  */
 export function playShuffleHands(moves: ShuffleMove[]): void {
+  if (active) {
+    active.layer.remove();
+    for (const carry of active.carries) carry.cancel();
+    active = null;
+  }
   if (moves.length === 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const board = moves.reduce<DOMRect>((box, move) => {
     const left = Math.min(box.left, move.from.left);
@@ -111,6 +119,8 @@ export function playShuffleHands(moves: ShuffleMove[]): void {
   layer.dataset.shuffleHands = String(moves.length);
   layer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:790;overflow:hidden";
   document.body.append(layer);
+  const current = { layer, carries: [] as Animation[] };
+  active = current;
 
   let longest = 0;
   for (const move of moves) {
@@ -166,11 +176,15 @@ export function playShuffleHands(moves: ShuffleMove[]): void {
       [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }],
       { duration: CARRY_MS, delay: delay + APPROACH_MS, easing: SINE_IN_OUT, fill: "backwards" },
     );
+    current.carries.push(carry);
     carry.finished.then(() => {
       move.element.style.zIndex = "";
     }, () => {
       move.element.style.zIndex = "";
     });
   }
-  window.setTimeout(() => layer.remove(), longest + 50);
+  window.setTimeout(() => {
+    layer.remove();
+    if (active === current) active = null;
+  }, longest + 50);
 }
