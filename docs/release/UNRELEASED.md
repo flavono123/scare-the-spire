@@ -147,6 +147,12 @@
 - QA: 위 경로(로컬 dev), `validate-sts2-ancient-dialogue.ts`, `codex:validate`. 확인 못 함: 캐릭터 상세의 아키텍트 탭 아이콘은 여전히 글자(아키텍트 그림 없음).
 - Commits: `43ddde3d`.
 
+### v0114-followups
+- Feature: 놓친 v0.114 후작업. 역사 강의서 작은 카드의 색·희귀도·유형을 커밋된 사본 대신 `static:data`가 백과사전 카드에서 만든다(`src/generated/history-card-visuals.json`). 황제 게의 권능·밴텀의 권능 설명의 숫자(판금 7, 미끈거림 1·2). 질긴 생존력 등 `{OwnerName}` 파워가 저장된 옛 문구 대신 게임 언어 문구(게임 전용 언어에서 한국어로 나오던 21종 포함). 신비의 형상 파워 아이콘.
+- Expect: 풀 런 덱에서 궁술·모티프 희귀, 폭발성 화살·묵직한 사격·화살통 고급, 낙관·이중 사격 표시. /compendium/dominions/kaiser_crab "판금을 7", /compendium/dominions/vantom "1"·"2". /compendium/powers/mythic_form 아이콘.
+- QA: 로컬 dev 위 경로, `check-history-card-lookup.ts`, 생성 결과를 옛 사본과 비교(다른 줄은 v0.114 변경 7개 + 괴짜 과학 기본 유형). 확인 못 함: 실제 풀 런 화면(로컬 API 없음).
+- Commits: `9e33ea62`, `42e275f5`, `50ab027b`, `66e0af14`.
+
 ### v0113-codex-backfill
 - Feature: v0.113.0 백과사전 백필(worktree `v0113-codex-backfill`을 `a822bf5c`로 병합). 새 캐릭터 풀(6번째 캐릭터: 타입·카드 타일 프레임·에너지 아이콘·필터·`[fool]` 색·캐릭터 페이지), 신규 카드 121·유물 17·포션 3·파워 39·이벤트 5·에포크 9·몬스터 2, 기존 카드 43장 갱신, 변경 기록(카드·유물·몬스터·이벤트·포션·파워), 베타 그림만 있는 유물·파워·에포크의 그림 표시, 티어 리스트·페이지스톰의 노랑/풀 색, 영문 짧은 이름 Fool, 패치 줄 생성과 옛 패치노트 공식 개명 반영, 패치 이력 인덱스 재검증(no-cache). 드레드 모드 값을 걸러 내도록 몬스터·조우 파서 수정.
 - Expect: /compendium/characters에 풀이 6번째로 나오고 /compendium/characters/fool이 체력 77·골드 99·시작 덱을 보인다. /compendium/cards?card=FOOLISH_SHOT 모달이 풀 프레임으로 뜬다. /compendium/relics?relic=bath_robes가 베타 그림으로 뜬다. /patches/0.113.0의 새 이름이 모두 링크된다. /compendium/monsters/infested_prism 패치 이력에 v0.113.0이 있다. 옛 버전 선택 시 새 카드·유물이 보이지 않는다. 정적 파일은 약 16,000개.
