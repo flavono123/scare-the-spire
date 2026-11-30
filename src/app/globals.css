@@ -1729,6 +1729,11 @@
   animation: nav-attention-ripple-new 1.6s ease-out infinite;
 }
 
+/* A new-post pip next to a new-service pip overlaps it half a dot to the left, so both read. */
+.nav-attention-dot.nav-attention-dot-new + .nav-attention-dot {
+  right: 0.3rem;
+}
+
 /* Unchecked inquiry pip (dev): red, larger and faster than the other pips, so it reads first. */
 @keyframes nav-attention-ripple-inbox {
   0% {

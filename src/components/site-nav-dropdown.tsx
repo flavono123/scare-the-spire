@@ -110,9 +110,8 @@ export function SiteNavDropdown({
               height={28}
               className="h-full w-full rounded-sm object-contain brightness-90 transition-all hover:brightness-110 group-open:brightness-125"
             />
-            {newService ? (
-              <NavAttentionDot tone="new-service" />
-            ) : (attention || attentionMarker) && (
+            {newService && <NavAttentionDot tone="new-service" />}
+            {(attention || attentionMarker) && (
               <NavAttentionDot marker={attentionMarker} dormant={Boolean(attentionMarker) && !attention} />
             )}
           </span>

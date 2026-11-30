@@ -139,9 +139,8 @@ export function SiteTopBar({
 
         <details data-top-bar-popover="menu" data-static-nav-dropdown data-href={menu.allHref} className={POPOVER_CLASS}>
           <PopoverButton icon="/images/sts2/ui/topbar/top_bar_map.png" label={menu.label}>
-            {menuHasNew ? (
-              <NavAttentionDot tone="new-service" />
-            ) : (menu.attention || menu.attentionMarker) && (
+            {menuHasNew && <NavAttentionDot tone="new-service" />}
+            {(menu.attention || menu.attentionMarker) && (
               <NavAttentionDot marker={menu.attentionMarker} dormant={!menu.attention} />
             )}
           </PopoverButton>
