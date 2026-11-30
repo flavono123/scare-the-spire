@@ -11,7 +11,6 @@ import { serviceMessages } from "@/messages/service";
 import { DEBATE_TOKEN_SRC } from "@/lib/debate";
 import { COLORFUL_PHILOSOPHERS_DEV_HREF } from "@/lib/colorful-philosophers";
 import { PAGESTORM_TOKEN_SRC } from "@/lib/pagestorm";
-import { isLatestByrdispatchNewSection } from "@/lib/toy-box-news";
 import { navSeenIdForHref } from "@/lib/nav-seen";
 import {
   PLACES,
@@ -50,7 +49,7 @@ export type Sts2NavItem = {
   labelKey: CodexLabelKey;
   icon: string;
   iconClassName?: string;
-  byrdispatchSectionTitle?: string;
+  isNew?: boolean;
 };
 
 export const sts2NavItems: readonly Sts2NavItem[] = placesInArea("sts2").map((place) => {
@@ -61,7 +60,7 @@ export const sts2NavItems: readonly Sts2NavItem[] = placesInArea("sts2").map((pl
     labelKey: labelKey as CodexLabelKey,
     icon: place.token,
     iconClassName: place.tokenClassName,
-    byrdispatchSectionTitle: place.byrdispatchSectionTitle,
+    isNew: placeIsNew(place),
   };
 });
 
@@ -216,7 +215,7 @@ export const gameOnlyLanguageNavLocales = [
 ] as const satisfies readonly GameLocale[];
 
 export function localizeCodexNavItems<
-  T extends { href: string; labelKey: CodexLabelKey; icon: string; iconClassName?: string; byrdispatchSectionTitle?: string },
+  T extends { href: string; labelKey: CodexLabelKey; icon: string; iconClassName?: string; isNew?: boolean },
 >(
   items: readonly T[],
   serviceLocale: ServiceLocale,
@@ -232,7 +231,7 @@ export function localizeCodexNavItems<
     icon: item.icon,
     iconClassName: item.iconClassName,
     // NEW until the next byrdispatch, like a new Toy Box service.
-    isNew: item.byrdispatchSectionTitle ? isLatestByrdispatchNewSection(item.byrdispatchSectionTitle) : undefined,
+    isNew: item.isNew || undefined,
   }));
 }
 

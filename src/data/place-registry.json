@@ -201,8 +201,7 @@
         "codex": "blitzShop"
       },
       "token": "/images/sts2/blitz-merchant/entries/entry_card_rewards.webp",
-      "art": "/images/sts2/blitz-merchant/entries/entry_relic.webp",
-      "byrdispatchSectionTitle": "블리츠 상점"
+      "art": "/images/sts2/blitz-merchant/entries/entry_relic.webp"
     },
     {
       "id": "sts2-dominions",
@@ -212,8 +211,7 @@
         "codex": "dominions"
       },
       "token": "/images/sts2/bosses/queen_boss.webp",
-      "art": "/images/sts2/bosses/waterfall_giant_boss.webp",
-      "byrdispatchSectionTitle": "드레드 권능"
+      "art": "/images/sts2/bosses/waterfall_giant_boss.webp"
     },
     {
       "id": "sts2-pets",
@@ -223,8 +221,7 @@
         "codex": "pets"
       },
       "token": "/images/sts2/monsters-render/osty.webp",
-      "art": "/images/sts2/monsters-render/wuppy.webp",
-      "byrdispatchSectionTitle": "펫"
+      "art": "/images/sts2/monsters-render/wuppy.webp"
     },
     {
       "id": "sts1-characters",
@@ -441,8 +438,7 @@
       },
       "token": "/images/sts2/powers/focus_power.webp",
       "art": "/images/sts2/cards/defragment.webp",
-      "createdAt": "2026-08-20",
-      "byrdispatchSectionTitle": "조각모음"
+      "createdAt": "2026-08-20"
     },
     {
       "area": "toybox",
@@ -465,7 +461,6 @@
       "token": "/images/sts2/badges/ccccombo.webp",
       "art": "/images/sts2/events/amalgamator.webp",
       "createdAt": "2026-07-24",
-      "byrdispatchSectionTitle": "코오오옴보",
       "fold": true
     },
     {
@@ -478,7 +473,6 @@
       "token": "/images/sts2/relics/choices_paradox.webp",
       "art": "/images/sts2/events/this_or_that.webp",
       "createdAt": "2026-07-09",
-      "byrdispatchSectionTitle": "이거 아님 저거?",
       "search": {
         "ko": "게임 요소 비교 이거저거 선택 이거 저거 카드 유물 포션 이벤트",
         "en": "resource comparison thisat this that card relic potion event"
@@ -496,7 +490,6 @@
       "createdAt": "2026-08-29",
       "parent": "this-or-that",
       "menuHidden": true,
-      "byrdispatchSectionTitle": "이아저? 월드컵",
       "exactRoute": true,
       "search": {
         "ko": "게임 요소 토너먼트 이아저 월드컵 이상형 월드컵 강장제 대진 우승 승률",
@@ -514,7 +507,6 @@
       "token": "/images/sts2/relics/history_course.webp",
       "art": "/images/sts2/events/war_historian_repy.webp",
       "createdAt": "2026-06-18",
-      "byrdispatchSectionTitle": "역사 강의서",
       "search": {
         "ko": "런 리플레이 시드 공유 카드 유물 뱃지 보상 run history seed replay card relic badge",
         "en": "run history seed sharing replay card relic badge reward"
@@ -543,7 +535,6 @@
       "art": "/images/sts2/cards/decisions_decisions.webp",
       "createdAt": "2026-08-26",
       "parent": "defragment",
-      "byrdispatchSectionTitle": "어려운 결정",
       "exactRoute": true,
       "search": {
         "ko": "티어 보드 카드 유물 포션 랭킹 가이드 어려운 결정 버퍼",
@@ -561,7 +552,6 @@
       "art": "/images/sts2/cards/pagestorm.webp",
       "createdAt": "2026-09-01",
       "parent": "defragment",
-      "byrdispatchSectionTitle": "서류 폭풍",
       "search": {
         "ko": "게임 요소로 문서 쓰기 서류 폭풍 pagestorm paper",
         "en": "write a document with game elements pagestorm"

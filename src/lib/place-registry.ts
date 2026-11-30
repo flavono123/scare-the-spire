@@ -64,6 +64,7 @@ export type Place = {
   menuHidden?: boolean;
   /** Ship date; Toy Box services list newest first. */
   createdAt?: string;
+  /** The byrdispatch `(new)` heading that marks this place NEW; defaults to its Korean name. */
   byrdispatchSectionTitle?: string;
   /** Announced as new until a later byrdispatch than this date is published. */
   announceNewThrough?: string;
@@ -243,7 +244,12 @@ export function placeCodexKey(place: Place): CodexMessageKey | null {
     : null;
 }
 
+/** The byrdispatch heading that announces this place: an explicit title, else its Korean name. */
+export function placeByrdispatchTitle(place: Place): string {
+  return place.byrdispatchSectionTitle ?? placeLabel(place, "ko", "kor");
+}
+
 export function placeIsNew(place: Place): boolean {
   if (place.announceNewThrough && isLatestByrdispatchOnOrBefore(place.announceNewThrough)) return true;
-  return Boolean(place.byrdispatchSectionTitle && isLatestByrdispatchNewSection(place.byrdispatchSectionTitle));
+  return isLatestByrdispatchNewSection(placeByrdispatchTitle(place));
 }

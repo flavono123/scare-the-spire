@@ -1,16 +1,16 @@
 /**
  * Release helper: suggests which places should carry NEW in this release's byrdispatch.
  * A place added to src/data/place-registry.json since the last production deploy should have a
- * `byrdispatchSectionTitle` and a matching `### <title> (new)` section; a `(new)` section that no
- * place points at lights nothing. Prints suggestions only; never edits files.
+ * `### <its Korean name> (new)` section (or its `byrdispatchSectionTitle`); a `(new)` section that no
+ * place matches lights nothing. Prints suggestions only; never edits files.
  *
  *   pnpm byrdispatch:new-check [--base <sha>]
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { getLatestByrdispatchEntry } from "../src/lib/byrdispatch";
+import { PLACES, placeByrdispatchTitle } from "../src/lib/place-registry";
 
-type RegistryPlace = { id: string; label?: { ko?: string }; byrdispatchSectionTitle?: string; menuHidden?: boolean };
+type RegistryPlace = { id: string };
 
 const REGISTRY = "src/data/place-registry.json";
 
@@ -37,9 +37,8 @@ async function main() {
   } catch {
     // The registry did not exist at base (added 2026-11-22), so there is nothing to diff against.
   }
-  const now = placesAt(readFileSync(REGISTRY, "utf8"));
   const beforeIds = new Set(before?.map((place) => place.id));
-  const added = before ? now.filter((place) => !beforeIds.has(place.id)) : [];
+  const added = before ? PLACES.filter((place) => !beforeIds.has(place.id)) : [];
 
   const latest = await getLatestByrdispatchEntry();
   const newTitles = new Set(latest?.regularSections.filter((s) => s.statuses.includes("new")).map((s) => s.title) ?? []);
@@ -50,16 +49,13 @@ async function main() {
   const suggestions: string[] = [];
   if (!latest || latest.date < baseDate) suggestions.push("Write this release's byrdispatch first: the latest one predates the last deploy.");
   for (const place of added) {
-    const name = place.label?.ko ?? place.id;
-    if (!place.byrdispatchSectionTitle) {
-      suggestions.push(`NEW? ${place.id} (${name}) is new since the last deploy: set byrdispatchSectionTitle and add "### ${name} (new)".`);
-    } else if (!newTitles.has(place.byrdispatchSectionTitle)) {
-      suggestions.push(`NEW? ${place.id}: add "### ${place.byrdispatchSectionTitle} (new)" to the byrdispatch.`);
-    }
+    const title = placeByrdispatchTitle(place);
+    if (!newTitles.has(title)) suggestions.push(`NEW? ${place.id} is new since the last deploy: add "### ${title} (new)".`);
   }
-  const pointed = new Set(now.map((place) => place.byrdispatchSectionTitle).filter(Boolean));
   for (const title of newTitles) {
-    if (!pointed.has(title)) suggestions.push(`"${title} (new)" matches no place's byrdispatchSectionTitle, so no NEW marker shows for it.`);
+    const lit = PLACES.filter((place) => placeByrdispatchTitle(place) === title).map((place) => place.id);
+    console.log(`"${title} (new)" lights ${lit.length ? lit.join(", ") : "nothing"}`);
+    if (!lit.length) suggestions.push(`"${title} (new)" matches no place name or byrdispatchSectionTitle, so no NEW marker shows for it.`);
   }
 
   console.log(suggestions.length ? suggestions.map((line) => `- ${line}`).join("\n") : "NEW markers match the places added since the last deploy.");
