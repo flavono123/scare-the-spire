@@ -112,6 +112,7 @@ const staticNestedServicePages = [
 ] as const;
 const staticDetailShellSegment = "__id__";
 const staticServiceDetailShellSegments = [
+  "vexing-puzzlebox/inky",
   "chemical-x",
   "c-c-c-combo",
   "this-or-that",
@@ -432,6 +433,15 @@ function checkStaticDetailShellRouting(): void {
   assert(
     staticServiceDetailShellAssetPath("/defragment/not_a_service/abc", "rsc") === null,
     "Unknown 조각모음 service names must fail closed.",
+  );
+  assert(
+    staticServiceDetailShellAssetPath("/en/vexing-puzzlebox/inky/2026-11-30", "rsc")
+      === `/_cf_static_pages/en/vexing-puzzlebox/inky/${staticDetailShellSegment}.rsc`,
+    "잉크투성이 paths must rewrite to its static shell.",
+  );
+  assert(
+    staticServiceDetailShellAssetPath("/vexing-puzzlebox/inky/calendar/extra", "html") === null,
+    "Nested 잉크투성이 extra path segments must fail closed.",
   );
   assert(
     staticServiceDetailShellAssetPath("/this-or-that/tournament", "html") === null,

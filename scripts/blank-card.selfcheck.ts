@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cardKey, decodeShare, encodeShare, openPuzzleCount, puzzleDate } from "../src/lib/inky-daily";
+import { cardKey, decodeShare, encodeShare, openPuzzleCount, puzzleDate, puzzleOfDate } from "../src/lib/inky-daily";
 import { getCodexCards } from "../src/lib/codex-data";
 import {
   SCORE,
@@ -127,6 +127,9 @@ async function main() {
   assert.equal(openPuzzleCount(Date.parse("2026-11-30T15:00:00Z"), 656), 10);
   assert.equal(puzzleDate(1), "2026-11-22");
   assert.equal(puzzleDate(8), "2026-11-29");
+  assert.equal(puzzleOfDate("2026-11-29"), 8);
+  assert.equal(puzzleOfDate("2026-11-21"), null);
+  assert.equal(puzzleOfDate("2026-02-30"), null);
 
   console.log(`blank-card selfcheck ok (${pool.length} answers)`);
 }

@@ -30,6 +30,23 @@ export function puzzleDate(puzzle: number): string {
     .slice(0, 10);
 }
 
+/** The puzzle of a KST date ("2026-11-29" → 8); null for anything else. */
+export function puzzleOfDate(date: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const ms = Date.parse(`${date}T00:00:00Z`);
+  if (Number.isNaN(ms)) return null;
+  const puzzle = Math.round((ms - Date.parse(`${INKY_LAUNCH}T00:00:00Z`)) / DAY_MS) + INKY_PRELAUNCH + 1;
+  return puzzle >= 1 && puzzleDate(puzzle) === date ? puzzle : null;
+}
+
+const INKY_PATH = "/vexing-puzzlebox/inky";
+
+/** A page's 잉크투성이 root, with its locale prefix ("/en/vexing-puzzlebox/inky"). */
+export function inkyBasePath(pathname: string): string {
+  const at = pathname.indexOf(INKY_PATH);
+  return at < 0 ? INKY_PATH : pathname.slice(0, at + INKY_PATH.length);
+}
+
 /** The seed of a puzzle's opening fragment, the same for everyone. */
 export function puzzleSeed(puzzle: number): number {
   return Math.imul(puzzle, 0x9e3779b1) >>> 0;

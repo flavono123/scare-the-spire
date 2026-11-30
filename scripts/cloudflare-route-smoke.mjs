@@ -228,6 +228,8 @@ function mainCases() {
     ...page(`/defragment/history_course/${HISTORY_RUN_ID}`, "shell"),
     ...page(`/this-or-that/${MISSING_UUID}`, "shell"),
     ...page(`/this-or-that/tournament/${MISSING_UUID}`, "shell"),
+    ...page("/vexing-puzzlebox/inky/calendar", "shell"),
+    ...page("/en/vexing-puzzlebox/inky/2026-11-30", "shell"),
     ...page(`/transfigure/${MISSING_UUID}`, "shell"),
     ...page(`/decisions-decisions/${MISSING_UUID}`, "shell"),
     ...page(`/pagestorm/${MISSING_UUID}`, "shell"),
@@ -242,6 +244,7 @@ function mainCases() {
     ...missingPage(`/defragment/history_course/${HISTORY_RUN_ID}/extra`),
     ...missingPage(`/this-or-that/${MISSING_UUID}/extra`),
     ...missingPage(`/this-or-that/tournament/${MISSING_UUID}/extra`),
+    ...missingPage("/vexing-puzzlebox/inky/calendar/extra"),
     ...missingPage(`/this-or-that/worldcup/${MISSING_UUID}/extra`),
     {
       name: `/this-or-that/worldcup/${MISSING_UUID} document`,

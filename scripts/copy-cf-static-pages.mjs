@@ -239,8 +239,21 @@ function staticPageRelativePath(file) {
     && gameLocalePathSegments.has(parts[0])
     && parts[1] === "this-or-that"
     && parts[2] === "tournament";
+  const isDefaultInkyShell =
+    parsed.name === staticDetailShellSegment
+    && parts.length === 2
+    && parts[0] === "vexing-puzzlebox"
+    && parts[1] === "inky";
+  const isGameLocaleInkyShell =
+    parsed.name === staticDetailShellSegment
+    && parts.length === 3
+    && gameLocalePathSegments.has(parts[0])
+    && parts[1] === "vexing-puzzlebox"
+    && parts[2] === "inky";
   if (
-    isDefaultLocaleDetailShell
+    isDefaultInkyShell
+    || isGameLocaleInkyShell
+    || isDefaultLocaleDetailShell
     || isGameLocaleDetailShell
     || isDefaultFederatedDetailShell
     || isGameLocaleFederatedDetailShell

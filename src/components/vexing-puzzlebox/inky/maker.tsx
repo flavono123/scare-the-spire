@@ -4,11 +4,13 @@ import { useMemo, useRef, useState, type MouseEvent, type PointerEvent, type Rea
 import { CardTile } from "@/components/codex/card-tile";
 import { cardText, fragmentAt, randomFragment, textUnits, type CardText, type InkyLang } from "@/lib/blank-card";
 import type { CodexCard } from "@/lib/codex-types";
-import { cardKey, encodeShare } from "@/lib/inky-daily";
+import { cardKey, encodeShare, inkyBasePath } from "@/lib/inky-daily";
 import { serviceMessages } from "@/messages/service";
 import { GHOST_FILTER, GHOST_STROKE, GHOST_TEXT, HIDDEN_RUN } from "./inky-game";
 
 const TILE_WIDTH = 240;
+/** NCardHighlight.red: Color(0.83, 0, 0.33, 0.98). */
+const RED_HIGHLIGHT = "rgba(212, 0, 84, 0.98)";
 /** What an opening may show: 2–3 Hangul syllables or digits, or one English word (a number keeps the word beside it). */
 function followsRule(lang: InkyLang, picked: string[]): boolean {
   if (lang === "kor") return picked.length >= 2 && picked.length <= 3;
@@ -60,7 +62,8 @@ export function InkyMaker({
   const units = useMemo(() => (text ? textUnits(text) : []), [text]);
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
   const dragFrom = useRef<number | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
+  /** The link once copied; `failed` keeps it on screen to copy by hand. */
+  const [copied, setCopied] = useState<{ url: string; failed: boolean } | null>(null);
 
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -131,15 +134,15 @@ export function InkyMaker({
     const start = fragment.offsets[0];
     const code = encodeShare({ lang, cardKey: cardKey(card.id), start, length: fragment.offsets.at(-1)! - start + 1, sharedAt });
     const url = new URL(window.location.href);
+    url.pathname = `${inkyBasePath(url.pathname)}/${code}`;
     url.search = "";
     url.hash = "";
-    url.searchParams.set("s", code);
     try {
       await navigator.clipboard.writeText(url.toString());
+      setCopied({ url: url.toString(), failed: false });
     } catch {
-      // The link is still shown to copy by hand.
+      setCopied({ url: url.toString(), failed: true });
     }
-    setCopied(url.toString());
   };
 
   const blank: CodexCard | null = card && {
@@ -161,9 +164,8 @@ export function InkyMaker({
   return (
     <section className="mx-auto flex max-w-3xl flex-col gap-4">
       <style>{`
-        @keyframes inky-maker-invalid { 0%, 100% { box-shadow: 0 0 0 2px rgba(248,113,113,0.75), 0 0 22px 6px rgba(239,68,68,0.45); } 50% { box-shadow: 0 0 0 2px rgba(254,202,202,0.95), 0 0 34px 10px rgba(239,68,68,0.7); } }
-        .inky-maker-invalid { animation: inky-maker-invalid 1.4s ease-in-out infinite; }
-        .inky-maker-invalid::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(160deg, rgba(255,255,255,0.18), transparent 40%, rgba(239,68,68,0.12)); }
+        @keyframes inky-maker-flash { 0% { box-shadow: 0 0 20px 14px ${RED_HIGHLIGHT}; } 100% { box-shadow: 0 0 10px 7px ${RED_HIGHLIGHT}; } }
+        .inky-maker-invalid { animation: inky-maker-flash 450ms cubic-bezier(0.33, 1, 0.68, 1); }
       `}</style>
       <div className="flex flex-col gap-2">
         <div className="flex gap-2">
@@ -233,10 +235,18 @@ export function InkyMaker({
             </div>
             <div className="flex flex-col items-center gap-1.5">
               <div
-                className={`relative rounded-2xl px-5 py-4 ${ready ? "" : "inky-maker-invalid"}`}
+                className="rounded-2xl px-5 py-4"
                 style={{ background: "radial-gradient(circle at 50% 40%, #4a4f5c 0%, #262a33 75%)" }}
                 data-inky-maker-valid={ready}
               >
+                <div className="relative">
+                {/* NCardHighlight.red, the band a hand card shows when it can't be played; it flashes on. */}
+                <div
+                  key={ready ? "ok" : `bad-${fragment?.text ?? ""}`}
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${ready ? "opacity-0" : "inky-maker-invalid opacity-100"}`}
+                  style={{ borderRadius: (TILE_WIDTH - 40) * 0.06, boxShadow: `0 0 10px 7px ${RED_HIGHLIGHT}`, mixBlendMode: "plus-lighter" }}
+                />
                 <CardTile
                   card={blank}
                   showUpgrade={false}
@@ -249,6 +259,7 @@ export function InkyMaker({
                   descriptionMask={charMask(text, (offset) => (shown.has(offset) ? "shown" : "hidden"))}
                   layerFilterSuffix={{ character: GHOST_FILTER, rarity: GHOST_FILTER }}
                 />
+                </div>
               </div>
               <span className="text-xs text-zinc-500">{ui.makePreview}</span>
             </div>
@@ -259,9 +270,9 @@ export function InkyMaker({
             disabled={!ready}
             className="rounded bg-primary px-3 py-2 font-semibold text-black hover:brightness-110 disabled:opacity-40"
           >
-            {ui.copyLink}
+            {copied && !copied.failed ? ui.shareCopied : ui.copyLink}
           </button>
-          {copied && <p className="break-all text-xs text-zinc-400">{ui.copied.replace("{url}", copied)}</p>}
+          {copied?.failed && <p className="break-all text-xs text-zinc-400">{copied.url}</p>}
         </>
       ) : (
         <div className="mx-auto flex h-[336px] w-[240px] items-center justify-center rounded-xl border border-dashed border-zinc-700 text-sm text-zinc-500">

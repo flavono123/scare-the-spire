@@ -363,6 +363,10 @@ export default function InkyGame({
   const reported = useRef(played.status !== "playing");
   // A round finished here waits for the answer card to turn; a finished round opens with its result.
   const [finishedOnOpen] = useState(played.status !== "playing");
+  // A solve kills the Inklet (its own die clip); a solved round reopened finds it already down.
+  const inkletMove = status === "won"
+    ? { selectedMoveId: "die", selectedMoveNonce: 0, holdDeathPose: finishedOnOpen }
+    : { selectedMoveId: inkletAttack > 0 ? "ATTACK" : null, selectedMoveNonce: inkletAttack };
   useEffect(() => {
     if (status === "playing") return;
     const timer = window.setTimeout(() => setResultOpen(true), finishedOnOpen ? 300 : 1400);
@@ -835,7 +839,7 @@ export default function InkyGame({
               )}
             </div>
           </div>
-          {wide && !stage && status === "playing" && (
+          {wide && !stage && status !== "lost" && (
             // Under the card, where nothing grows (the inputs' column changes height as its lists open).
             // It talks from the empty space at its right, so the bubble never covers the card.
             <div className="pointer-events-none relative h-44 w-full" aria-hidden="true">
@@ -843,8 +847,7 @@ export default function InkyGame({
                 asset={inklet}
                 fallbackImageUrl={INKLET_FALLBACK}
                 monsterName={copy.inkletName}
-                selectedMoveId={inkletAttack > 0 ? "ATTACK" : null}
-                selectedMoveNonce={inkletAttack}
+                {...inkletMove}
                 showLoadingLabel={false}
                 className="relative h-full w-[9.5rem]"
               />
@@ -1121,8 +1124,7 @@ export default function InkyGame({
                 asset={inklet}
                 fallbackImageUrl={INKLET_FALLBACK}
                 monsterName={copy.inkletName}
-                selectedMoveId={inkletAttack > 0 ? "ATTACK" : null}
-                selectedMoveNonce={inkletAttack}
+                {...inkletMove}
                 showLoadingLabel={false}
                 className="relative h-full w-full"
               />

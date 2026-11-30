@@ -285,6 +285,21 @@ export function staticServiceDetailShellAssetPath(
     return null;
   }
 
+  // 잉크투성이 paths (a date, `calendar`, `make`, a shared code) all open its one shell.
+  if (
+    rest.length === 3
+    && rest[0] === "vexing-puzzlebox"
+    && rest[1] === "inky"
+    && isRecordIdSegment(rest[2])
+  ) {
+    return `/_cf_static_pages/${[
+      ...localePrefix,
+      "vexing-puzzlebox",
+      "inky",
+      STATIC_DETAIL_SHELL_SEGMENT,
+    ].join("/")}.${extension}`;
+  }
+
   // `/pagestorm/write` and friends are static pages, not record ids.
   if (isNestedStaticServicePage(rest)) return null;
 

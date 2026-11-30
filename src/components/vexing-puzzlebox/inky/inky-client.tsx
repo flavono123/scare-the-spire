@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import StaticImage from "@/components/ui/static-image";
 import { anchoredOpening, cardText, fragmentAt, replayRound, randomFragment, type InkyAnchor, type InkyLang } from "@/lib/blank-card";
 import { seededRandom } from "@/lib/beta-art-quiz";
 import type { InkyGameCopy } from "@/lib/borrowed-game-copy-types";
 import type { CodexCard, CodexKeyword, MonsterSpineAsset } from "@/lib/codex-types";
 import { switchGameLocalePath, type GameLocale } from "@/lib/i18n";
-import { INKY_PRELAUNCH, cardKey, decodeShare, openPuzzleCount, puzzleDate, puzzleSeed, type SharedPuzzle } from "@/lib/inky-daily";
+import { INKY_PRELAUNCH, cardKey, decodeShare, openPuzzleCount, puzzleDate, inkyBasePath, puzzleOfDate, puzzleSeed, type SharedPuzzle } from "@/lib/inky-daily";
 import {
   markInkyTutorialSeen,
   readInkyProgress,
@@ -34,8 +35,17 @@ const TUTORIAL_ICON = "/images/sts2/relics/storybook.webp";
 type View =
   | { kind: "puzzle"; puzzle: number }
   | { kind: "list" }
-  | { kind: "shared"; share: SharedPuzzle }
+  | { kind: "shared"; share: SharedPuzzle; code: string }
   | { kind: "make"; cardId?: string };
+
+
+/** Every view has its own path under the root: a date, `calendar`, `make`, `make-<card>`, a shared code. */
+function viewPath(view: View): string {
+  if (view.kind === "puzzle") return `/${puzzleDate(view.puzzle)}`;
+  if (view.kind === "list") return "/calendar";
+  if (view.kind === "shared") return `/${view.code}`;
+  return view.cardId ? `/make-${view.cardId.toLowerCase()}` : "/make";
+}
 
 /** A puzzle's KST date ("11월 29일", "Nov 29"): puzzles open at 0시 KST everywhere. */
 function formatDate(date: string, lang: InkyLang): string {
@@ -75,6 +85,87 @@ function StatusMark({ status, labels }: { status: PuzzleStatus; labels: Record<P
     <span title={label} aria-label={label} role="img" className="inline-flex h-7 w-7 shrink-0">
       <StaticImage src={INKY_TOKEN_SRC} alt="" width={56} height={56} className={`h-full w-full object-contain ${tone}`} />
     </span>
+  );
+}
+
+const WEEKDAYS: Record<InkyLang, string[]> = {
+  kor: ["일", "월", "화", "수", "목", "금", "토"],
+  eng: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+};
+
+/** The puzzles as month calendars, newest month first: each open day is its puzzle's status mark. */
+function InkyCalendar({
+  open,
+  lang,
+  statusOf,
+  statusLabels,
+  onPick,
+}: {
+  open: number;
+  lang: InkyLang;
+  statusOf: (puzzle: number) => PuzzleStatus;
+  statusLabels: Record<PuzzleStatus, string>;
+  onPick: (puzzle: number) => void;
+}) {
+  // Puzzle dates are KST calendar days, kept as "YYYY-MM-DD" and laid out in UTC so no zone shifts them.
+  const byDate = new Map(Array.from({ length: open }, (_, i) => [puzzleDate(i + 1), i + 1]));
+  const first = puzzleDate(1);
+  const last = puzzleDate(open);
+  const months: { year: number; month: number }[] = [];
+  let [y, m] = last.split("-").map(Number);
+  while (`${y}-${String(m).padStart(2, "0")}` >= first.slice(0, 7)) {
+    months.push({ year: y, month: m });
+    m -= 1;
+    if (m === 0) {
+      y -= 1;
+      m = 12;
+    }
+  }
+  const monthTitle = (year: number, month: number) => (lang === "kor"
+    ? `${year}년 ${month}월`
+    : new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(Date.UTC(year, month - 1, 1)));
+  return (
+    <div className="flex flex-col gap-6" data-inky-calendar>
+      {months.map(({ year, month }) => {
+        const lead = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+        const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        return (
+          <section key={`${year}-${month}`}>
+            <h3 className="mb-2 font-game-title text-base text-zinc-200">{monthTitle(year, month)}</h3>
+            <div className="grid grid-cols-7 gap-1 text-center">
+              {WEEKDAYS[lang].map((day, i) => (
+                <div key={day} className={`pb-1 text-xs ${i === 0 ? "text-red-300/70" : "text-zinc-500"}`}>{day}</div>
+              ))}
+              {Array.from({ length: lead }, (_, i) => <div key={`lead-${i}`} />)}
+              {Array.from({ length: days }, (_, i) => {
+                const day = i + 1;
+                const date = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                const puzzle = byDate.get(date);
+                if (!puzzle) {
+                  return (
+                    <div key={day} className="flex aspect-square flex-col items-center justify-start rounded-md p-1 text-xs text-zinc-700">
+                      {day}
+                    </div>
+                  );
+                }
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => onPick(puzzle)}
+                    aria-label={`${date} · ${statusLabels[statusOf(puzzle)]}`}
+                    className={`flex aspect-square flex-col items-center justify-between rounded-md border bg-zinc-900/70 p-1 text-xs text-zinc-200 hover:border-primary/60 ${puzzle === open ? "border-primary/70" : "border-zinc-800"}`}
+                  >
+                    <span className={puzzle === open ? "font-semibold text-primary" : ""}>{day}</span>
+                    <StatusMark status={statusOf(puzzle)} labels={statusLabels} />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </div>
   );
 }
 
@@ -124,52 +215,8 @@ export function InkyClient({
   const [shared, setShared] = useState(false);
   const rankCopy = messages.vexingPuzzlebox;
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    // `pnpm dev` only: `?now=2026-12-03T09:00+09:00` stands in for the clock.
-    const now = process.env.NODE_ENV === "development" && params.get("now") ? Date.parse(params.get("now")!) : Date.now();
-    const count = openPuzzleCount(now, schedule.length);
-    const share = params.get("s") ? decodeShare(params.get("s")!) : null;
-    if (share && share.lang !== lang) {
-      // A link counts in its own language's text: open it on that language's page.
-      window.location.replace(`${switchGameLocalePath(window.location.pathname, share.lang)}${window.location.search}`);
-      return;
-    }
-    const requested = Number(params.get("p"));
-    /* eslint-disable react-hooks/set-state-in-effect -- the day and the URL are only known in the browser */
-    setOpen(count);
-    setProgress(readInkyProgress(lang));
-    if (share && byKey.has(share.cardKey)) setView({ kind: "shared", share });
-    else if (params.has("list")) setView({ kind: "list" });
-    else if (params.has("make")) setView({ kind: "make" });
-    else if (requested >= 1 && requested <= count) setView({ kind: "puzzle", puzzle: requested });
-    else if (count > 0) setView({ kind: "puzzle", puzzle: count });
-    if (!readInkyTutorialSeen() && count > 0 && !share && !params.has("list") && !params.has("make")) {
-      // The tutorial runs on the round the visitor lands on, and on no other.
-      const puzzle = requested >= 1 && requested <= count ? requested : count;
-      setTutorial({ game: `p${puzzle}`, run: 1 });
-      markInkyTutorialSeen();
-    }
-    setReady(true);
-    /* eslint-enable react-hooks/set-state-in-effect */
-  }, [schedule.length, byKey, lang]);
-
-  const go = (next: View) => {
-    setView(next);
-    setShared(false);
-    const url = new URL(window.location.href);
-    const keep = url.searchParams.get("now");
-    url.search = "";
-    if (keep) url.searchParams.set("now", keep);
-    if (next.kind === "list") url.searchParams.set("list", "");
-    if (next.kind === "make") url.searchParams.set("make", "");
-    if (next.kind === "puzzle" && next.puzzle !== open) url.searchParams.set("p", String(next.puzzle));
-    window.history.replaceState(window.history.state, "", url.toString().replace("list=", "list").replace("make=", "make"));
-    window.scrollTo({ top: 0 });
-  };
-
-  const statusOf = (puzzle: number): PuzzleStatus => {
-    const saved = progress[puzzle];
+  const statusOf = useCallback((puzzle: number, from: Record<string, InkyProgress>): PuzzleStatus => {
+    const saved = from[puzzle];
     const card = byKey.get(schedule[puzzle - 1]);
     if (!saved || !card) return "new";
     const text = cardText(card, lang);
@@ -177,7 +224,91 @@ export function InkyClient({
     const { status } = replayRound(text, card.id, opening, saved.proposals, saved.guesses);
     if (status !== "playing") return status;
     return saved.proposals.length + saved.guesses.length + saved.hints.length > 0 ? "playing" : "new";
+  }, [byKey, schedule, anchors, poolTexts, lang]);
+
+  // The path picks the view; the root picks for the visitor: today's puzzle until this device has
+  // finished it, then the calendar.
+  const resolve = useCallback((count: number, saved: Record<string, InkyProgress>): View | null => {
+    const slug = window.location.pathname.slice(inkyBasePath(window.location.pathname).length).replace(/^\/+|\/+$/g, "");
+    if (!slug) {
+      if (count === 0) return { kind: "list" };
+      return ["won", "lost"].includes(statusOf(count, saved)) ? { kind: "list" } : { kind: "puzzle", puzzle: count };
+    }
+    if (slug === "calendar") return { kind: "list" };
+    if (slug === "make") return { kind: "make" };
+    if (slug.startsWith("make-")) {
+      const id = slug.slice(5).toUpperCase();
+      return { kind: "make", cardId: cards.some((card) => card.id === id) ? id : undefined };
+    }
+    const puzzle = puzzleOfDate(slug);
+    if (puzzle !== null) return puzzle <= count ? { kind: "puzzle", puzzle } : { kind: "list" };
+    const share = decodeShare(slug);
+    if (share && share.lang !== lang) {
+      // A link counts in its own language's text: open it on that language's page.
+      window.location.replace(`${switchGameLocalePath(window.location.pathname, share.lang)}${window.location.search}`);
+      return null;
+    }
+    return share && byKey.has(share.cardKey) ? { kind: "shared", share, code: slug } : { kind: "list" };
+  }, [cards, byKey, lang, statusOf]);
+
+  const openAt = (next: View, mode: "push" | "replace") => {
+    const url = new URL(window.location.href);
+    url.pathname = `${inkyBasePath(url.pathname)}${viewPath(next)}`;
+    // `pnpm dev` keeps `?now=` across views.
+    const keep = url.searchParams.get("now");
+    url.search = keep ? `?now=${encodeURIComponent(keep)}` : "";
+    if (url.toString() !== window.location.href) {
+      window.history[mode === "push" ? "pushState" : "replaceState"](window.history.state, "", url.toString());
+    }
   };
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    // `pnpm dev` only: `?now=2026-12-03T09:00+09:00` stands in for the clock.
+    const now = process.env.NODE_ENV === "development" && params.get("now") ? Date.parse(params.get("now")!) : Date.now();
+    const count = openPuzzleCount(now, schedule.length);
+    const saved = readInkyProgress(lang);
+    const first = resolve(count, saved);
+    if (!first) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- the day and the URL are only known in the browser */
+    setOpen(count);
+    setProgress(saved);
+    setView(first);
+    openAt(first, "replace");
+    if (!readInkyTutorialSeen() && first.kind === "puzzle" && statusOf(first.puzzle, saved) === "new") {
+      // The tutorial runs on the round the visitor lands on, and on no other.
+      setTutorial({ game: `p${first.puzzle}`, run: 1 });
+      markInkyTutorialSeen();
+    }
+    setReady(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per page: openAt only writes the URL
+  }, [schedule.length, resolve, lang]);
+
+  // Back and forward, and the header's link to the root, change the path under a mounted page.
+  const pathname = usePathname();
+  const [seenPath, setSeenPath] = useState(pathname);
+  useEffect(() => {
+    if (!ready || pathname === seenPath) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- follows the URL */
+    setSeenPath(pathname);
+    const saved = readInkyProgress(lang);
+    const next = resolve(open, saved);
+    if (!next) return;
+    setProgress(saved);
+    setView(next);
+    setShared(false);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    openAt(next, "replace");
+  }, [pathname, ready, seenPath, open, resolve, lang]);
+
+  const go = (next: View) => {
+    setView(next);
+    setShared(false);
+    openAt(next, "push");
+    window.scrollTo({ top: 0 });
+  };
+
 
   if (!ready) return <div className="min-h-[60vh]" aria-busy="true" />;
 
@@ -244,10 +375,7 @@ export function InkyClient({
     const share = async () => {
       const url = new URL(window.location.href);
       url.hash = "";
-      if (view.kind === "puzzle") {
-        url.search = "";
-        url.searchParams.set("p", String(view.puzzle));
-      }
+      url.search = "";
       const line = `${copy.title} ${heading} · ${ui.score.replace("{total}", String(result.total))}`;
       const text = `${line}\n${result.marks}\n${url.toString()}`;
       try {
@@ -303,20 +431,13 @@ export function InkyClient({
           {open === 0 ? (
             <p className="text-sm text-zinc-400">{ui.firstOpens.replace("{date}", date(INKY_PRELAUNCH + 1))}</p>
           ) : (
-            <ul className="grid gap-1.5 sm:grid-cols-2">
-              {Array.from({ length: open }, (_, i) => open - i).map((puzzle) => (
-                <li key={puzzle}>
-                  <button
-                    type="button"
-                    onClick={() => go({ kind: "puzzle", puzzle })}
-                    className="flex w-full items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-left hover:border-primary/40"
-                  >
-                    <StatusMark status={statusOf(puzzle)} labels={statusLabels} />
-                    <span className="font-game-title text-zinc-100">{date(puzzle)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <InkyCalendar
+              open={open}
+              lang={lang}
+              statusOf={(puzzle) => statusOf(puzzle, progress)}
+              statusLabels={statusLabels}
+              onPick={(puzzle) => go({ kind: "puzzle", puzzle })}
+            />
           )}
         </section>
       ) : (
