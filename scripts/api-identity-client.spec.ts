@@ -283,7 +283,7 @@ async function main() {
   assert.deepEqual(await apiFetchAsUser("comments", "/api/write/comments", { method: "POST", body: {} }), { ok: "kept" });
   assert.deepEqual(claims(), [{ access_token: refusedKept, refresh_token: "stored-refresh" }, {}], "the token, then {} once");
   assert.equal(identity.claimedUid(), USER);
-  assert.equal(stored()?.access_token, refusedKept, "kept: the stored session stays");
+  assert.equal(stored(), null, "kept: the refused session is removed once the cookie's uid is claimed (step 7)");
 
   // Without a cookie the Worker signs up a new user, whose session replaces the one that cannot be refreshed.
   reset();
@@ -666,9 +666,9 @@ async function main() {
   assert.deepEqual(stored(), backSession);
   assert.deepEqual([identity.storedSupabaseIdentity()?.accessToken, identity.claimedUid()], [backSession.access_token, USER]);
 
-  // --- Never a bearer token, never a removed session ---------------------------------------
+  // --- Never a bearer token; a session is removed only after the Worker refused it ---------
   assert.equal(allSent.some((request) => Object.keys(request.headers).some((name) => name.toLowerCase() === "authorization")), false, "no Authorization header in any request");
-  assert.equal(storage.removed.some((key) => key.startsWith("sb-")), false, "no sb- key is ever removed");
+  assert.equal(storage.removed.filter((key) => key.startsWith("sb-")).length, 2, "only the two refused sessions that {} replaced are removed");
   assert.ok(allSent.length > 30, `the checks above sent requests (${allSent.length})`);
 
   console.log("api-identity-client spec passed");

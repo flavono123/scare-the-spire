@@ -181,9 +181,12 @@ export function claimedUid(): string | null {
   }
 }
 
-/** "Me" in this browser: the stored Supabase session's uid, else the uid this browser claimed. */
+/**
+ * "Me" in this browser: the uid this browser claimed (the cookie's), else the stored Supabase
+ * session's. A refused session's old uid must not win over the uid the Worker now writes as.
+ */
 export function currentIdentityUid(): string | null {
-  return storedSupabaseIdentity()?.uid ?? claimedUid();
+  return claimedUid() ?? storedSupabaseIdentity()?.uid ?? null;
 }
 
 function rememberClaim(uid: string): boolean {
@@ -201,6 +204,22 @@ function rememberClaim(uid: string): boolean {
   if (pageSession) pageSession.claimed = !kept && pageSession.uid === uid.toLowerCase();
   pageClaimedUid = kept ? null : uid.toLowerCase();
   return kept || pageSession?.claimed === true || pageClaimedUid !== null;
+}
+
+/**
+ * A session the Worker refused (past its claim window, refresh refused): it can never claim
+ * again, so once `{}` claimed the cookie's uid it is removed. A session that claimed stays
+ * until its window ends, to restore the uid if the cookie is lost.
+ */
+function dropStoredSupabaseSession(): void {
+  pageSession = null;
+  try {
+    const store = storage();
+    const key = store ? existingAuthKey(store) : null;
+    if (store && key) store.removeItem(key);
+  } catch {
+    // Nothing stored or storage refused: the cookie still names the user.
+  }
 }
 
 function forgetClaim(): void {
@@ -331,7 +350,9 @@ async function claimStored(stored: StoredSupabaseIdentity): Promise<ClaimRespons
       refusedAccessToken = stored.accessToken;
     }
   }
-  return postClaim({});
+  const claimed = await postClaim({});
+  if (stored.accessToken === refusedAccessToken && !claimed.session) dropStoredSupabaseSession();
+  return claimed;
 }
 
 /**

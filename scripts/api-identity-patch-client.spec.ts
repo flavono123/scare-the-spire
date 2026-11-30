@@ -212,7 +212,7 @@ async function main() {
       ["/api/auth/claim", {}],
       ["/api/write/comments", {}],
     ], "a valid cookie keeps the same uid");
-    assert.equal(JSON.parse(store.get(AUTH_KEY) ?? "{}").user?.id, USER, "kept: the stored session is not touched");
+    assert.equal(store.get(AUTH_KEY) ?? null, null, "kept: the refused session is removed (step 7)");
     noBearer(sent, "refused token, kept");
   }
   {

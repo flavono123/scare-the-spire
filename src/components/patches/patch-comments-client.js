@@ -382,10 +382,10 @@
       .catch(() => apply(state.tokenUrl));
   }
 
-  // The Supabase session under supabase-js's localStorage key stays (docs/SUPABASE_EXIT_PLAN.md 5.3):
-  // it is read to claim the same uid, and a session the claim answers is written there, so a
-  // rollback finds the same identity. It is never removed. No Supabase URL is baked any more:
-  // the key is the one already stored, or one made from the host of the token's `iss`.
+  // The Supabase session under supabase-js's localStorage key (docs/SUPABASE_EXIT_PLAN.md 5.3) is read
+  // to claim the same uid until its claim window ends; one the Worker refused is removed after `{}`
+  // claims (dropStoredSession). No Supabase URL is baked: the key is the one already stored, or one
+  // made from the host of the token's `iss`.
   const SUPABASE_AUTH_KEY = /^sb-[a-z0-9]+-auth-token$/;
 
   function storedAuthKey() {
@@ -1128,6 +1128,15 @@
     }
   }
 
+  function dropStoredSession() {
+    try {
+      const key = storedAuthKey();
+      if (key) window.localStorage.removeItem(key);
+    } catch {
+      // Nothing stored: the cookie names the user.
+    }
+  }
+
   function rememberClaim(uid) {
     try {
       window.localStorage.setItem(IDENTITY_MARKER_KEY, JSON.stringify({ uid, at: new Date().toISOString() }));
@@ -1222,6 +1231,8 @@
     } catch (error) {
       if (!signUp || !stored?.access_token || error.code !== "token_invalid") throw error;
       claimed = await claimIdentity({});
+      // The refused session can never claim again: drop it so its old uid stops looking like "me".
+      if (!claimed.session) dropStoredSession();
     }
     if (claimed.session) writeStoredSession(normalizeSession(claimed.session));
     return claimed.uid;
