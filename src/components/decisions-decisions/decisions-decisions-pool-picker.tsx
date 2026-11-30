@@ -55,6 +55,7 @@ import {
   POWER_KIND_MINORS,
   RELIC_AFFILIATION_MINORS,
   RELIC_RARITY_MINORS,
+  dimsHaveSelection,
   isDecisionsDecisionsResourceType,
   listPoolEntities,
   type DecisionsDecisionsPresetDef,
@@ -529,6 +530,7 @@ export function DecisionsDecisionsPoolPicker({
   catalogNeedTypeLabel,
   catalogEmptyLabel,
   searchPlacement = "bottom",
+  majors,
 }: {
   entities: EntityInfo[];
   entityMap: Map<string, EntityInfo>;
@@ -546,6 +548,8 @@ export function DecisionsDecisionsPoolPicker({
   catalogNeedTypeLabel?: string;
   catalogEmptyLabel?: string;
   searchPlacement?: "top" | "bottom";
+  /** Only these types: their chips alone, or no type row for one; one type lists in full until a filter narrows it. */
+  majors?: readonly DecisionsPoolMajor[];
 }) {
   const copy = serviceMessages[serviceLocale].decisionsDecisions;
   const codex = serviceMessages[serviceLocale].codex;
@@ -574,11 +578,13 @@ export function DecisionsDecisionsPoolPicker({
 
   const catalogItems = useMemo(() => {
     if (!showCatalog || !major) return [];
-    const listed = listPoolEntities(entities, major, dims, { includeLegacyCards: true });
+    const listed = majors?.length === 1 && !dimsHaveSelection(dims)
+      ? entities.filter((entity) => entity.type === major)
+      : listPoolEntities(entities, major, dims, { includeLegacyCards: true });
     const trimmed = query.trim();
     if (!trimmed) return listed;
     return matchEntities(trimmed, listed, listed.length);
-  }, [dims, entities, major, query, showCatalog]);
+  }, [dims, entities, major, majors, query, showCatalog]);
 
   const affiliationChips = useMemo(() => {
     if (major === "card") {
@@ -847,10 +853,11 @@ export function DecisionsDecisionsPoolPicker({
         data-decisions-decisions-pool-generator
       >
         {showPresets ? <BlockTitle>{copy.pickYourself}</BlockTitle> : null}
+      {(majors?.length ?? 2) > 1 && (
       <div className="space-y-1.5">
         <SectionLabel>{copy.typeSection}</SectionLabel>
       <div className="flex flex-wrap gap-1.5" data-decisions-decisions-filter-major>
-        {TYPE_CHIPS.map((chip) => (
+        {TYPE_CHIPS.filter((chip) => !majors || majors.includes(chip.type)).map((chip) => (
           <RoundTypeChip
             key={chip.type}
             icon={chip.icon}
@@ -863,6 +870,7 @@ export function DecisionsDecisionsPoolPicker({
         ))}
       </div>
       </div>
+      )}
 
       {hasFilters && (
       <div className="space-y-2">

@@ -2,19 +2,31 @@
 
 import { useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { CardTile } from "@/components/codex/card-tile";
+import { DecisionsDecisionsPoolPicker } from "@/components/decisions-decisions/decisions-decisions-pool-picker";
+import type { EntityInfo } from "@/components/patch-note-renderer";
+import { ServiceModalFrame } from "@/components/service-modal-frame";
+import { buildEntityLookupMap } from "@/lib/all-entities";
 import { cardText, fragmentAt, randomFragment, textUnits, type CardText, type InkyLang } from "@/lib/blank-card";
 import type { CodexCard } from "@/lib/codex-types";
+import { emptyFilterDims, toggleFilterDim, type DecisionsFilterDims } from "@/lib/decisions-decisions";
 import { cardKey, encodeShare, inkyBasePath } from "@/lib/inky-daily";
 import { serviceMessages } from "@/messages/service";
-import { GHOST_FILTER, GHOST_STROKE, GHOST_TEXT, HIDDEN_RUN } from "./inky-game";
+import { HIDDEN_RUN, InkyBlankTile, useRotationTick } from "./blank-tile";
+import { INKY_PRIMARY_BUTTON, INKY_SECONDARY_BUTTON } from "./buttons";
 
 const TILE_WIDTH = 240;
 /** NCardHighlight.red: Color(0.83, 0, 0.33, 0.98). */
 const RED_HIGHLIGHT = "rgba(212, 0, 84, 0.98)";
+const CARD_ONLY = ["card"] as const;
+
+type PickProblem = "none" | "short" | "long" | null;
+
 /** What an opening may show: 2–3 Hangul syllables or digits, or one English word (a number keeps the word beside it). */
-function followsRule(lang: InkyLang, picked: string[]): boolean {
-  if (lang === "kor") return picked.length >= 2 && picked.length <= 3;
-  return picked.length === 1 || (picked.length === 2 && picked.some((unit) => /^[0-9]+$/.test(unit)));
+function pickProblem(lang: InkyLang, picked: string[]): PickProblem {
+  if (picked.length === 0) return "none";
+  if (lang === "kor") return picked.length < 2 ? "short" : picked.length > 3 ? "long" : null;
+  if (picked.length === 1 || (picked.length === 2 && picked.some((unit) => /^[0-9]+$/.test(unit)))) return null;
+  return "long";
 }
 
 /** CardTile's descriptionMask, one span per character so a drag can read the offset under the pointer. */
@@ -42,38 +54,38 @@ function charMask(text: CardText, style: (offset: number) => "shown" | "dim" | "
 }
 
 /**
- * A custom round: pick a card (by name or at random) and drag, on the card's own text, what the
- * puzzle shows from the start; double-click takes a whole word. Beside it, the puzzle as it will
- * look. The link carries the card, the run and the time, masked in `?s=`; custom rounds are not ranked.
+ * A custom round: pick any card (the toybox card picker, or at random) and drag, on the card's
+ * own text, what the puzzle shows from the start; double-click takes a whole word. Beside it, the
+ * puzzle as it will look. The link carries the card, the run and the time; custom rounds are not ranked.
  */
-export function InkyMaker({
-  cards,
-  initialCardId,
-  lang,
-}: {
-  cards: CodexCard[];
-  initialCardId?: string;
-  lang: InkyLang;
-}) {
-  const ui = serviceMessages[lang === "kor" ? "ko" : "en"].vexingPuzzlebox.inky;
-  const [card, setCard] = useState<CodexCard | null>(() => cards.find((item) => item.id === initialCardId) ?? null);
-  const [query, setQuery] = useState("");
+export function InkyMaker({ cards, lang }: { cards: CodexCard[]; lang: InkyLang }) {
+  const serviceLocale = lang === "kor" ? "ko" : "en";
+  const ui = serviceMessages[serviceLocale].vexingPuzzlebox.inky;
+  const [card, setCard] = useState<CodexCard | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [dims, setDims] = useState<DecisionsFilterDims>(() => emptyFilterDims());
   const text = useMemo(() => (card ? cardText(card, lang) : null), [card, lang]);
   const units = useMemo(() => (text ? textUnits(text) : []), [text]);
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
   const dragFrom = useRef<number | null>(null);
   /** The link once copied; `failed` keeps it on screen to copy by hand. */
   const [copied, setCopied] = useState<{ url: string; failed: boolean } | null>(null);
+  const tick = useRotationTick(card !== null);
 
-  const matches = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return [];
-    return cards.filter((item) => item.name.toLowerCase().includes(needle) || item.nameEn.toLowerCase().includes(needle)).slice(0, 8);
-  }, [cards, query]);
+  const entities = useMemo<EntityInfo[]>(() => cards.map((item) => ({
+    id: item.id,
+    nameEn: item.nameEn,
+    nameKo: item.name,
+    imageUrl: item.imageUrl ?? item.betaImageUrl,
+    color: item.color,
+    type: "card" as const,
+    cardData: item,
+  })), [cards]);
+  const entityMap = useMemo(() => buildEntityLookupMap(entities), [entities]);
 
   const choose = (next: CodexCard) => {
     setCard(next);
-    setQuery("");
+    setPicking(false);
     setCopied(null);
     setRange(null);
   };
@@ -85,8 +97,16 @@ export function InkyMaker({
   const first = picked[0]?.[0];
   const last = picked.at(-1)?.at(-1);
   const fragment = text && first !== undefined && last !== undefined ? fragmentAt(text, first, last - first + 1) : null;
-  const ready = fragment !== null && text !== null && followsRule(lang, picked.map((unit) => unit.map((offset) => text.plain[offset]).join("")));
+  const problem = text ? pickProblem(lang, picked.map((unit) => unit.map((offset) => text.plain[offset]).join(""))) : "none";
+  const ready = fragment !== null && problem === null;
   const shown = new Set(fragment?.offsets ?? []);
+  const problemLine = problem === "none"
+    ? ui.makeNone
+    : problem === "short"
+      ? ui.makeShort.replace("{count}", String(picked.length))
+      : problem === "long"
+        ? ui.makeLong.replace("{count}", String(picked.length))
+        : ui.makeRule;
 
   const indexAt = (event: { clientX: number; clientY: number }) => {
     const element = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null;
@@ -145,75 +165,27 @@ export function InkyMaker({
     }
   };
 
-  const blank: CodexCard | null = card && {
-    ...card,
-    id: "BLANK_CARD",
-    name: "",
-    nameEn: "",
-    cost: 0,
-    isXCost: false,
-    starCost: null,
-    isXStarCost: false,
-    imageUrl: null,
-    betaImageUrl: null,
-    upgrade: null,
-    specialUpgrade: undefined,
-    madScienceVariant: undefined,
-  };
-
   return (
     <section className="mx-auto flex max-w-3xl flex-col gap-4">
       <style>{`
         @keyframes inky-maker-flash { 0% { box-shadow: 0 0 20px 14px ${RED_HIGHLIGHT}; } 100% { box-shadow: 0 0 10px 7px ${RED_HIGHLIGHT}; } }
         .inky-maker-invalid { animation: inky-maker-flash 450ms cubic-bezier(0.33, 1, 0.68, 1); }
       `}</style>
-      <div className="flex flex-col gap-2">
-        <div className="flex gap-2">
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            aria-label={ui.cardName}
-            placeholder={ui.cardName}
-            autoComplete="off"
-            className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-zinc-100 outline-none focus:border-primary"
-          />
-          <button
-            type="button"
-            onClick={() => choose(cards[Math.floor(Math.random() * cards.length)])}
-            className="shrink-0 rounded border border-zinc-700 px-3 text-sm text-zinc-300 hover:border-zinc-500"
-          >
-            {ui.randomCard}
-          </button>
-        </div>
-        {matches.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5">
-            {matches.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  onClick={() => choose(item)}
-                  className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-sm text-zinc-200 hover:border-primary/60"
-                >
-                  {item.name}
-                </button>
-              </li>
-            ))}
-          </ul>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setPicking(true)} className={INKY_SECONDARY_BUTTON}>{ui.pickCard}</button>
+        <button type="button" onClick={() => choose(cards[Math.floor(Math.random() * cards.length)])} className={INKY_SECONDARY_BUTTON}>
+          {ui.randomCard}
+        </button>
+        {card && (
+          <button type="button" onClick={drawRandom} className={INKY_SECONDARY_BUTTON}>{ui.randomFragment}</button>
         )}
       </div>
 
-      {card && text && blank ? (
+      {card && text ? (
         <>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-zinc-300">{ui.makeDrag}</span>
-            <span className={`rounded px-2 py-0.5 text-xs ${ready ? "bg-primary/15 text-primary" : "bg-red-950/70 text-red-300"}`}>{ui.makeRule}</span>
-            <button
-              type="button"
-              onClick={drawRandom}
-              className="ml-auto rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-300 hover:border-zinc-500"
-            >
-              {ui.randomFragment}
-            </button>
+            <span className={`text-xs ${ready ? "text-primary" : "text-red-300"}`} data-inky-maker-problem={problem ?? ""}>{problemLine}</span>
           </div>
           <div className="grid justify-items-center gap-5 sm:grid-cols-2">
             <div
@@ -233,51 +205,70 @@ export function InkyMaker({
                 descriptionMask={charMask(text, (offset) => (shown.has(offset) ? "shown" : "dim"))}
               />
             </div>
-            <div className="flex flex-col items-center gap-1.5">
-              <div
-                className="rounded-2xl px-5 py-4"
-                style={{ background: "radial-gradient(circle at 50% 40%, #4a4f5c 0%, #262a33 75%)" }}
-                data-inky-maker-valid={ready}
-              >
-                <div className="relative">
+            <div className="flex flex-col items-center gap-1.5" data-inky-maker-valid={ready}>
+              <div className="relative">
                 {/* NCardHighlight.red, the band a hand card shows when it can't be played; it flashes on. */}
                 <div
                   key={ready ? "ok" : `bad-${fragment?.text ?? ""}`}
                   aria-hidden="true"
                   className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${ready ? "opacity-0" : "inky-maker-invalid opacity-100"}`}
-                  style={{ borderRadius: (TILE_WIDTH - 40) * 0.06, boxShadow: `0 0 10px 7px ${RED_HIGHLIGHT}`, mixBlendMode: "plus-lighter" }}
+                  style={{ borderRadius: TILE_WIDTH * 0.06, boxShadow: `0 0 10px 7px ${RED_HIGHLIGHT}`, mixBlendMode: "plus-lighter" }}
                 />
-                <CardTile
-                  card={blank}
-                  showUpgrade={false}
-                  showBeta={false}
-                  width={TILE_WIDTH - 40}
-                  interactive={false}
-                  titleContent=""
-                  artContent={<div className="h-full w-full bg-[#09090b]" />}
-                  costContent={<span style={{ color: GHOST_TEXT, WebkitTextStrokeColor: GHOST_STROKE }}>?</span>}
+                <InkyBlankTile
+                  cards={cards}
+                  answer={card}
+                  hints={{}}
+                  tick={tick}
+                  width={TILE_WIDTH}
                   descriptionMask={charMask(text, (offset) => (shown.has(offset) ? "shown" : "hidden"))}
-                  layerFilterSuffix={{ character: GHOST_FILTER, rarity: GHOST_FILTER }}
                 />
-                </div>
               </div>
               <span className="text-xs text-zinc-500">{ui.makePreview}</span>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={copyLink}
-            disabled={!ready}
-            className="rounded bg-primary px-3 py-2 font-semibold text-black hover:brightness-110 disabled:opacity-40"
-          >
+          <button type="button" onClick={copyLink} disabled={!ready} className={`${INKY_PRIMARY_BUTTON} self-center px-8`}>
             {copied && !copied.failed ? ui.shareCopied : ui.copyLink}
           </button>
-          {copied?.failed && <p className="break-all text-xs text-zinc-400">{copied.url}</p>}
+          {copied?.failed && <p className="break-all text-center text-xs text-zinc-400">{copied.url}</p>}
         </>
       ) : (
-        <div className="mx-auto flex h-[336px] w-[240px] items-center justify-center rounded-xl border border-dashed border-zinc-700 text-sm text-zinc-500">
+        <button
+          type="button"
+          onClick={() => setPicking(true)}
+          aria-label={ui.pickCard}
+          className="mx-auto flex h-[336px] w-[240px] items-center justify-center rounded-xl border border-dashed border-zinc-700 text-sm text-zinc-500 hover:border-primary/50 hover:text-primary"
+        >
           {ui.cardSlot}
-        </div>
+        </button>
+      )}
+
+      {picking && (
+        <ServiceModalFrame
+          title={ui.pickCard}
+          titleId="inky-maker-card-picker"
+          closeLabel={ui.close}
+          onClose={() => setPicking(false)}
+          panelClassName="max-h-[min(92dvh,52rem)] w-full max-w-3xl"
+        >
+          <DecisionsDecisionsPoolPicker
+            entities={entities}
+            entityMap={entityMap}
+            serviceLocale={serviceLocale}
+            presetLabels={{}}
+            showPresets={false}
+            showCatalog
+            searchPlacement="top"
+            majors={CARD_ONLY}
+            major="card"
+            dims={dims}
+            onMajor={() => undefined}
+            onToggleDim={(dim, key) => setDims((current) => toggleFilterDim(current, dim, key))}
+            onAdd={(entity) => {
+              const next = cards.find((item) => item.id === entity.id);
+              if (next) choose(next);
+            }}
+          />
+        </ServiceModalFrame>
       )}
     </section>
   );

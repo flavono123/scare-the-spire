@@ -20,6 +20,7 @@ import {
 import { InkletLinesProvider } from "./inklet-lines-provider";
 import InkyGame, { type InkyResult, type InkyRound } from "./inky-game";
 import { InkyMaker } from "./maker";
+import { INKY_PRIMARY_BUTTON, INKY_SECONDARY_BUTTON } from "./buttons";
 import { useAuth } from "@/hooks/use-auth";
 import { puzzleboxPlayer, submitPuzzleboxRun, type PuzzleboxSubmitResult } from "@/hooks/use-puzzlebox-scores";
 import { localizeHrefWithGameLocale } from "@/lib/i18n";
@@ -29,22 +30,41 @@ import type { InkyRun } from "@/lib/vexing-puzzlebox-score";
 import { serviceMessages } from "@/messages/service";
 
 
-/** The 이야기책 (Storybook) relic: the tutorial. */
-const TUTORIAL_ICON = "/images/sts2/relics/storybook.webp";
+/** The game's tutorial (FTUE) popup; its corner lightbulb is the tutorial button. */
+const FTUE_POPUP = "/images/sts2/ui/ftue_popup.png";
+
+/** The lightbulb of the game's tutorial popup, cut from the popup (579×257, bulb at 34,24 36×46). */
+function TutorialBulb({ height = 32 }: { height?: number }) {
+  const scale = height / 46;
+  return (
+    <span
+      aria-hidden="true"
+      className="block"
+      style={{
+        width: 36 * scale,
+        height,
+        backgroundImage: `url(${FTUE_POPUP})`,
+        backgroundSize: `${579 * scale}px ${257 * scale}px`,
+        backgroundPosition: `${-34 * scale}px ${-24 * scale}px`,
+        backgroundRepeat: "no-repeat",
+      }}
+    />
+  );
+}
 
 type View =
   | { kind: "puzzle"; puzzle: number }
   | { kind: "list" }
   | { kind: "shared"; share: SharedPuzzle; code: string }
-  | { kind: "make"; cardId?: string };
+  | { kind: "make" };
 
 
-/** Every view has its own path under the root: a date, `calendar`, `make`, `make-<card>`, a shared code. */
+/** Every view has its own path under the root: a date, `calendar`, `make`, a shared code. */
 function viewPath(view: View): string {
   if (view.kind === "puzzle") return `/${puzzleDate(view.puzzle)}`;
   if (view.kind === "list") return "/calendar";
   if (view.kind === "shared") return `/${view.code}`;
-  return view.cardId ? `/make-${view.cardId.toLowerCase()}` : "/make";
+  return "/make";
 }
 
 /** A puzzle's KST date ("11월 29일", "Nov 29"): puzzles open at 0시 KST everywhere. */
@@ -236,10 +256,6 @@ export function InkyClient({
     }
     if (slug === "calendar") return { kind: "list" };
     if (slug === "make") return { kind: "make" };
-    if (slug.startsWith("make-")) {
-      const id = slug.slice(5).toUpperCase();
-      return { kind: "make", cardId: cards.some((card) => card.id === id) ? id : undefined };
-    }
     const puzzle = puzzleOfDate(slug);
     if (puzzle !== null) return puzzle <= count ? { kind: "puzzle", puzzle } : { kind: "list" };
     const share = decodeShare(slug);
@@ -249,7 +265,7 @@ export function InkyClient({
       return null;
     }
     return share && byKey.has(share.cardKey) ? { kind: "shared", share, code: slug } : { kind: "list" };
-  }, [cards, byKey, lang, statusOf]);
+  }, [byKey, lang, statusOf]);
 
   const openAt = (next: View, mode: "push" | "replace") => {
     const url = new URL(window.location.href);
@@ -275,14 +291,8 @@ export function InkyClient({
     setProgress(saved);
     setView(first);
     openAt(first, "replace");
-    if (!readInkyTutorialSeen() && first.kind === "puzzle" && statusOf(first.puzzle, saved) === "new") {
-      // The tutorial runs on the round the visitor lands on, and on no other.
-      setTutorial({ game: `p${first.puzzle}`, run: 1 });
-      markInkyTutorialSeen();
-    }
     setReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per page: openAt only writes the URL
   }, [schedule.length, resolve, lang]);
 
   // Back and forward, and the header's link to the root, change the path under a mounted page.
@@ -310,23 +320,33 @@ export function InkyClient({
   };
 
 
+  // A first-time visitor gets the tutorial on the first round they open that is still to play.
+  const [replay, setReplay] = useState(0);
+  const gameKey = view.kind === "puzzle" ? `p${view.puzzle}-${replay}` : view.kind === "shared" ? `s${view.share.sharedAt}` : "";
+  useEffect(() => {
+    if (!ready || !gameKey || readInkyTutorialSeen()) return;
+    if (view.kind === "puzzle" && statusOf(view.puzzle, progress) !== "new") return;
+    /* eslint-disable-next-line react-hooks/set-state-in-effect -- the seen flag lives in the browser */
+    setTutorial({ game: gameKey, run: 1 });
+    markInkyTutorialSeen();
+  }, [ready, gameKey, view, progress, statusOf]);
+
   if (!ready) return <div className="min-h-[60vh]" aria-busy="true" />;
 
-  const gameKey = view.kind === "puzzle" ? `p${view.puzzle}` : view.kind === "shared" ? `s${view.share.sharedAt}` : "";
   const helpButton = (
     <button
       type="button"
       onClick={() => setTutorial((current) => ({ game: gameKey, run: (current?.run ?? 0) + 1 }))}
       aria-label={ui.tutorial}
       title={ui.tutorial}
-      className="ml-auto flex h-9 w-9 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900/60 transition-transform hover:scale-110 hover:border-primary/60"
+      className="ml-auto drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)] transition-transform hover:scale-110"
     >
-      <StaticImage src={TUTORIAL_ICON} alt="" width={64} height={64} className="h-7 w-7 object-contain" />
+      <TutorialBulb />
     </button>
   );
 
   const listButton = (
-    <button type="button" onClick={() => go({ kind: "list" })} className="rounded border border-zinc-700 px-2.5 py-1 text-zinc-300 hover:border-zinc-500">
+    <button type="button" onClick={() => go({ kind: "list" })} className={INKY_SECONDARY_BUTTON}>
       {rankCopy.puzzleList}
     </button>
   );
@@ -334,7 +354,7 @@ export function InkyClient({
     <button
       type="button"
       onClick={() => go({ kind: "make" })}
-      className={`${view.kind === "list" ? "ml-auto " : ""}rounded border border-zinc-700 px-2.5 py-1 text-sm text-zinc-300 hover:border-zinc-500`}
+      className={`${view.kind === "list" ? "ml-auto " : ""}${INKY_PRIMARY_BUTTON}`}
     >
       {ui.make}
     </button>
@@ -371,13 +391,13 @@ export function InkyClient({
   );
 
   // The result modal's way out: older puzzles, a custom round of this card, and the result to share.
-  const resultActions = (cardId: string) => function ResultActions(result: InkyResult) {
+  const resultActions = function ResultActions(result: InkyResult) {
     const share = async () => {
       const url = new URL(window.location.href);
       url.hash = "";
       url.search = "";
       const line = `${copy.title} ${heading} · ${ui.score.replace("{total}", String(result.total))}`;
-      const text = `${line}\n${result.marks}\n${url.toString()}`;
+      const text = `${line}\n${url.toString()}`;
       try {
         if (navigator.share) await navigator.share({ text });
         else await navigator.clipboard.writeText(text);
@@ -386,14 +406,31 @@ export function InkyClient({
         // A closed share sheet changes nothing.
       }
     };
-    const button = "flex-1 rounded border border-zinc-700 px-3 py-2 text-sm text-zinc-200 hover:border-primary/60 hover:text-primary";
+    const puzzle = view.kind === "puzzle" ? view.puzzle : null;
     return (
-      <div className="flex gap-2">
-        <button type="button" onClick={() => go({ kind: "list" })} className={button}>{rankCopy.puzzleList}</button>
-        <button type="button" onClick={() => go({ kind: "make", cardId })} className={button}>{ui.make}</button>
-        <button type="button" onClick={share} className={`${button} border-primary/50 text-primary`}>
+      <div className="flex flex-col gap-2">
+        <button type="button" onClick={share} className={INKY_PRIMARY_BUTTON}>
           {shared ? ui.shareCopied : ui.share}
         </button>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => go({ kind: "list" })} className={`${INKY_SECONDARY_BUTTON} flex-1`}>{rankCopy.puzzleList}</button>
+          <button type="button" onClick={() => go({ kind: "make" })} className={`${INKY_SECONDARY_BUTTON} flex-1`}>{ui.make}</button>
+        </div>
+        {process.env.NODE_ENV === "development" && puzzle !== null && (
+          // `pnpm dev` only: play this puzzle again from scratch.
+          <button
+            type="button"
+            onClick={() => {
+              const empty = { proposals: [], guesses: [], hints: [] };
+              writeInkyProgress(lang, puzzle, empty);
+              setProgress((current) => ({ ...current, [puzzle]: empty }));
+              setReplay((value) => value + 1);
+            }}
+            className="self-center text-xs text-muted-foreground underline hover:text-foreground"
+          >
+            다시 하기 (dev)
+          </button>
+        )}
       </div>
     );
   };
@@ -420,12 +457,11 @@ export function InkyClient({
             {listButton}
             <span className="font-game-title text-zinc-200">{ui.make}</span>
           </nav>
-          <InkyMaker key={view.cardId ?? ""} cards={cards} initialCardId={view.cardId} lang={lang} />
+          <InkyMaker cards={cards} lang={lang} />
         </>
       ) : view.kind === "list" ? (
         <section className="mx-auto max-w-2xl">
           <div className="mb-3 flex items-center gap-2">
-            <h2 className="font-game-title text-lg text-zinc-200">{rankCopy.puzzleList}</h2>
             {makeButton}
           </div>
           {open === 0 ? (
@@ -465,7 +501,7 @@ export function InkyClient({
               onFinish={view.kind === "puzzle" ? (run) => submit(view.puzzle, run) : undefined}
               rankSlot={view.kind === "puzzle" ? rankSlot(view.puzzle) : undefined}
               resultTitle={heading}
-              resultActions={resultActions(round.answerId)}
+              resultActions={resultActions}
               lang={lang}
               inklet={inklet}
             />

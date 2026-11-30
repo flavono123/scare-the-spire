@@ -49,25 +49,13 @@ import { cardKey, puzzleDate, puzzleSeed } from "@/lib/inky-daily";
 import { InkyScoreCalculator } from "./score-calculator";
 import { InkyScoreBoard } from "./score-board";
 import { InkyCoach } from "./inky-coach";
+import { INKY_PRIMARY_BUTTON } from "./buttons";
+import { DEFAULT_SPEED, HIDDEN_RUN, InkyBlankTile, hintRotation, useRotationTick } from "./blank-tile";
 
-// Near-black grayscale: darker than any game frame (curse frames sit at v=0.55), so a ghost never reads as a real value.
-export const GHOST_FILTER = "grayscale(1) brightness(0.3)";
-export const GHOST_TEXT = "#5b5b5b";
-export const GHOST_STROKE = "#151515";
-const ROTATE_MS = 700;
 const SPEEDS = [1, 2, 4, 8, 16] as const;
-const DEFAULT_SPEED = 4;
 const CARD_WIDTH = 300;
-export const HIDDEN_RUN = { color: "transparent", textShadow: "none" } as const;
 const HEART_SRC = "/images/sts2/ui/topbar/top_bar_heart.png";
 
-const VALUE_ORDER: Record<HintKey, string[]> = {
-  cost: ["0", "1", "2", "3", "4", "5", "6", "9", "12", "X", ""],
-  color: ["ironclad", "silent", "defect", "necrobinder", "regent", "fool", "colorless", "curse", "token"],
-  rarity: ["기본", "일반", "고급", "희귀", "토큰", "상태이상", "저주"],
-  type: ["공격", "스킬", "파워", "상태이상", "저주"],
-};
-const ROTATE_OFFSET: Record<HintKey, number> = { cost: 0, color: 3, rarity: 5, type: 1 };
 const CURSE_ICON = "/images/game-assets/card-library/filter_curse.webp";
 const STATUS_ICON = "/images/game-assets/card-library/filter_status.webp";
 const REWARD_ICON = "/images/sts2/ui/reward-screen";
@@ -141,8 +129,6 @@ type Status = "playing" | "won" | "lost";
 export interface InkyResult {
   solved: boolean;
   total: number;
-  /** One mark per word: 🟩 found on the card, 🟥 a miss. */
-  marks: string;
 }
 
 /** The tutorial bodies the dev page can proofread live. */
@@ -246,12 +232,7 @@ export default function InkyGame({
   // Ranked rounds score with the frozen points the server uses; the dev page's free rounds tune them from the pool.
   const tunedPoints = useMemo(() => hintPoints(cards), [cards]);
   const points = dev && devPuzzle === null ? tunedPoints : INKY_HINT_POINTS;
-  const rotation = useMemo(() => {
-    const present = (key: HintKey) => new Set(cards.map((card) => hintValue(card, key)));
-    return Object.fromEntries(
-      HINT_KEYS.map((key) => [key, VALUE_ORDER[key].filter((value) => present(key).has(value))]),
-    ) as Record<HintKey, string[]>;
-  }, [cards]);
+  const rotation = useMemo(() => hintRotation(cards), [cards]);
   const labels = useMemo(() => {
     const typeLabels = new Map(cards.map((card) => [card.type as string, card.typeLabel]));
     const rarityLabels = new Map(cards.map((card) => [card.rarity as string, card.rarityLabel]));
@@ -335,7 +316,6 @@ export default function InkyGame({
     setCoach(null);
     onTutorialEnd?.();
   };
-  const [tick, setTick] = useState(0);
   const [speed, setSpeed] = useState<number>(DEFAULT_SPEED);
   const [word, setWord] = useState("");
   const [wordFocus, setWordFocus] = useState(false);
@@ -386,11 +366,7 @@ export default function InkyGame({
   const slotStarts = useMemo(() => new Map(text.slots.map((slot) => [slot.slot, slot.start])), [text]);
   const hintsUsed = HINT_KEYS.filter((key) => hints[key] !== undefined);
 
-  useEffect(() => {
-    if (status !== "playing") return;
-    const timer = window.setInterval(() => setTick((value) => value + 1), ROTATE_MS / speed);
-    return () => window.clearInterval(timer);
-  }, [status, speed]);
+  const tick = useRotationTick(status === "playing", speed);
 
   const clearClones = useCallback(() => {
     clones.current.forEach((clone) => clone.remove());
@@ -692,46 +668,6 @@ export default function InkyGame({
     newRound(card, anchoredOpening(texts.get(card.id)!, daily.anchors[puzzle - 1], poolTexts, seededRandom(puzzleSeed(puzzle))), puzzle);
   };
 
-  const valueOf = (key: HintKey) =>
-    hints[key] ?? rotation[key][(tick + ROTATE_OFFSET[key]) % rotation[key].length];
-
-  const color = valueOf("color") as CodexCard["color"];
-  const type = valueOf("type") as CodexCard["type"];
-  const rarity = valueOf("rarity") as CodexCard["rarity"];
-  const cost = valueOf("cost");
-  const costKnown = hints.cost !== undefined;
-  const blank: CodexCard = {
-    ...answer,
-    // A neutral id keeps card-specific overlays (Infection) off the blank card.
-    id: "BLANK_CARD",
-    name: "",
-    nameEn: "",
-    type,
-    typeLabel: labels.typeLabels.get(type) ?? type,
-    color,
-    visualColor: color,
-    rarity,
-    rarityLabel: labels.rarityLabels.get(rarity) ?? rarity,
-    cost: costKnown && cost === "" ? -1 : 0,
-    isXCost: false,
-    starCost: costKnown ? answer.starCost : null,
-    isXStarCost: costKnown ? answer.isXStarCost : false,
-    imageUrl: null,
-    betaImageUrl: null,
-    upgrade: null,
-    specialUpgrade: undefined,
-    madScienceVariant: undefined,
-  };
-  const costContent = costKnown && cost === "" ? undefined : (
-    <span
-      style={costKnown
-        ? (hints.color === undefined ? { WebkitTextStrokeColor: GHOST_STROKE } : undefined)
-        : { color: GHOST_TEXT, WebkitTextStrokeColor: GHOST_STROKE }}
-    >
-      {cost}
-    </span>
-  );
-
   const wordQuery = normalizeProposal(word);
   const keywordSuggestions = wordFocus && status === "playing"
     ? keywordNames.filter((name) => !proposals.some((p) => p.text.toLowerCase() === name.toLowerCase())
@@ -819,21 +755,7 @@ export default function InkyGame({
             {hurt > 0 && <div key={`hurt-${hurt}`} className="beta-quiz-hurt pointer-events-none absolute inset-0 z-10 rounded-2xl" aria-hidden="true" />}
             <div ref={tileRef}>
               {status === "playing" ? (
-                <CardTile
-                  card={blank}
-                  showUpgrade={false}
-                  showBeta={false}
-                  width={CARD_WIDTH}
-                  interactive={false}
-                  titleContent=""
-                  artContent={<div className="h-full w-full bg-[#09090b]" />}
-                  costContent={costContent}
-                  descriptionMask={descriptionMask}
-                  layerFilterSuffix={{
-                    character: hints.color === undefined ? GHOST_FILTER : undefined,
-                    rarity: hints.rarity === undefined ? GHOST_FILTER : undefined,
-                  }}
-                />
+                <InkyBlankTile cards={cards} answer={answer} hints={hints} tick={tick} width={CARD_WIDTH} descriptionMask={descriptionMask} />
               ) : (
                 <CardTile card={answer} showUpgrade={false} showBeta={false} width={CARD_WIDTH} interactive={false} />
               )}
@@ -861,7 +783,7 @@ export default function InkyGame({
             <button
               type="button"
               onClick={() => setResultOpen(true)}
-              className="rounded bg-primary px-4 py-2.5 text-base font-semibold text-black hover:brightness-110"
+              className={INKY_PRIMARY_BUTTON}
             >
               {ui.showResult}
             </button>
@@ -900,7 +822,7 @@ export default function InkyGame({
                   <button
                     type="submit"
                     disabled={Boolean(flight)}
-                    className="rounded bg-primary px-4 text-base font-semibold text-black hover:brightness-110 disabled:opacity-40"
+                    className={INKY_PRIMARY_BUTTON}
                   >
                     {ui.propose}
                   </button>
@@ -1188,7 +1110,6 @@ export default function InkyGame({
           {resultActions?.({
             solved: status === "won",
             total: totalScore(lines),
-            marks: proposals.map((p) => (p.hit ? "🟩" : "🟥")).join(""),
           })}
           {dev && (
             <div className="flex gap-2 text-sm">
