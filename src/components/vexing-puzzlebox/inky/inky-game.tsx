@@ -1103,7 +1103,9 @@ export default function InkyGame({
           titleId="inky-result-title"
           closeLabel={ui.close}
           onClose={() => setResultOpen(false)}
-          panelClassName="max-h-[90vh] max-w-md"
+          // Centered on phones too: a bottom sheet put the buttons under the delivery courier.
+          overlayClassName="items-center px-3 py-6"
+          panelClassName="max-h-[90vh] max-w-md rounded-xl border-b"
           bodyClassName="flex flex-col gap-3 p-4"
         >
           <InkyScoreBoard
