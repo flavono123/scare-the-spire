@@ -1270,12 +1270,13 @@ const CHARACTER_SELECT_VFX_IMAGES: Record<string, string[]> = {
 
 export async function getCodexCharacters(opts?: { gameLocale?: GameLocale }): Promise<CodexCharacter[]> {
   const gameLocale = opts?.gameLocale ?? DEFAULT_CODEX_GAME_LOCALE;
-  const [raw, engCharacters, spineAssets, characterSelectSpineAssets, gameCharacters] = await Promise.all([
+  const [raw, engCharacters, spineAssets, characterSelectSpineAssets, gameCharacters, gameAncients] = await Promise.all([
     readJson<RawCharacter[]>("kor/characters.json"),
     readJson<RawCharacter[]>("eng/characters.json"),
     getCodexCharacterSpineAssets(),
     getCodexCharacterSelectSpineAssets(),
     readGameLocalizationTable(gameLocale, "characters"),
+    readGameLocalizationTable(gameLocale, "ancients"),
   ]);
   const engById = new Map(engCharacters.map((character) => [character.id, character]));
   const spineById = new Map(spineAssets.map((asset) => [asset.id, asset]));
@@ -1309,6 +1310,7 @@ export async function getCodexCharacters(opts?: { gameLocale?: GameLocale }): Pr
       quotes: mapCharacterQuotes(character, eng, gameCharacters, gameLocale),
       ancientInteractions: mapCharacterAncientInteractions(
         gameLocale === "kor" ? character : eng,
+        gameAncients,
       ),
       imageUrl,
       iconUrl: `/images/sts2/characters/character_icon_${slug}.webp`,
@@ -1362,7 +1364,10 @@ function mapCharacterQuotes(
   };
 }
 
-function mapCharacterAncientInteractions(character: RawCharacter): CodexCharacter["ancientInteractions"] {
+function mapCharacterAncientInteractions(
+  character: RawCharacter,
+  gameAncients: GameLocalizationTable,
+): CodexCharacter["ancientInteractions"] {
   const counts = new Map<string, number>();
   return character.dialogues.map((interaction) => {
     const count = (counts.get(interaction.ancient) ?? 0) + 1;
@@ -1371,12 +1376,16 @@ function mapCharacterAncientInteractions(character: RawCharacter): CodexCharacte
     return {
       id: `${interaction.ancient}:${count}`,
       ancientId: interaction.ancient,
-      ancientName: interaction.ancient_name,
-      lines: interaction.lines.map((line) => ({
-        order: line.order,
-        speaker: line.speaker === "char" ? "character" : "ancient",
-        text: line.text,
-      })),
+      ancientName: gameAncients[`${interaction.ancient}.title`] ?? interaction.ancient_name,
+      lines: interaction.lines.map((line) => {
+        // Talk keys are <ANCIENT>.talk.<CHAR>.<variant>-<line>[r].<speaker>; dialogues list variants in order.
+        const key = `${interaction.ancient}.talk.${character.id}.${count - 1}-${line.order}`;
+        return {
+          order: line.order,
+          speaker: line.speaker === "char" ? "character" : "ancient",
+          text: gameAncients[`${key}.${line.speaker}`] ?? gameAncients[`${key}r.${line.speaker}`] ?? line.text,
+        };
+      }),
     };
   });
 }

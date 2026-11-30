@@ -37,6 +37,8 @@ jobs:
 
       - run: pnpm codex:event-templates
 
+      - run: python3 scripts/sync-sts2-ancient-dialogues.py --check
+
       - run: pnpm test:version-api
 
       - run: pnpm test:security-headers

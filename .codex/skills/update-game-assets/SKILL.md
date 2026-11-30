@@ -36,6 +36,7 @@ Extract current STS2 game files and refresh Codex data from the local Steam inst
    python3 scripts/parse-card-keywords.py   # card keywords = CanonicalKeywords
    python3 scripts/generate-inflection-aliases.py   # patch notes: Exhausted -> Exhaust, 꿰뚫린 -> 꿰뚫림
    python3 scripts/generate-game-tips.py   # each element's game tip list + which gold words name a tip (data/sts2/game-tips.json, gold-tips/)
+   python3 scripts/sync-sts2-ancient-dialogues.py   # Ancient <-> character talks on character and Ancient pages
    pnpm game-tips:audit                     # full audit of keywords, side tips and gold words; not part of any deploy
    ```
    Once `data/sts2/meta.json` and `data/sts2-changes.json` name the new
