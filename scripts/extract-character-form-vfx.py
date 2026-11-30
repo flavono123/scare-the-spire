@@ -62,6 +62,9 @@ CHARACTER_SCENES = {
     "REGENT": "regent",
     "NECROBINDER": "necrobinder",
     "DEFECT": "defect",
+    # The form VFX scenes have no _foolBoneName, and NFormVfx picks no bone for the Fool:
+    # the effect stays at the follower's initial position on the Fool (v0.114).
+    "FOOL": "fool",
 }
 
 
