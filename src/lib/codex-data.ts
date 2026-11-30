@@ -3221,6 +3221,17 @@ const DOMINION_ENCOUNTERS: Record<string, string> = {
   WATERFALL_GIANT: "WATERFALL_GIANT_BOSS",
 };
 
+/** Single-player values each DominionModel.Description adds to its text (v0.114 KaiserCrabDominion, VantomDominion). */
+const DOMINION_DESCRIPTION_VARS: Record<string, Record<string, number>> = {
+  KAISER_CRAB: { Plating: 7 },
+  VANTOM: { NormalSlippery: 1, EliteSlippery: 2 },
+};
+
+function fillDominionVars(id: string, text: string): string {
+  const vars = DOMINION_DESCRIPTION_VARS[id] ?? {};
+  return text.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match));
+}
+
 const DOMINION_ACT_ORDER: (EventAct | null)[] = ["Act 1 - Overgrowth", "Underdocks", "Act 2 - Hive", "Act 3 - Glory", null];
 
 /** The Dread mode rules from the character select portrait (DREAD_RULE_01...). */
@@ -3256,8 +3267,8 @@ export async function getCodexDominions(opts?: { gameLocale?: GameLocale }): Pro
         },
         name: title.replace("{BossName}", encounter.name),
         nameEn: engTitle.replace("{BossName}", engEncounter.nameEn),
-        description: ascension[key] ?? engAscension[key] ?? "",
-        descriptionEn: engAscension[key] ?? "",
+        description: fillDominionVars(id, ascension[key] ?? engAscension[key] ?? ""),
+        descriptionEn: fillDominionVars(id, engAscension[key] ?? ""),
         goldTips: goldTips[`dominion:${id}`],
         // The boss icon of the map and top bar, where the game shows the dominion.
         imageUrl: `/images/sts2/bosses/${encounterId.toLowerCase()}.webp`,
