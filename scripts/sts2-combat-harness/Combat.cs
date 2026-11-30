@@ -26,7 +26,7 @@ sealed class Combat
 {
     static readonly Dictionary<(Type, string), AbstractModel> Models = new();
     static readonly ScriptedSelector Selector = new();
-    /// <summary>Set when an enemy starts a move: a kill counts only if every enemy died before this.</summary>
+    /// <summary>Set when an enemy starts a move during the enemy turn after the player's (reported with the kill).</summary>
     static bool _enemyActed;
 
     readonly Pump _pump;
@@ -111,18 +111,26 @@ sealed class Combat
         RunManager.Instance.Launch();
         Mark("run set up");
 
-        var encounter = setup["encounter"] is JsonNode e ? Find<EncounterModel>(e.GetValue<string>()).ToMutable() : null;
+        // The turn loop reads its encounter (music, room type), so listed monsters still get one: the setup's, or
+        // the first encounter the first listed monster appears in.
+        var listed = setup["monsters"] is JsonArray ids
+            ? ids.Select(id => (MonsterModel)Find<MonsterModel>(id!.GetValue<string>()).ToMutable()).ToList()
+            : null;
+        var encounter = setup["encounter"] is JsonNode e
+            ? Find<EncounterModel>(e.GetValue<string>()).ToMutable()
+            : listed is { Count: > 0 }
+                ? (ModelDb.All.OfType<EncounterModel>().FirstOrDefault(x => x.AllPossibleMonsters.Any(m => m.Id == listed[0].Id))
+                    ?? throw new ArgumentException($"no encounter has {listed[0].Id.Entry}")).ToMutable()
+                : throw new ArgumentException("encounter or monsters is required");
         var state = new CombatState(encounter, run, run.Modifiers, run.BadgeModels, run.RunModels, run.Dominion);
         state.AddPlayer(player);
         IReadOnlyList<(MonsterModel, string?)> monsters;
-        if (setup["monsters"] is JsonArray ids)
-            monsters = ids.Select(id => ((MonsterModel)Find<MonsterModel>(id!.GetValue<string>()).ToMutable(), (string?)null)).ToList();
-        else if (encounter != null)
+        if (listed != null) monsters = listed.Select(m => (m, (string?)null)).ToList();
+        else
         {
             encounter.GenerateMonstersWithSlots(run);
             monsters = encounter.MonstersWithSlots;
         }
-        else throw new ArgumentException("encounter or monsters is required");
         var enemies = new List<Creature>();
         foreach (var (monster, slot) in monsters)
         {
@@ -260,12 +268,14 @@ sealed class Combat
                 {
                     _enemyActed = false;
                     RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(_player, _state.RoundNumber));
-                    // The enemies' whole turn runs; the kill verdict only cares whether they died before the first move.
+                    // The enemies' whole turn runs. A kill is every enemy dead before the player's next turn with the player
+                    // alive: Doom on enemies fires as their turn ends (DoomPower.BeforeSideTurnEnd), after their moves,
+                    // so enemyActed only tells whether they hit first.
                     for (int i = 0; i < 2000 && RunManager.Instance.ActionQueueSynchronizer.CombatState == ActionSynchronizerCombatState.PlayPhase; i++)
                         _pump.Drain();
                     WaitForPlayPhase();
                     step["enemyActed"] = _enemyActed;
-                    step["kill"] = Won && !_enemyActed;
+                    step["kill"] = Won;
                     break;
                 }
                 default: throw new ArgumentException($"unknown action {kind}");
@@ -331,7 +341,7 @@ sealed class Combat
             ["exhaustPile"] = Pile(pcs.ExhaustPile),
             ["orbs"] = new JsonArray(pcs.OrbQueue.Orbs.Select(o => (JsonNode)o.Id.Entry).ToArray()),
             ["relics"] = new JsonArray(_player.Relics.Select(r => (JsonNode)r.Id.Entry).ToArray()),
-            ["potions"] = new JsonArray(_player.Potions.Select(p => (JsonNode)p.Id.Entry).ToArray()),
+            ["potions"] = new JsonArray(_player.Potions.Select(p => (JsonNode)new JsonObject { ["id"] = p.Id.Entry, ["target"] = p.TargetType.ToString() }).ToArray()),
             ["player"] = new JsonObject
             {
                 ["id"] = _player.Character.Id.Entry,

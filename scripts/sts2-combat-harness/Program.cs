@@ -54,13 +54,13 @@ JsonObject Handle(JsonObject request) => request["op"]?.GetValue<string>() switc
 if (args.Contains("--check"))
 {
     // The lethal from the 4번 brainstorm (docs/designs/vexing-puzzlebox-lethal-puzzle/idea_review.md): Accelerant+ and
-    // Outbreak+ leave every Decimillipede segment poisoned, and they all die to Poison before the first enemy move.
+    // Outbreak+ leave every Decimillipede segment poisoned, and they all die to Poison as the enemy turn starts.
     var setup = JsonNode.Parse("""{"character":"SILENT","encounter":"DECIMILLIPEDE_ELITE","hand":["ACCELERANT+","OUTBREAK+"],"drawPile":[],"energy":4}""")!.AsObject();
     var run = Run(new JsonObject { ["setup"] = setup.DeepClone(), ["actions"] = JsonNode.Parse("""[{"do":"play","card":"ACCELERANT+"},{"do":"play","card":"OUTBREAK+"},{"do":"endTurn"}]""") });
     var last = run["steps"]!.AsArray()[^1]!;
     var solve = Handle(new JsonObject { ["op"] = "solve", ["setup"] = setup });
     stdout.WriteLine(new JsonObject { ["kill"] = last["kill"]?.DeepClone(), ["error"] = last["error"]?.DeepClone(), ["shortest"] = solve["shortest"]?.DeepClone(), ["solutions"] = solve["solutions"]!.AsArray().Count, ["explored"] = solve["explored"]?.DeepClone() }.ToJsonString());
-    bool ok = last["kill"]?.GetValue<bool>() == true && solve["shortest"]?.GetValue<int>() == 3;
+    bool ok = last["kill"]?.GetValue<bool>() == true && last["enemyActed"]?.GetValue<bool>() == false && solve["shortest"]?.GetValue<int>() == 3;
     return ok ? 0 : 1;
 }
 

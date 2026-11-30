@@ -5,6 +5,8 @@
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Run as `dotnet <dll>`: no apphost to build or sign (the dev server and a shell may build at once). -->
+    <UseAppHost>false</UseAppHost>
     <GameDir Condition="'$(GameDir)' == ''">$(HOME)/sts2-builds/0.113.0/SlayTheSpire2.app/Contents/Resources/data_sts2_macos_arm64</GameDir>
   </PropertyGroup>
   <ItemGroup>

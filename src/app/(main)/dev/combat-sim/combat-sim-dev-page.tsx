@@ -147,6 +147,10 @@ function CombatSimUsage({ errors }: { errors: string[] }) {
           {errors.map((error) => <li key={error}>{error}</li>)}
         </ul>
       )}
+      <section className="flex flex-col gap-2 text-sm">
+        <h2 className="text-sm font-semibold text-zinc-200">게임 엔진</h2>
+        <Link className="text-sky-300 hover:underline" href="/dev/combat-sim/lab">전투 실험실</Link>
+      </section>
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold text-zinc-200">프리셋</h2>
         <ul className="flex flex-col gap-1 text-sm">
