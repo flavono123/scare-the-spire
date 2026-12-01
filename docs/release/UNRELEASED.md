@@ -15,6 +15,7 @@
 ## 긴급 배포로 QA 없이 나간 범위
 
 - 2026-12-01 니오우스레터 11월호(28호)·커넥션스 #28 긴급 배포(`d2158b8ab..`): `1049ea579`(main·testbed cron 일정 OpenTofu로 비움), `49985b8b7`(wrangler.jsonc cron 주석), `0b9a436e0`(tasks/010 정리), `66f366441`·`4605f27ac`(휴대폰 토이박스 컨트롤과 떠 있는 배달부·우편함 여백), `3f297b4dc`(니오우스레터 2026-11, 커넥션스 #28, `sourceUrl` 선택값). 확인은 `pnpm patch:test`와 정적 patch 빌드뿐.
+- 2026-12-01 두 번째 긴급 배포(`44021ba02..`): `fa4b2e5fc`(니오우스레터 Steam 링크를 이벤트 gid로), `994183dae`(v0.114.0 재성형 해제), `0f35348bc`(짜퍼 커넥션스·잉크투성이 새 글 점). 확인은 nav-seen·nav-visits·toybox-nav·vexing-puzzlebox 스펙과 tsc, dev 허브 타일 점 켜짐까지.
 
 ## 열린 worktree
 
