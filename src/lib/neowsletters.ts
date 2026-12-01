@@ -10,7 +10,8 @@ export interface NeowsletterIssue {
   addedAt: string;
   title: string;
   titleKo: string;
-  sourceUrl: string;
+  /** Mega Crit post; absent while megacrit.com has not published the issue yet. */
+  sourceUrl?: string;
   steamUrl?: string;
   imageUrl?: string;
   imageAlt?: string;

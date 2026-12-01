@@ -4406,5 +4406,175 @@
         ]
       }
     ]
+  },
+  {
+    "number": 28,
+    "issueId": "2026-11",
+    "issueNumber": 28,
+    "claimId": "connections-28",
+    "slug": "QAN9mNNxHC3SNULsWrsi",
+    "era": "sts2",
+    "categories": [
+      {
+        "level": 0,
+        "titleEn": "Relics you can use to play music",
+        "titleKo": "음악을 연주할 수 있는 유물",
+        "noteKo": null,
+        "members": [
+          {
+            "raw": "Music Box",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "MUSIC_BOX"
+            }
+          },
+          {
+            "raw": "Fiddle",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "FIDDLE"
+            }
+          },
+          {
+            "raw": "Ocarina",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "OCARINA"
+            }
+          },
+          {
+            "raw": "Bone Flute",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "BONE_FLUTE"
+            }
+          }
+        ]
+      },
+      {
+        "level": 1,
+        "titleEn": "Relics that increase Max HP on pickup",
+        "titleKo": "획득 시 최대 체력이 늘어나는 유물",
+        "noteKo": null,
+        "members": [
+          {
+            "raw": "Looming Fruit",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "LOOMING_FRUIT"
+            }
+          },
+          {
+            "raw": "Lee's Waffle",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "LEES_WAFFLE"
+            }
+          },
+          {
+            "raw": "Nutritious Oyster",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "NUTRITIOUS_OYSTER"
+            }
+          },
+          {
+            "raw": "Big Mushroom",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "BIG_MUSHROOM"
+            }
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "titleEn": "Relics you can use to start a fire",
+        "titleKo": "불을 피울 수 있는 유물",
+        "noteKo": null,
+        "members": [
+          {
+            "raw": "Bellows",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "BELLOWS"
+            }
+          },
+          {
+            "raw": "Mystic Lighter",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "MYSTIC_LIGHTER"
+            }
+          },
+          {
+            "raw": "Burning Sticks",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "BURNING_STICKS"
+            }
+          },
+          {
+            "raw": "Pumpkin candle",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "PUMPKIN_CANDLE"
+            }
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "titleEn": "Relics that can increase Max HP multiple times",
+        "titleKo": "최대 체력을 여러 번 늘릴 수 있는 유물",
+        "noteKo": null,
+        "members": [
+          {
+            "raw": "Stone Humidifier",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "STONE_HUMIDIFIER"
+            }
+          },
+          {
+            "raw": "Darkstone Periapt",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "DARKSTONE_PERIAPT"
+            }
+          },
+          {
+            "raw": "The Chosen Cheese",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "CHOSEN_CHEESE"
+            }
+          },
+          {
+            "raw": "Dragon Fruit",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "DRAGON_FRUIT"
+            }
+          }
+        ]
+      }
+    ]
   }
 ]

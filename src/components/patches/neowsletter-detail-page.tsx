@@ -106,21 +106,23 @@ export async function NeowsletterDetailPage({
           {copy.backToList}
         </Link>
         <span>{issue.date}</span>
-        <a
-          href={issue.sourceUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1 spire-blue transition-colors hover:text-blue-300"
-        >
-          <img
-            src="/images/neowsletters/source/megacrit.jpg"
-            alt=""
-            width={16}
-            height={16}
-            className="h-4 w-4 rounded-sm"
-          />
-          {copy.source} &rarr;
-        </a>
+        {issue.sourceUrl ? (
+          <a
+            href={issue.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 spire-blue transition-colors hover:text-blue-300"
+          >
+            <img
+              src="/images/neowsletters/source/megacrit.jpg"
+              alt=""
+              width={16}
+              height={16}
+              className="h-4 w-4 rounded-sm"
+            />
+            {copy.source} &rarr;
+          </a>
+        ) : null}
         {issue.steamUrl ? (
           <a
             href={issue.steamUrl}

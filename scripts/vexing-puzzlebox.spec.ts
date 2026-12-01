@@ -4,8 +4,8 @@ import connectionsPayload from "../data/sts2-connections.json";
 import { buildBetaArtQuizSets } from "../src/lib/beta-art-quiz";
 import type { BetaArtEntry } from "../src/lib/vexing-puzzlebox-types";
 
-assert.equal(connectionsPayload.length, 26, "every Neowsletter puzzle (#22 was never published)");
-assert.equal(new Set(connectionsPayload.map((puzzle) => puzzle.number)).size, 26);
+assert.equal(connectionsPayload.length, 27, "every Neowsletter puzzle (#22 was never published)");
+assert.equal(new Set(connectionsPayload.map((puzzle) => puzzle.number)).size, 27);
 for (const puzzle of connectionsPayload) {
   assert.ok(puzzle.categories.every((category) => category.titleKo), `#${puzzle.number} has Korean titles`);
   assert.equal(puzzle.categories.length, 4, `#${puzzle.number} has four groups`);

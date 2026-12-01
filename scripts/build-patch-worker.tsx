@@ -737,7 +737,7 @@ async function routeJobs(): Promise<RouteJob[]> {
       article: {
         headline: issue.titleKo,
         datePublished: issue.date,
-        sourceUrl: issue.sourceUrl,
+        sourceUrl: issue.sourceUrl ?? issue.steamUrl ?? null,
       },
     }));
 
@@ -757,7 +757,7 @@ async function routeJobs(): Promise<RouteJob[]> {
         article: {
           headline: route.serviceLocale === "ko" ? issue.titleKo : issue.title,
           datePublished: issue.date,
-          sourceUrl: issue.sourceUrl,
+          sourceUrl: issue.sourceUrl ?? issue.steamUrl ?? null,
         },
       }));
     }
