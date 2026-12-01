@@ -5,6 +5,7 @@ import {
 import { dataEnv } from "@/lib/data-env";
 import { FAVORITE_TOURNAMENT_HREF } from "@/lib/favorite-tournament";
 import { stripGameLocaleFromPath } from "@/lib/i18n";
+import { latestPuzzleReleaseAt } from "@/lib/inky-daily";
 import { PAGESTORM_HREF } from "@/lib/pagestorm";
 import { loadNavSnapshot, snapshotHasSurface, type NavSnapshot } from "@/lib/nav-snapshot";
 import { weeklyPublishedAt } from "@/lib/nav-surfaces";
@@ -14,6 +15,11 @@ import neowslettersJson from "../../data/sts2-neowsletters.json";
 
 const PATCH_NOTE_TIMES = (patchesJson as { date: string; publishedAt?: string }[]).map(patchPublishedAt);
 const NEOWSLETTER_ADDED_TIMES = (neowslettersJson as { addedAt: string }[]).map((issue) => issue.addedAt);
+/** Every issue since Connections #1 (2024-09) carries a puzzle; scripts/vexing-puzzlebox.spec.ts holds that. */
+export const CONNECTIONS_FIRST_ISSUE = "2024-09";
+const CONNECTIONS_ADDED_TIMES = (neowslettersJson as { id: string; addedAt: string }[])
+  .filter((issue) => issue.id >= CONNECTIONS_FIRST_ISSUE)
+  .map((issue) => issue.addedAt);
 
 export function contentIsNewerThanSeen(publishedAt: string, seenAt: string): boolean {
   return publishedAt > seenAt;
@@ -48,7 +54,9 @@ export type NavSeenSurface = {
   href: string;
   label: string;
   table?: "combo_posts" | "transfigure_posts" | "this_or_that_posts" | "favorite_tournament_posts" | "chemical_posts" | "decisions_decisions_posts" | "pagestorm_posts" | "runs";
-  catalog?: "patch-notes" | "neowsletters";
+  catalog?: "patch-notes" | "neowsletters" | "connections" | "inky";
+  /** The index is the game itself, so opening it reads what is new. */
+  readOnIndex?: boolean;
   /** Posts reserved ahead and published at a week's Monday 00:00 KST. */
   weekly?: typeof COLORFUL_PHILOSOPHERS_POSTS_TABLE;
   /** Lights for browsers that have never visited, instead of starting from now. */
@@ -60,6 +68,22 @@ export type NavSeenSurface = {
 export const NAV_SEEN_SURFACES: readonly NavSeenSurface[] = [
   { id: "patch-notes", href: "/patches", label: "패치 노트", catalog: "patch-notes" },
   { id: "neowsletters", href: "/patches/neowsletters", label: "니오우스레터", catalog: "neowsletters" },
+  {
+    id: "connections",
+    href: "/vexing-puzzlebox/connections",
+    label: "커넥션스",
+    catalog: "connections",
+    readOnIndex: true,
+    unseenByDefault: true,
+  },
+  {
+    id: "inky",
+    href: "/vexing-puzzlebox/inky",
+    label: "잉크투성이",
+    catalog: "inky",
+    readOnIndex: true,
+    unseenByDefault: true,
+  },
   { id: "combo", href: "/c-c-c-combo", label: "코오오옴보", table: "combo_posts" },
   { id: "transfigure", href: "/transfigure", label: "변형", table: "transfigure_posts" },
   { id: "this-or-that", href: "/this-or-that", label: "이거 아님 저거?", table: "this_or_that_posts" },
@@ -173,7 +197,7 @@ export function markNavVisit(
   if (!surface) return null;
   const onIndex = stripGameLocaleFromPath(pathname) === surface.href;
   try {
-    if (!onIndex) {
+    if (!onIndex || surface.readOnIndex) {
       const seen = readNavSeen(storage, now);
       seen[surface.id] = now;
       writeNavSeen(storage, seen);
@@ -286,6 +310,11 @@ export function writeUnreadCache(storage: Pick<Storage, "setItem">, stamp: strin
 function catalogTimes(surface: NavSeenSurface): readonly string[] {
   if (surface.catalog === "patch-notes") return PATCH_NOTE_TIMES;
   if (surface.catalog === "neowsletters") return NEOWSLETTER_ADDED_TIMES;
+  if (surface.catalog === "connections") return CONNECTIONS_ADDED_TIMES;
+  if (surface.catalog === "inky") {
+    const releasedAt = latestPuzzleReleaseAt(Date.now());
+    return releasedAt ? [releasedAt] : [];
+  }
   return [];
 }
 

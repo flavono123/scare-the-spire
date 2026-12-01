@@ -23,6 +23,16 @@ export function openPuzzleCount(now: number, total: number): number {
   return Math.min(total, Math.floor(elapsed / DAY_MS) + INKY_PRELAUNCH + 1);
 }
 
+/**
+ * When the newest open puzzle opened, or null before launch. Assumes the schedule
+ * still has a puzzle for today: importing it here would ship every answer.
+ */
+export function latestPuzzleReleaseAt(now: number): string | null {
+  const elapsed = now - launchStart();
+  if (elapsed < 0) return null;
+  return new Date(launchStart() + Math.floor(elapsed / DAY_MS) * DAY_MS).toISOString();
+}
+
 /** The KST date a puzzle belongs to, "2026-11-24" for #1 when the launch is 12-01. */
 export function puzzleDate(puzzle: number): string {
   return new Date(Date.parse(`${INKY_LAUNCH}T00:00:00Z`) + (puzzle - 1 - INKY_PRELAUNCH) * DAY_MS)

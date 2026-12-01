@@ -75,6 +75,7 @@ async function main() {
     writeUnreadCache,
   } = await import("../src/lib/nav-seen");
   const { ApiUnavailableError } = await import("../src/lib/api-client");
+  const { latestPuzzleReleaseAt } = await import("../src/lib/inky-daily");
   const { loadNavSnapshot } = await import("../src/lib/nav-snapshot");
   const { NAV_TABLE_SURFACES } = await import("../src/lib/nav-surfaces");
   const { publishMailboxReply } = await import("../src/hooks/use-mailbox-reply");
@@ -144,6 +145,20 @@ async function main() {
     menuUnreadSince({ combo: "2026-10-05T00:00:00.000Z" }, { combo: "2026-10-01T00:00:00.000Z" }),
     { combo: "2026-10-05T00:00:00.000Z" },
   );
+
+  // A 짜퍼 game index is the game: opening it reads the new puzzle.
+  markNavVisit(storage, "/vexing-puzzlebox/connections", "2026-12-01T03:00:00.000Z");
+  assert.equal(readNavSeen(storage).connections, "2026-12-01T03:00:00.000Z");
+  markNavVisit(storage, "/en/vexing-puzzlebox/inky", "2026-12-01T03:00:00.000Z");
+  assert.equal(readNavSeen(storage).inky, "2026-12-01T03:00:00.000Z");
+  // A browser that never opened them sees the dot: they start unseen.
+  const fresh = new Map<string, string>();
+  const freshStorage = { getItem: (key: string) => fresh.get(key) ?? null, setItem: (key: string, value: string) => void fresh.set(key, value) };
+  assert.equal(readNavSeen(freshStorage).connections, "1970-01-01T00:00:00.000Z");
+  // 잉크투성이 opens a puzzle at 00:00 KST each day; before launch there is none.
+  assert.equal(latestPuzzleReleaseAt(Date.parse("2026-12-01T14:59:00.000Z")), "2026-11-30T15:00:00.000Z");
+  assert.equal(latestPuzzleReleaseAt(Date.parse("2026-12-01T15:00:00.000Z")), "2026-12-01T15:00:00.000Z");
+  assert.equal(latestPuzzleReleaseAt(Date.parse("2026-11-28T14:59:00.000Z")), null);
 
   // A future-dated patch shell must not keep the patch-notes dot lit after a read.
   assert.equal(
@@ -216,7 +231,7 @@ async function main() {
 
   // --- A failed or refused snapshot: catalog dots only, empty courier ----------
   const neverSeen = Object.fromEntries(NAV_SEEN_SURFACES.map((surface) => [surface.id, "1970-01-01T00:00:00.000Z"]));
-  const catalogOnly = ["patch-notes", "neowsletters"];
+  const catalogOnly = ["patch-notes", "neowsletters", "connections", "inky"];
   const failures: [string, () => Response | Promise<Response>, string][] = [
     ["outage", () => answer({ error: "unavailable" }, 503), "unavailable"],
     ["surface_legacy", () => answer({ error: "surface_legacy" }, 409), "surface_legacy"],
