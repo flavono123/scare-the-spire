@@ -15,6 +15,8 @@ Use this skill for mobile layout QA in this repository, especially when a page w
 4. Inspect failures and screenshots under `/tmp/mobile-viewport-qa/<timestamp>`.
 5. Fix the page, then rerun the same command.
 
+For pages with edit or game actions, scroll to the bottom and open any expanding control (dropdowns, hint lists, bottom sheets): every control must end above the floating courier (bottom-left) and mailbox (bottom-right). The rule lives in `docs/DESIGN.md` 반응형 규칙.
+
 ## Hook Contract
 
 Other project skills should call this as their final visual QA hook when they changed mobile-sensitive UI, render surfaces, detail rails, hover previews, patch pages, or page-level layout.
