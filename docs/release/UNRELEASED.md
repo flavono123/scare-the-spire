@@ -12,6 +12,10 @@
 - STS1 `scare-the-spire-sts1`: `7a8b77f8-a979-4cc6-93c1-f722cdb881d1`
 - QA: testbed `cf:smoke` 258/258, `qa:cf:testbed` 15/16(남은 "record shells canonical"은 배포 직후 간헐 시간 초과로 단독 재실행 통과), claim `{}` → minted·`session:null`, `write.paused` on → 쓰기 503 `write_paused`·읽기 200, off 복구. 깨끗한 worktree에서 pre-push 통과(main 체크아웃에는 다른 세션의 추적 안 된 combat lab 파일이 있어 로컬 빌드가 깨졌었음).
 
+## 긴급 배포로 QA 없이 나간 범위
+
+- 2026-12-01 니오우스레터 11월호(28호)·커넥션스 #28 긴급 배포(`d2158b8ab..`): `1049ea579`(main·testbed cron 일정 OpenTofu로 비움), `49985b8b7`(wrangler.jsonc cron 주석), `0b9a436e0`(tasks/010 정리), `66f366441`·`4605f27ac`(휴대폰 토이박스 컨트롤과 떠 있는 배달부·우편함 여백), `3f297b4dc`(니오우스레터 2026-11, 커넥션스 #28, `sourceUrl` 선택값). 확인은 `pnpm patch:test`와 정적 patch 빌드뿐.
+
 ## 열린 worktree
 
 | 이름 | 브랜치 | 목적 | 상태 |
