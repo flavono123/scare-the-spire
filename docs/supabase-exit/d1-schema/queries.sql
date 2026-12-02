@@ -148,42 +148,6 @@ DELETE FROM community_stories WHERE id = ?1 AND user_id = ?2 RETURNING id;
 
 -- =============================================================================== sync and bookkeeping (S)
 
--- @ S1 take the sync lease (conditional upsert, like api_cache) | expect= | allow= | params=["supabase_in",1762560060000,1762560000000]
-INSERT INTO sync_state (name, lease_until, last_run_at) VALUES (?1, ?2, ?3)
-ON CONFLICT (name) DO UPDATE SET lease_until = excluded.lease_until, last_run_at = excluded.last_run_at
-  WHERE sync_state.lease_until < excluded.last_run_at
-RETURNING low_watermark, high_seen, applied_above;
-
--- @ S2 outbox: next rows to send, in order (the head row's next_attempt_at gates the run) | expect=outbox:PK | allow= | params=[0]
-SELECT seq, table_name, op, match_key, payload, attempts, next_attempt_at FROM outbox
-WHERE seq > ?1 ORDER BY seq LIMIT 50;
-
--- @ S3 outbox: drop rows Supabase accepted | expect= | allow= | params=[2]
-DELETE FROM outbox WHERE seq <= ?1;
-
--- @ S4 open rejects to retry at the start of each run (re-read by key, never replay the payload) | expect=sync_rejects:sync_rejects_open | allow= | params=[]
-SELECT direction, ref, table_name, d1_table, row_key, op, reason, attempts FROM sync_rejects
-WHERE resolved_at IS NULL ORDER BY last_at LIMIT 10;
-
--- @ S4c record a reject (one open reject per key; a later failure of the same key updates it) | expect= | allow= | params=["in",57,"combo_posts","posts","{\"service\":\"combo\",\"id\":\"00000009-0000-4000-8000-000000000009\"}","U","check","{}","CHECK constraint failed",1762560000000]
-INSERT INTO sync_rejects (direction, ref, table_name, d1_table, row_key, op, reason, payload, error, first_at, last_at)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)
-ON CONFLICT (direction, table_name, row_key) WHERE resolved_at IS NULL DO UPDATE SET
-  op = excluded.op, reason = excluded.reason, payload = excluded.payload, error = excluded.error,
-  last_at = excluded.last_at, attempts = sync_rejects.attempts + 1;
-
--- @ S4d resolve a reject after its re-read applied or found the row gone | expect=sync_rejects:PK | allow= | params=["in",41,1762560000000]
-UPDATE sync_rejects SET resolved_at = ?3 WHERE direction = ?1 AND ref = ?2 AND resolved_at IS NULL;
-
--- @ S5 shadow counters | expect= | allow= | params=["2026-11-08","read.engagement",1,0,0]
-INSERT INTO shadow_stats (day, route_id, compared, differed, skipped) VALUES (?1, ?2, ?3, ?4, ?5)
-ON CONFLICT (day, route_id) DO UPDATE SET compared = compared + excluded.compared,
-  differed = differed + excluded.differed, skipped = skipped + excluded.skipped;
-
--- @ S6 shadow difference sample | expect= | allow= | params=["2026-11-08","read.stories","h1",1762560000000,"{}"]
-INSERT INTO shadow_diffs (day, route_id, diff_hash, first_at, sample) VALUES (?1, ?2, ?3, ?4, ?5)
-ON CONFLICT (day, route_id, diff_hash) DO UPDATE SET hits = hits + 1;
-
 -- @ S7 sync apply: upsert a copied post row by (service, id); the mapper's Supabase table gives the service | expect= | allow= | params=["00000009-0000-4000-8000-000000000009","combo","00000009-1111-4111-8111-111111111111","닉9","콤보","2026-01-03T11:33:00.071271Z",3,1]
 INSERT INTO posts (service, id, user_id, nickname, avatar_id, avatar_kind, palette_id, palette_swapped, title, summary,
                    like_count, comment_count, created_at)
@@ -209,11 +173,6 @@ ON CONFLICT (service, post_id, ord) DO UPDATE SET resource_type = excluded.resou
 -- @ S10 sync apply: delete a post by (service, id) (cascades the service row and children) | expect=posts:PK | allow= | params=["00000009-0000-4000-8000-000000000009","combo"]
 DELETE FROM posts WHERE service = ?2 AND id = ?1;
 
--- @ S11 sync apply: commit the window, last statement of every applied batch (lease-owner guarded) | expect=sync_state:PK | allow= | params=[120,140,"[131,133]",1762560000000,2400,37,3,0,1762560060000]
-UPDATE sync_state SET low_watermark = ?1, high_seen = ?2, applied_above = ?3, last_applied_at = ?4,
-  last_lag_ms = ?5, last_statements = ?6, last_subrequests = ?7, last_raw_bytes = ?8
-WHERE name = 'supabase_in' AND lease_until = ?9;
-
 -- @ S12 sync apply: 조각모음 body, only under an existing post (0 rows -> re-read Supabase; still no post -> orphan, counted and closed) | expect=posts:PK | allow= | params=["00000009-0000-4000-8000-000000000009","combo","00000009-1111-4111-8111-111111111111","닉9","[]","조각 본문","2026-11-03T00:00:00.000000Z","2026-11-03T00:00:00.000000Z"]
 INSERT INTO defragment_bodies (service, post_id, user_id, nickname, content, content_text, created_at, updated_at)
 SELECT ?2, ?1, ?3, ?4, ?5, ?6, ?7, ?8 WHERE EXISTS (SELECT 1 FROM posts WHERE service = ?2 AND id = ?1)
@@ -221,20 +180,10 @@ ON CONFLICT (service, post_id) DO UPDATE SET user_id = excluded.user_id, nicknam
   content = excluded.content, content_text = excluded.content_text, created_at = excluded.created_at,
   updated_at = excluded.updated_at;
 
--- @ S13 run raws to fetch this invocation (at most 2, under a byte cap) | expect=sync_pending_raw:sync_pending_raw_queued | allow= | params=[]
-SELECT post_id, attempts FROM sync_pending_raw ORDER BY queued_at, post_id LIMIT 2;
-
--- @ S13b queue a run raw (run I or heavy_changed U, same batch as the run rows) | expect= | allow= | params=["r00000000000000f",1762560000000]
-INSERT INTO sync_pending_raw (post_id, queued_at) VALUES (?1, ?2)
-ON CONFLICT (post_id) DO UPDATE SET queued_at = min(sync_pending_raw.queued_at, excluded.queued_at);
-
 -- @ S13c store a fetched raw (bound from res.text(), no JSON.parse) and drop it from the queue | expect=post_history_course:PK | allow= | params=["r00000000000000f","{\"seed\":\"S\"}"]
 INSERT INTO post_history_course_file (service, post_id, raw)
 SELECT 'history_course', ?1, ?2 WHERE EXISTS (SELECT 1 FROM post_history_course WHERE service = 'history_course' AND post_id = ?1)
 ON CONFLICT (service, post_id) DO UPDATE SET raw = excluded.raw;
-
--- @ S13d drop a queued raw (stored, or the run is gone) | expect=sync_pending_raw:PK | allow= | params=["r00000000000000f"]
-DELETE FROM sync_pending_raw WHERE post_id = ?1;
 
 -- @ S14 mirror, step 5: read a run at send time (raw from its table, never from the outbox; no row -> send only the delete) | expect=p:PK,h:PK,f:PK | allow= | params=["r00000000000000f"]
 SELECT p.id, p.user_id AS donor_user_id, p.nickname AS donor_nickname, p.created_at, h.seed, h.build, h."character",
@@ -574,11 +523,6 @@ INSERT INTO post_history_course_file (service, post_id, raw)
 SELECT 'history_course', ?1, ?2
 WHERE EXISTS (SELECT 1 FROM posts WHERE service = 'history_course' AND id = ?1 AND user_id = ?3)
 ON CONFLICT (service, post_id) DO NOTHING;
-
--- @ R14d share: outbox row without the raw (the mirror reads it with S14; a repeat share is an idempotent no-op) | expect=posts:PK | allow= | params=["r00000000000000f","0000000f-1111-4111-8111-111111111111",1762560000000]
-INSERT INTO outbox (table_name, op, match_key, payload, created_at)
-SELECT 'runs', 'upsert', json_object('id', ?1), json_object('read', 'post_history_course'), ?3
-WHERE EXISTS (SELECT 1 FROM posts WHERE service = 'history_course' AND id = ?1 AND user_id = ?2);
 
 -- =============================================================================== profile (P)
 

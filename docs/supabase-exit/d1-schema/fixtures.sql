@@ -5,29 +5,6 @@
 
 -- Users: u1 '11111111-1111-4111-8111-111111111111', u2 '22222222-2222-4222-8222-222222222222'.
 
--- ---------------------------------------------------------------- bookkeeping
-INSERT INTO sync_state (name, low_watermark, high_seen) VALUES ('supabase_in', 0, 0), ('outbox_out', 0, 0);
-INSERT INTO sync_rejects (direction, ref, table_name, d1_table, row_key, op, reason, payload, error, first_at, last_at)
-VALUES ('in', 41, 'comments', 'comments', '{"id":"c0000000-0000-4000-8000-000000000041"}', 'I', 'check',
-        '{"id":"x"}', 'CHECK constraint failed', 1762560000000, 1762560000000);
--- A known kind: a this-or-that like on a post of the other env (tasks/010 #70), counted and closed.
-INSERT INTO sync_rejects (direction, ref, table_name, d1_table, row_key, op, reason, payload, error, first_at, last_at, resolved_at)
-VALUES ('in', 43, 'this_or_that_post_likes', 'this_or_that_post_likes',
-        '{"service":"this_or_that","post_id":"a7777777-0000-4000-8000-00000000000c","user_id":"11111111-1111-4111-8111-111111111111"}',
-        'I', 'cross_env', '{}', 'FOREIGN KEY constraint failed', 1762560000000, 1762560000000, 1762560000000);
-INSERT INTO sync_pending_raw (post_id, queued_at) VALUES ('r00000000000000f', 1762560000000);
-INSERT INTO outbox (table_name, op, match_key, payload, created_at)
-VALUES ('comments', 'insert', '{"id":"c0000000-0000-4000-8000-000000000001"}', '{"content":"hi"}', 1762560000000),
-       ('likes', 'delete', '{"story_id":"sts2-codex:card:bash","user_id":"11111111-1111-4111-8111-111111111111"}', NULL, 1762560000001),
-       ('mirror_favorite_tournament_play', 'rpc', '{"p_play_id":"f0000000-0000-4000-8000-000000000001"}', '{"p_starting_size":2}', 1762560000002);
-INSERT INTO sync_checks (check_date, source_table, d1_table, kind, d1_rows, supabase_rows, d1_hash, supabase_hash, diff_count, checked_at)
-VALUES ('2026-11-08', 'comments', 'comments', 'rows', 385, 385, 'ab', 'ab', 0, 1762560000000),
-       ('2026-11-08', 'chemical_posts', 'posts', 'rows', 12, 12, 'cd', 'cd', 0, 1762560000000),
-       ('2026-11-08', 'combo_posts', 'posts', 'rows', 30, 30, 'ef', 'ef', 0, 1762560000000);
-INSERT INTO shadow_stats (day, route_id, compared, differed) VALUES ('2026-11-08', 'read.engagement', 10, 0);
-INSERT INTO shadow_diffs (day, route_id, diff_hash, first_at, sample)
-VALUES ('2026-11-08', 'read.stories', 'h1', 1762560000000, '{"path":"$[0].tags"}');
-
 -- ---------------------------------------------------------------- engagement
 INSERT INTO comments (id, story_id, user_id, nickname, avatar_id, avatar_kind, palette_id, palette_swapped,
                       content, content_blocks, created_at) VALUES

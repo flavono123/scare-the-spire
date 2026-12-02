@@ -2,7 +2,7 @@
  * The D1 write handlers (docs/SUPABASE_EXIT_PLAN.md 7.3 steps 5 and 7, docs/supabase-exit/D1_SCHEMA_DESIGN.md
  * 2.3) through the real main Worker and /api router, on a local SQLite copy of the D1 schema
  * (d1/migrations), with cookie identities. Every write kind: accepted rows, refusals, recounts; no
- * outbox rows and no network; the write.paused kill switch.
+ * network; the write.paused kill switch.
  * Usage: tsx scripts/d1-write.spec.ts
  */
 import assert from "node:assert/strict";
@@ -506,7 +506,6 @@ async function puzzlebox() {
   await check("puzzlebox on production: the player row is written like any other env", async () => {
     await prod.call("/api/write/puzzlebox/runs", { method: "POST", body: { game: "connections", board: "2", run, player } });
     assert.deepEqual(prod.db.one("SELECT nickname FROM puzzlebox_players WHERE user_id = ?1", USER), { nickname: "퍼즐러" });
-    assert.equal(prod.outboxCount(), 0);
   });
 }
 
@@ -518,11 +517,10 @@ async function gate() {
   });
 
   const h = await setupHarness();
-  await check("writes add no outbox rows and make no network call (step 7)", async () => {
+  await check("writes make no network call (step 7)", async () => {
     assert.equal((await h.call("/api/write/likes?key=sts2-codex:card:bash", { method: "PUT" })).status, 200);
     assert.equal((await h.call("/api/write/comments", { method: "POST", body: { threadKey: "sts2-codex:card:bash", nickname: "닉", content: "좋은 카드" } })).status, 201);
     await h.ctx.drain();
-    assert.equal(h.outboxCount(), 0);
     assert.deepEqual(h.fetches, []);
   });
 

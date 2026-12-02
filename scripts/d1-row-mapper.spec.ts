@@ -14,7 +14,6 @@ import {
   mergeChanges,
   mergeTouched,
   recountStatements,
-  rejectStatement,
   runSummaryFillStatement,
   summaryText,
   SUPABASE_TABLES,
@@ -269,7 +268,7 @@ check("every table's row lands in D1 with its CHECKs and FKs", () => {
     post_favorite_tournament_pool: 2, favorite_tournament_candidate_stats: 1, favorite_tournament_plays: 1,
     post_decisions_decisions: 1, post_pagestorm: 1, pagestorm_drafts: 1, defragment_bodies: 1, post_history_course: 1,
     post_history_course_file: 1, profile_character_nickname_pools: 1, contact_inquiries: 1, puzzlebox_runs: 1,
-    puzzlebox_players: 1, puzzlebox_best: 1, puzzlebox_board_stats: 1, colorful_philosopher_posts: 1, sync_pending_raw: 0,
+    puzzlebox_players: 1, puzzlebox_best: 1, puzzlebox_board_stats: 1, colorful_philosopher_posts: 1,
   };
   for (const [table, n] of Object.entries(expected)) assert.equal(count(db, table), n, table);
   assert.deepEqual(rows(db, "PRAGMA foreign_key_check"), []);
@@ -519,13 +518,12 @@ check("recounts: likes and comments touched by I, U and D", () => {
 
 // ------------------------------------------------------------------------------------------- run rules
 
-check("runs: a sync I has no raw and queues it; RF2 fills; a cover U keeps the summary; a heavy U resets it", () => {
+check("runs: an I without raw stores no file; RF2 fills; a cover U keeps the summary; a heavy U resets it", () => {
   const id = "r0000000000000002";
   const image: RowImage = { ...IMAGES.runs, id, seed: "" };
   delete image.raw;
   applyEntries(db, [entry("runs", "I", image)]);
   assert.equal(rows(db, "SELECT summary FROM posts WHERE service = 'history_course' AND id = ?1", id)[0].summary, id, "empty seed -> id");
-  assert.equal(count(db, `sync_pending_raw WHERE post_id = '${id}'`), 1);
   assert.equal(count(db, `post_history_course_file WHERE post_id = '${id}'`), 0);
 
   const summary = {
@@ -547,13 +545,11 @@ check("runs: a sync I has no raw and queues it; RF2 fills; a cover U keeps the s
   );
   assert.equal(rows(db, "SELECT summary_version FROM post_history_course WHERE post_id = ?1", id)[0].summary_version, 1);
 
-  applyBatch(db, [{ sql: "DELETE FROM sync_pending_raw", params: [] }]);
   applyEntries(db, [entry("runs", "U", { run_time: 99 }, image, true)]);
   [run] = rows(db, "SELECT summary_version, run_time, characters FROM post_history_course WHERE post_id = ?1", id);
   assert.deepEqual({ ...run }, { summary_version: 0, run_time: 99, characters: '["CHARACTER.IRONCLAD"]' });
-  assert.equal(count(db, `sync_pending_raw WHERE post_id = '${id}'`), 1);
 
-  // An I folded with a heavy U still lands at 0 and queues the raw.
+  // An I folded with a heavy U still lands at 0.
   const third = { ...image, id: "r0000000000000003" };
   applyEntries(db, [entry("runs", "I", third), entry("runs", "U", { win: false }, third, true)]);
   assert.deepEqual(
@@ -669,20 +665,6 @@ check("orphan: a 조각모음 body without its post changes 0 rows and says so",
   assert.equal(statements[0].zeroRows, "orphan");
   assert.deepEqual(applyBatch(fresh, statements), [0]);
   assert.equal(count(fresh, "defragment_bodies"), 0);
-});
-
-check("rejects land in sync_rejects, one open reject per key", () => {
-  const fresh = openD1TestDb();
-  const result = mapRow("likes", { ...IMAGES.likes, created_at: "infinity" }, ctx);
-  assert.equal(result.ok, false);
-  if (result.ok) return;
-  applyBatch(fresh, [rejectStatement(result.reject, { ref: 57, op: "I", payload: IMAGES.likes, nowMs: ctx.nowMs })]);
-  applyBatch(fresh, [rejectStatement(result.reject, { ref: 58, op: "U", payload: {}, nowMs: ctx.nowMs + 1 })]);
-  const [row] = rows(fresh, "SELECT ref, table_name, d1_table, row_key, op, reason, attempts FROM sync_rejects");
-  assert.deepEqual({ ...row }, {
-    ref: 57, table_name: "likes", d1_table: "likes", row_key: JSON.stringify({ story_id: "sts2-codex:card:bash", user_id: U(2) }),
-    op: "U", reason: "bad_timestamp", attempts: 2,
-  });
 });
 
 console.log(`d1 row mapper checks passed (${checks})`);

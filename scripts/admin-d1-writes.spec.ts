@@ -1,6 +1,6 @@
 /**
  * The operator writes of scripts/admin/admin-writes.ts and the dev pages' reads (admin-reads.ts) after
- * step 7: every write goes to D1 only (no outbox rows), against a local SQLite copy of the D1 schema
+ * step 7: every write goes to D1 only, against a local SQLite copy of the D1 schema
  * per env; `write.paused = on` refuses; a dry run writes nothing. D1 calls go through the inlined SQL
  * text a wrangler call carries (toSqlText), as one transaction.
  * Usage: tsx scripts/admin-d1-writes.spec.ts
@@ -81,9 +81,6 @@ async function main() {
   for (const env of ["production", "testbed"] as const) {
     d1[env].run("INSERT INTO runtime_flags (key, value, updated_at) VALUES ('source.contact', 'supabase', 'x'), ('source.profile', 'supabase', 'x')");
   }
-  const outboxEmpty = () => {
-    for (const env of ["production", "testbed"] as const) assert.equal(d1[env].one("SELECT count(*) AS n FROM outbox")!.n, 0, `${env} outbox`);
-  };
 
   d1.production.run(
     "INSERT INTO contact_inquiries (id, user_id, category, message, page_path, service_locale, game_locale, status, created_at) " +
@@ -104,7 +101,6 @@ async function main() {
     await assert.rejects(replyToContactInquiry(deps(), { id: "nope", dataEnv: "production", response: "", status: "done" }), AdminInputError);
     const listed = await readAdminContactInquiries(deps());
     assert.equal(listed.count, 1);
-    outboxEmpty();
   });
 
   await check("nickname pools: both databases, read back from production", async () => {
@@ -116,7 +112,6 @@ async function main() {
     assert.equal(read.error, undefined);
     assert.equal(read.rows.length, production.length);
     assert.ok(Array.isArray(read.rows[0].nicknames), "nicknames parsed");
-    outboxEmpty();
   });
 
   const post: PhilosopherPostRow = {
@@ -133,7 +128,6 @@ async function main() {
     assert.equal((await listPhilosopherPosts(deps(), "production")).length, 0);
     await saveColorfulPhilosopherPostRow(deps(), "production", post);
     assert.deepEqual(await philosopherWeekSlots(deps(), "2026-11-09"), ["card"]);
-    outboxEmpty();
   });
 
   await check("builtin tournaments: insert new, update existing by preset key", async () => {
@@ -145,7 +139,6 @@ async function main() {
     await seedBuiltinTournaments(deps(), [row("유물 월드컵")]);
     assert.deepEqual(d1.production.rows("SELECT title, user_id FROM posts WHERE service = 'favorite_tournament'"), [{ title: "유물 월드컵", user_id: null }]);
     assert.equal(d1.testbed.rows("SELECT * FROM posts").length, 0);
-    outboxEmpty();
   });
 
   await check("story relink: both databases, then the relinked stories", async () => {
@@ -161,7 +154,6 @@ async function main() {
     const result = await relinkStoryPatchLine(deps(), { oldId: "v0.1:1", newId: "v0.1:2", entityType: "relic", entityId: "anchor" });
     assert.deepEqual(result.relinked.map((row) => row.env).sort(), ["development", "production"]);
     assert.equal(d1.production.one("SELECT entity_id FROM community_stories")!.entity_id, "anchor");
-    outboxEmpty();
   });
 
   await check("write.paused refuses before anything is written; a dry run writes nothing", async () => {

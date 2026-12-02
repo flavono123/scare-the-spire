@@ -79,10 +79,5 @@ export async function setupHarness(options: { dataEnv?: "production" | "developm
     resetWriteGateForTest();
   }
 
-  /** Rows left in the step 5 outbox table (kept until its drop migration): writes add none. */
-  function outboxCount(): number {
-    return Number(db.one("SELECT count(*) AS n FROM outbox")?.n ?? 0);
-  }
-
-  return { db, env, ctx, call, setFlag, outboxCount, fetches };
+  return { db, env, ctx, call, setFlag, fetches };
 }

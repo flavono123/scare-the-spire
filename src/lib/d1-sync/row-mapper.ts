@@ -928,7 +928,7 @@ export function mapChange(change: MergedChange, ctx: MapContext): MapResult {
   try {
     const statements =
       spec.kind === "post"
-        ? mapPost(spec, change, ctx)
+        ? mapPost(spec, change)
         : spec.kind === "body"
           ? mapBody(spec, change)
           : mapSimple(spec, change, ctx);
@@ -1198,23 +1198,13 @@ function childStatements(spec: PostSpec, postId: D1Value, elements: string): D1S
   ];
 }
 
-function queueRawStatement(postId: D1Value, ctx: MapContext): D1Statement {
-  // S13b
-  return {
-    sql:
-      "INSERT INTO sync_pending_raw (post_id, queued_at) VALUES (?1, ?2) " +
-      "ON CONFLICT (post_id) DO UPDATE SET queued_at = min(sync_pending_raw.queued_at, excluded.queued_at)",
-    params: [postId, ctx.nowMs],
-  };
-}
-
 function rawFile(raw: unknown): string {
   if (typeof raw !== "string") throw new MapError("check", "raw is not text");
   if (utf8Length(raw) > RUN_RAW_MAX_BYTES) throw new MapError("check", `raw is over ${RUN_RAW_MAX_BYTES} bytes`);
   return raw;
 }
 
-function mapPost(spec: PostSpec, change: MergedChange, ctx: MapContext): D1Statement[] {
+function mapPost(spec: PostSpec, change: MergedChange): D1Statement[] {
   const service = spec.service;
   const postId = change.rowKey.id;
   if (change.action === "delete") {
@@ -1222,7 +1212,7 @@ function mapPost(spec: PostSpec, change: MergedChange, ctx: MapContext): D1State
     return [{ sql: "DELETE FROM posts WHERE service = ?2 AND id = ?1", params: [postId, service] }];
   }
   const image = change.image ?? {};
-  if (change.action === "update") return mapPostUpdate(spec, change, image, ctx);
+  if (change.action === "update") return mapPostUpdate(spec, change, image);
 
   requireCols(spec, [...spec.postCols, ...spec.serviceCols], image);
   if (spec.child && !(spec.child.s in image)) throw new MapError("check", `whole row of ${spec.table} misses ${spec.child.s}`);
@@ -1268,8 +1258,6 @@ function mapPost(spec: PostSpec, change: MergedChange, ctx: MapContext): D1State
           "ON CONFLICT (service, post_id) DO UPDATE SET raw = excluded.raw",
         params: [postId, rawFile(image[spec.heavy])],
       });
-    } else {
-      statements.push(queueRawStatement(postId, ctx));
     }
     if (change.heavyChanged) statements.push(resetSummaryStatement(postId));
   }
@@ -1283,7 +1271,7 @@ function resetSummaryStatement(postId: D1Value): D1Statement {
   };
 }
 
-function mapPostUpdate(spec: PostSpec, change: MergedChange, image: RowImage, ctx: MapContext): D1Statement[] {
+function mapPostUpdate(spec: PostSpec, change: MergedChange, image: RowImage): D1Statement[] {
   const service = spec.service;
   const postId = change.rowKey.id;
   const postCols = changedCols(spec, spec.postCols, image);
@@ -1331,8 +1319,6 @@ function mapPostUpdate(spec: PostSpec, change: MergedChange, image: RowImage, ct
         "ON CONFLICT (service, post_id) DO UPDATE SET raw = excluded.raw",
       params: [postId, rawFile(image[spec.heavy!])],
     });
-  } else if (change.heavyChanged) {
-    statements.push(queueRawStatement(postId, ctx));
   }
   return statements;
 }
@@ -1379,33 +1365,6 @@ export function recountStatements(touched: Touched, nowMs: number): D1Statement[
     });
   }
   return out;
-}
-
-/** S4c: record a reject (one open reject per key). payload is the logged image, for diagnosis only. */
-export function rejectStatement(
-  reject: MapReject,
-  opts: { direction?: "in" | "out"; ref: number; op: string; payload: unknown; nowMs: number },
-): D1Statement {
-  return {
-    sql:
-      "INSERT INTO sync_rejects (direction, ref, table_name, d1_table, row_key, op, reason, payload, error, first_at, last_at) " +
-      "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10) " +
-      "ON CONFLICT (direction, table_name, row_key) WHERE resolved_at IS NULL DO UPDATE SET " +
-      "op = excluded.op, reason = excluded.reason, payload = excluded.payload, error = excluded.error, " +
-      "last_at = excluded.last_at, attempts = sync_rejects.attempts + 1",
-    params: [
-      opts.direction ?? "in",
-      opts.ref,
-      reject.table,
-      reject.d1Table,
-      JSON.stringify(reject.rowKey ?? {}),
-      opts.op,
-      reject.reason,
-      JSON.stringify(opts.payload ?? {}),
-      reject.error,
-      opts.nowMs,
-    ],
-  };
 }
 
 /** The summary columns the fill job writes (design 4.4); built by src/lib/run-list-summary.ts. */
