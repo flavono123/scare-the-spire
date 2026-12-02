@@ -45,7 +45,8 @@
       placeholder: "댓글을 입력하세요",
       submit: "작성",
       unavailableTitle: "데이터베이스가 응답하지 않습니다",
-      reloadPage: "새로 고침",
+      pullToReload: "당겨서 새로고침",
+      releaseToReload: "놓아서 새로고침",
       storyTitle: "이 변경으로 이야기 쓰기",
       storyPlaceholder: "이 변경에서 떠오른 이야기를 남겨보세요",
       storyNickname: "닉네임",
@@ -64,7 +65,8 @@
       placeholder: "Write a comment",
       submit: "Post",
       unavailableTitle: "No responses from database",
-      reloadPage: "Refresh page",
+      pullToReload: "Pull to refresh",
+      releaseToReload: "Release to refresh",
       storyTitle: "Write story from this change",
       storyPlaceholder: "Share the story this change brought to mind",
       storyNickname: "Nickname",
@@ -666,30 +668,107 @@
     return renderText(comment.content ?? "");
   }
 
+  /** Mirrors src/lib/pull-to-reload.ts. */
+  function attachPullToReload(element, onPull, onRelease) {
+    const threshold = 64;
+    let start = null;
+    let distance = 0;
+    const cancel = () => {
+      start = null;
+      distance = 0;
+      onPull(0);
+    };
+    const move = (x, y) => {
+      if (!start) return false;
+      const dy = y - start.y;
+      if ((dy <= 0 || Math.abs(x - start.x) > dy) && !distance) {
+        if (x !== start.x || y !== start.y) start = null;
+        return false;
+      }
+      distance = Math.max(0, Math.min(dy, threshold * 1.2));
+      onPull(distance, distance >= threshold);
+      return true;
+    };
+    const end = () => {
+      const crossed = distance >= threshold;
+      cancel();
+      if (crossed) onRelease();
+    };
+    const listeners = {
+      touchstart: (event) => {
+        if (event.touches.length !== 1) return cancel();
+        start = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+      },
+      touchmove: (event) => {
+        if (event.touches.length !== 1) return cancel();
+        if (move(event.touches[0].clientX, event.touches[0].clientY) && event.cancelable) event.preventDefault();
+      },
+      touchend: end,
+      touchcancel: cancel,
+      pointerdown: (event) => {
+        if (event.pointerType === "touch" || event.button !== 0) return;
+        start = { x: event.clientX, y: event.clientY };
+        element.setPointerCapture(event.pointerId);
+      },
+      pointermove: (event) => {
+        if (event.pointerType !== "touch") move(event.clientX, event.clientY);
+      },
+      pointerup: (event) => {
+        if (event.pointerType !== "touch") end();
+      },
+      pointercancel: (event) => {
+        if (event.pointerType !== "touch") cancel();
+      },
+    };
+    for (const [type, listener] of Object.entries(listeners)) {
+      element.addEventListener(type, listener, { passive: false });
+    }
+  }
+
   function renderUnavailable(root) {
     root.innerHTML = `
-      <div class="flex flex-col items-center justify-center gap-1.5 py-3 text-center">
-        <img
-          src="/images/sts2/powers/battleworn_dummy_time_limit_power.webp"
-          alt=""
-          width="32"
-          height="32"
-          aria-hidden="true"
-          class="object-contain opacity-90"
-        />
-        <span class="text-xs font-semibold text-amber-300">
-          ${escapeHtml(copy().unavailableTitle)}
+      <button
+        type="button"
+        data-storage-reload
+        class="flex w-full cursor-grab select-none flex-col items-center justify-center py-3 text-center active:cursor-grabbing focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary/70"
+      >
+        <span data-storage-pull class="flex flex-col items-center gap-1.5 transition-transform">
+          <img
+            src="/images/sts2/powers/battleworn_dummy_time_limit_power.webp"
+            alt=""
+            width="32"
+            height="32"
+            aria-hidden="true"
+            class="pointer-events-none object-contain opacity-90"
+          />
+          <span class="text-xs font-semibold text-amber-300">
+            ${escapeHtml(copy().unavailableTitle)}
+          </span>
+          <span data-storage-pull-label role="status" class="text-xs font-semibold text-primary">
+            ↓ ${escapeHtml(copy().pullToReload)}
+          </span>
         </span>
-        <button
-          type="button"
-          data-storage-reload
-          class="rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:border-primary/50 hover:bg-primary/15"
-        >
-          ${escapeHtml(copy().reloadPage)}
-        </button>
-      </div>
+      </button>
     `;
-    root.querySelector("[data-storage-reload]")?.addEventListener("click", () => window.location.reload());
+    const button = root.querySelector("[data-storage-reload]");
+    const content = button.querySelector("[data-storage-pull]");
+    const label = button.querySelector("[data-storage-pull-label]");
+    // A click or tap does nothing; a keyboard activation has no click count.
+    button.addEventListener("click", (event) => {
+      if (event.detail === 0) window.location.reload();
+    });
+    attachPullToReload(
+      button,
+      (distance, ready) => {
+        content.style.transform = `translateY(${distance * 0.5}px)`;
+        content.classList.toggle("transition-transform", !distance);
+        label.textContent = `↓ ${ready ? copy().releaseToReload : copy().pullToReload}`;
+      },
+      () => {
+        label.textContent = copy().loading;
+        window.location.reload();
+      },
+    );
   }
 
   function renderLoading(root) {

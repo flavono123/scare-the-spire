@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { StorageReloadButton } from "@/components/storage-reload-button";
+import { StoragePullToReload } from "@/components/storage-pull-to-reload";
 import Image from "@/components/ui/static-image";
 import type { ServiceLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -15,20 +15,19 @@ export function StorageUnavailableNotice({
   title: string;
   compact?: boolean;
   className?: string;
-  /** An action under the title, such as a retry button. Replaces the reload button. */
+  /** An action under the title, such as a retry button. Replaces pull-to-reload. */
   children?: ReactNode;
   /** Off inside a form, where reloading would throw away what is being written. */
   reload?: boolean;
   serviceLocale?: ServiceLocale;
 }) {
-  return (
-    <div
-      className={cn(
-        "flex flex-col items-center justify-center text-center",
-        compact ? "gap-1.5 py-3" : "gap-3 py-12",
-        className,
-      )}
-    >
+  const layout = cn(
+    "flex flex-col items-center justify-center text-center",
+    compact ? "gap-1.5 py-3" : "gap-3 py-12",
+    className,
+  );
+  const body = (
+    <>
       <Image
         src="/images/sts2/powers/battleworn_dummy_time_limit_power.webp"
         alt=""
@@ -40,7 +39,19 @@ export function StorageUnavailableNotice({
       <span className={cn("font-semibold text-amber-300", compact ? "text-xs" : "text-sm")}>
         {title}
       </span>
-      {children ?? (reload ? <StorageReloadButton compact={compact} serviceLocale={serviceLocale} /> : null)}
+    </>
+  );
+  if (!children && reload) {
+    return (
+      <StoragePullToReload className={layout} serviceLocale={serviceLocale}>
+        {body}
+      </StoragePullToReload>
+    );
+  }
+  return (
+    <div className={layout}>
+      {body}
+      {children}
     </div>
   );
 }

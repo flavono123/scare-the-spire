@@ -417,7 +417,8 @@ export const serviceMessages = {
       placeholder: "댓글을 입력하세요",
       submit: "작성",
       unavailableTitle: "데이터베이스가 응답하지 않습니다",
-      reloadPage: "새로 고침",
+      pullToReload: "당겨서 새로고침",
+      releaseToReload: "놓아서 새로고침",
     },
     entityGraph: {
       unavailable: "게임 요소 목록을 불러오지 못했습니다",
@@ -2187,7 +2188,8 @@ export const serviceMessages = {
       placeholder: "Write a comment",
       submit: "Post",
       unavailableTitle: "No responses from database",
-      reloadPage: "Refresh page",
+      pullToReload: "Pull to refresh",
+      releaseToReload: "Release to refresh",
     },
     entityGraph: {
       unavailable: "Could not load the game element list",
