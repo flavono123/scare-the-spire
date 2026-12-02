@@ -157,8 +157,7 @@ Cloudflare 런타임이나 배포 설정을 바꾸는 경우, `pnpm cf:build` �
 pnpm exec wrangler deploy --dry-run --outdir /tmp/sts-worker-dry-run
 ```
 
-Workers Free 기준으로 gzip upload size가 3 MiB를 넘으면 배포 차단 이슈로
-취급한다. 정적 전용 main Worker는 수십 KiB라 `pnpm cf:size`는 256 KiB
+Workers는 압축 전 upload size 64 MiB가 한도이고 gzip 크기는 제한하지 않는다(2026-12 기준). 정적 전용 main Worker는 수십 KiB라 `pnpm cf:size`는 256 KiB
 예산(`CLOUDFLARE_WORKER_SIZE_BUDGET_KIB`)을 넘어도 실패한다. 또한 기능 변경 시 request-time CPU 10 ms, 128 MB memory, 50
 subrequests/request, 100,000 requests/day 한계에서 `exceededResources`, Error
 1102, 503이 날 수 있는지 검토한다.

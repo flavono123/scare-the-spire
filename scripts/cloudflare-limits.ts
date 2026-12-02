@@ -20,7 +20,7 @@ async function main() {
     const live = stats.liveVersionId === stats.versionId ? "live" : `NOT LIVE (live ${stats.liveVersionId ?? "?"})`;
     console.log(`${stats.worker}: version ${stats.versionId} ${live}, run ${stats.run.url} (${stats.run.createdAt})`);
     if (stats.assetFiles !== null) line(`  static asset files`, stats.assetFiles, L.staticAssetFilesPerVersion);
-    if (stats.gzipKiB !== null) line(`  gzip upload`, Math.round(stats.gzipKiB), L.workerGzipKiB, " KiB");
+    if (stats.uploadKiB !== null) line(`  upload (gzip ${Math.round(stats.gzipKiB ?? 0)} KiB)`, Math.round(stats.uploadKiB), L.workerUploadKiB, " KiB");
   }
   const assets = report.staticAssets;
   if (assets) {

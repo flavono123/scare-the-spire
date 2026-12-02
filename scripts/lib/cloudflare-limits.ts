@@ -13,7 +13,8 @@ const execFileAsync = promisify(execFile);
 export const CLOUDFLARE_FREE_LIMITS = {
   staticAssetFilesPerVersion: 20_000,
   staticAssetBytesPerFile: 25 * 1024 * 1024,
-  workerGzipKiB: 3072,
+  /** Uncompressed upload; there is no compressed limit. */
+  workerUploadKiB: 64 * 1024,
   requestsPerDay: 100_000,
   d1BytesPerDatabase: 500 * 1000 * 1000,
   d1BytesPerAccount: 5 * 1000 * 1000 * 1000,
@@ -41,6 +42,7 @@ export interface WorkerDeployStats {
   assetFiles: number | null;
   versionId: string | null;
   liveVersionId: string | null;
+  uploadKiB: number | null;
   gzipKiB: number | null;
 }
 
@@ -105,13 +107,13 @@ export function parseDeployLog(log: string): ParsedRunLog {
   let current: string | null = null;
   let staticAssets: StaticAssetCheck | null = null;
   let sts1StaticAssets: StaticAssetCheck | null = null;
-  let mainGzipKiB: number | null = null;
+  let mainSize: { uploadKiB: number; gzipKiB: number } | null = null;
 
   for (const line of log.split("\n")) {
     const read = line.match(/Read \d+ files? from the assets directory \S*?(\.cloudflare|\.patch-worker|\.sts1-worker)\/assets/);
     if (read) {
       current = ASSET_DIR_WORKERS[read[1]];
-      workers[current] ??= { assetFiles: null, versionId: null, gzipKiB: null };
+      workers[current] ??= { assetFiles: null, versionId: null, uploadKiB: null, gzipKiB: null };
       continue;
     }
     const upload = line.match(/Success! Uploaded (\d+) files?(?: \((\d+) already uploaded\))?/);
@@ -119,9 +121,10 @@ export function parseDeployLog(log: string): ParsedRunLog {
       workers[current].assetFiles = Number(upload[1]) + Number(upload[2] ?? 0);
       continue;
     }
-    const total = line.match(/Total Upload: [\d.]+ KiB \/ gzip: ([\d.]+) KiB/);
+    const total = line.match(/Total Upload: ([\d.]+) KiB \/ gzip: ([\d.]+) KiB/);
     if (total && current) {
-      workers[current].gzipKiB = Number(total[1]);
+      workers[current].uploadKiB = Number(total[1]);
+      workers[current].gzipKiB = Number(total[2]);
       continue;
     }
     const version = line.match(/Current Version ID: ([0-9a-f-]{36})/);
@@ -150,11 +153,11 @@ export function parseDeployLog(log: string): ParsedRunLog {
       staticAssets.groups = JSON.parse(groups[1]);
       continue;
     }
-    const size = line.match(/Cloudflare Worker upload size: [\d.]+ KiB \/ gzip ([\d.]+) KiB/);
-    if (size) mainGzipKiB = Number(size[1]);
+    const size = line.match(/Cloudflare Worker upload size: ([\d.]+) KiB \/ gzip ([\d.]+) KiB/);
+    if (size) mainSize = { uploadKiB: Number(size[1]), gzipKiB: Number(size[2]) };
   }
 
-  if (mainGzipKiB !== null && workers[WORKERS.main]) workers[WORKERS.main].gzipKiB = mainGzipKiB;
+  if (mainSize !== null && workers[WORKERS.main]) Object.assign(workers[WORKERS.main], mainSize);
   // A run that built main but did not deploy it (failed step) has no version.
   for (const [name, stats] of Object.entries(workers)) {
     if (!stats.versionId) delete workers[name];

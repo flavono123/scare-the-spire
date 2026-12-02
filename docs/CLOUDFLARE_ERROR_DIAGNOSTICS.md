@@ -2,7 +2,7 @@
 
 Use Workers metrics for historical error counts, Workers Logs for request details, and `wrangler tail` while reproducing an issue. The main Worker and patch Worker are separate services and must be inspected separately.
 
-`pnpm cf:logs` is an on-demand lookup for a past window. It is not a collector: it does not run when the laptop is off, and it cannot see logs older than Workers Free retention (three days). Persistence for an incident is stdout plus a redacted `qa-reports/` write.
+`pnpm cf:logs` is an on-demand lookup for a past window. It is not a collector: it does not run when the laptop is off, and it cannot see logs older than Workers Free retention (seven days since 2026-12-01). Free ingests at most 0.5 GB of logs per account per day; past that, new logs are dropped until 00:00 UTC while requests keep being served. Persistence for an incident is stdout plus a redacted `qa-reports/` write.
 
 ## Outcome names
 
@@ -78,7 +78,7 @@ Do not add `--ip self` when reproducing on a phone. `self` is the computer runni
 
 1. Open **Workers & Pages** and select `scare-the-spire`.
 2. In **Metrics**, choose the relevant time window and open **Errors** in the Summary graph. Check whether the outcome is `exceededResources`, `scriptThrewException`, or `internalError`.
-3. Open **Observability** and set the same time window. Workers Free retains stored logs for three days.
+3. Open **Observability** and set the same time window. Workers Free retains stored logs for seven days.
 4. In the query bar, start with one of these queries:
 
 ```text

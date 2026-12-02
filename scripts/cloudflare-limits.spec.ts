@@ -33,11 +33,13 @@ const parsed = parseDeployLog(log);
 assert.deepEqual(parsed.workers["scare-the-spire"], {
   assetFiles: 18_843,
   versionId: "4a643e07-dae0-41cb-b0f6-66c8fd8ba562",
+  uploadKiB: 349.26,
   gzipKiB: 102.48,
 });
 assert.deepEqual(parsed.workers["scare-the-spire-patches"], {
   assetFiles: 1952,
   versionId: "bea10b9e-d10a-48fa-b778-32f069131f4b",
+  uploadKiB: 2.35,
   gzipKiB: 1.23,
 });
 assert.equal(parsed.staticAssets?.used, 18_844);
@@ -46,6 +48,7 @@ assert.deepEqual(parsed.staticAssets?.groups, { "compendium/cards": 4000, "image
 assert.deepEqual(parsed.workers["scare-the-spire-sts1"], {
   assetFiles: 4445,
   versionId: "d9ae1a63-b222-4420-adaa-0241a4da9ab3",
+  uploadKiB: 0.51,
   gzipKiB: 0.31,
 });
 assert.equal(parsed.sts1StaticAssets?.used, 4212);

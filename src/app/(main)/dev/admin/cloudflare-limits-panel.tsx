@@ -228,8 +228,8 @@ export async function CloudflareLimitsPanel() {
       <section>
         <h2 className="mb-3 text-lg font-semibold text-primary">그 밖의 Free 한도</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {main?.gzipKiB != null && (
-            <Meter label="main Worker 코드 (gzip)" used={Math.round(main.gzipKiB)} limit={L.workerGzipKiB} budget={256} unit=" KiB" />
+          {main?.uploadKiB != null && (
+            <Meter label="main Worker 코드 (압축 전)" used={Math.round(main.uploadKiB)} limit={L.workerUploadKiB} unit=" KiB" />
           )}
           {todayRequests !== null && (
             <Meter

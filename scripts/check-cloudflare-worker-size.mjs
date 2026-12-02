@@ -3,8 +3,8 @@ import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 
-// Workers Free platform limit (gzip upload size).
-const limitKiB = Number(process.env.CLOUDFLARE_WORKER_SIZE_LIMIT_KIB ?? 3072);
+// Workers platform limit: uncompressed upload size, the same on Free and Paid; gzip is not limited.
+const limitKiB = Number(process.env.CLOUDFLARE_WORKER_SIZE_LIMIT_KIB ?? 64 * 1024);
 // The static-only main Worker is ~tens of KiB; a jump past this budget means a
 // renderer or a large dependency slipped into the Worker bundle.
 const budgetKiB = Number(process.env.CLOUDFLARE_WORKER_SIZE_BUDGET_KIB ?? 256);
@@ -76,11 +76,11 @@ if (/GoTrueClient|SupabaseClient|@supabase\/|realtime-js/.test(bundle)) {
 }
 
 console.log(`Cloudflare Worker upload size: ${totalKiB.toFixed(2)} KiB / gzip ${gzipKiB.toFixed(2)} KiB`);
-console.log(`Cloudflare Worker gzip size limit: ${limitKiB.toFixed(2)} KiB`);
+console.log(`Cloudflare Worker size limit (uncompressed): ${limitKiB.toFixed(2)} KiB`);
 console.log(`Cloudflare Worker gzip size budget: ${budgetKiB.toFixed(2)} KiB`);
 
-if (gzipKiB > limitKiB) {
-  console.error(`Cloudflare Worker gzip upload size exceeds the Free plan limit by ${(gzipKiB - limitKiB).toFixed(2)} KiB.`);
+if (totalKiB > limitKiB) {
+  console.error(`Cloudflare Worker upload size exceeds the platform limit by ${(totalKiB - limitKiB).toFixed(2)} KiB.`);
   process.exit(1);
 }
 

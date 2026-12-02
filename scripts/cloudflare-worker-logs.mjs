@@ -12,10 +12,10 @@ function usage() {
   console.log(`Usage: pnpm cf:logs -- [options]
 
 Query stored Workers Logs for a past window. This is an on-demand lookup,
-not a collector. Logs on Workers Free are kept for three days.
+not a collector. Logs on Workers Free are kept for seven days.
 
 Options:
-  --hours <number>            Lookback window in hours (default: 24, max: 72)
+  --hours <number>            Lookback window in hours (default: 24, max: 168)
   --from <iso>                Start timestamp (use with --to; overrides --hours)
   --to <iso>                  End timestamp
   --worker <main|patch|all>   Worker to inspect (default: main)
@@ -92,8 +92,8 @@ function parseArgs(argv) {
 
   if (options.from && !options.to) throw new Error("--from requires --to");
   if (options.to && !options.from) throw new Error("--to requires --from");
-  if (!options.from && (!Number.isFinite(options.hours) || options.hours <= 0 || options.hours > 72)) {
-    throw new Error("--hours must be a number between 0 and 72");
+  if (!options.from && (!Number.isFinite(options.hours) || options.hours <= 0 || options.hours > 168)) {
+    throw new Error("--hours must be a number between 0 and 168");
   }
   if (!["main", "patch", "all"].includes(options.worker)) {
     throw new Error("--worker must be main, patch, or all");
