@@ -43,7 +43,7 @@
 ## 기능 기대치
 
 ### supabase-exit-step7
-- Feature: Supabase 이관 7단계. main Worker에서 Supabase 코드가 모두 빠졌다(outbox 쓰기·미러·2단계 동기화와 cron·그림자 읽기·REST 어댑터·4단계 쓰기 게이트·이관 플래그·`API_SUPABASE_*`·`supabase/`·pglite). 저장소는 D1, 쓰기는 worker, 경로는 api, 신원은 쿠키로 고정. 남은 런타임 플래그는 `write.paused`. 옛 토큰 claim(고정 ES256 키, 상수 issuer)은 180일 기한(약 2027-05)까지 남긴다. 브라우저는 Worker가 거절한 옛 Supabase 세션을 `{}` claim 뒤 지우고, 화면의 "나"는 claim한 uid를 먼저 본다. 매일 돌던 `d1-reconcile` workflow 삭제(GitHub에서도 비활성). `outbox`·`sync_*`·`shadow_*` 표는 다음 정기 배포에 D1 마이그레이션으로 지운다.
+- Feature: Supabase 이관 7단계. main Worker에서 Supabase 코드가 모두 빠졌다(outbox 쓰기·미러·2단계 동기화와 cron·그림자 읽기·REST 어댑터·4단계 쓰기 게이트·이관 플래그·`API_SUPABASE_*`·`supabase/`·pglite). 저장소는 D1, 쓰기는 worker, 경로는 api, 신원은 쿠키로 고정. 남은 런타임 플래그는 `write.paused`. 옛 토큰 claim(고정 ES256 키, 상수 issuer)은 180일 기한(약 2027-05)까지 남긴다. 브라우저는 Worker가 거절한 옛 Supabase 세션을 `{}` claim 뒤 지우고, 화면의 "나"는 claim한 uid를 먼저 본다. 매일 돌던 `d1-reconcile` workflow 삭제(GitHub에서도 비활성). `outbox`·`sync_*`·`shadow_*` 표는 2026-12-02 D1 마이그레이션 0010으로 testbed·운영에서 지웠다(백업은 저장소 밖).
 - Expect: 댓글·좋아요·글쓰기·역사 강의서 공유·퍼즐상자 제출이 그대로 된다. 새 방문자 `POST /api/auth/claim {}` → 200 `minted`. 배포된 main Worker에 cron 트리거가 없다. `write.paused` on이면 쓰기 503 `write_paused`, 읽기는 정상.
 - QA: worktree에서 tsc·lint·test:api·test:d1·worker-routing·api-identity 스펙·pre-push 통과. testbed smoke·qa:cf:testbed와 claim·쓰기 확인은 배포 세션에서.
 - Commits: `9379e709`, `76d58151`, 병합 `bab11aaf`(`86571aec`).
