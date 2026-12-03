@@ -102,6 +102,9 @@ export function wranglerD1(env: D1EnvName, mode: D1Mode, options: { root?: strin
   const call = {
     async run(statements: readonly D1Statement[]): Promise<D1Rows[]> {
       if (statements.length === 0) return [];
+      if (mode === "local" && env === "production") {
+        throw new D1RemoteError("production has no local D1: ADMIN_D1=local reads the local Worker's D1 (a testbed copy) as testbed");
+      }
       if (!existsSync(join(root, "wrangler.jsonc"))) throw new D1RemoteError(`no wrangler.jsonc in ${root}`);
       const sql = commandSql(statements);
       if (Buffer.byteLength(sql, "utf8") > MAX_COMMAND_BYTES) {
@@ -109,7 +112,8 @@ export function wranglerD1(env: D1EnvName, mode: D1Mode, options: { root?: strin
       }
       const { command, prefix } = wranglerCommand(root);
       const args = [...prefix, "d1", "execute", "DB", mode === "remote" ? "--remote" : "--local", "--yes", "--json", "--command", sql];
-      if (env === "testbed") args.push("--env", "testbed");
+      // The local Worker (`wrangler dev --local`, no --env) uses the default env's SQLite, seeded from the testbed.
+      if (env === "testbed" && mode === "remote") args.push("--env", "testbed");
       const { status, stdout, stderr } = await new Promise<{ status: number | null; stdout: string; stderr: string }>((resolve, reject) => {
         const child = spawn(command, args, {
           cwd: root,
@@ -162,7 +166,10 @@ export function wranglerD1(env: D1EnvName, mode: D1Mode, options: { root?: strin
   };
 }
 
-/** The dev server's D1 mode: remote (Cloudflare) unless ADMIN_D1=local (the `wrangler dev` SQLite). */
+/**
+ * The dev server's D1 mode: remote (Cloudflare) unless ADMIN_D1=local, where testbed is the local
+ * Worker's `wrangler dev` SQLite (scripts/d1-local-seed.ts) and production has none.
+ */
 export function adminD1Mode(env: NodeJS.ProcessEnv = process.env): D1Mode {
   return env.ADMIN_D1 === "local" ? "local" : "remote";
 }
