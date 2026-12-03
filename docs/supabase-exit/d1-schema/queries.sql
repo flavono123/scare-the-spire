@@ -578,11 +578,13 @@ WHERE (SELECT count(*) FROM contact_inquiries WHERE user_id = ?2 AND created_at 
 SELECT id FROM contact_inquiries WHERE user_id = ?1 AND admin_response IS NOT NULL AND reply_seen_at IS NULL LIMIT 1;
 
 -- @ C3 my inquiry history | expect=contact_inquiries:contact_inquiries_user_created | allow= | params=["11111111-1111-4111-8111-111111111111"]
-SELECT id, category, message, status, admin_response, reply_seen_at, created_at FROM contact_inquiries
+SELECT id, category, message, status, admin_response, reply_seen_at, created_at,
+nickname, avatar_id, avatar_kind, palette_id, palette_swapped FROM contact_inquiries
 WHERE user_id = ?1 ORDER BY created_at DESC, id DESC LIMIT 50;
 
 -- @ C3m threads of my inquiry history | expect=contact_inquiry_messages:contact_inquiry_messages_inquiry_created,contact_inquiries:contact_inquiries_user_created | allow=tempsort | params=["11111111-1111-4111-8111-111111111111"]
-SELECT inquiry_id, author, message, created_at FROM contact_inquiry_messages
+SELECT inquiry_id, author, message, created_at, nickname, avatar_id, avatar_kind, palette_id, palette_swapped
+FROM contact_inquiry_messages
 WHERE inquiry_id IN (SELECT id FROM contact_inquiries WHERE user_id = ?1 ORDER BY created_at DESC, id DESC LIMIT 50)
 ORDER BY inquiry_id, created_at, id;
 

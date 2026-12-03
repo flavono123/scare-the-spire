@@ -298,11 +298,13 @@ SELECT category, count(*) AS post_count, sum(like_count) AS like_count FROM own 
 export const Q_C2 = `SELECT id FROM contact_inquiries WHERE user_id = ?1 AND admin_response IS NOT NULL AND reply_seen_at IS NULL LIMIT 1`;
 
 /** C3: my inquiry history */
-export const Q_C3 = `SELECT id, category, message, status, admin_response, reply_seen_at, created_at FROM contact_inquiries
+export const Q_C3 = `SELECT id, category, message, status, admin_response, reply_seen_at, created_at,
+nickname, avatar_id, avatar_kind, palette_id, palette_swapped FROM contact_inquiries
 WHERE user_id = ?1 ORDER BY created_at DESC, id DESC LIMIT 50`;
 
 /** C3m: the threads of C3's inquiries, each in time order */
-export const Q_C3m = `SELECT inquiry_id, author, message, created_at FROM contact_inquiry_messages
+export const Q_C3m = `SELECT inquiry_id, author, message, created_at, nickname, avatar_id, avatar_kind, palette_id, palette_swapped
+FROM contact_inquiry_messages
 WHERE inquiry_id IN (SELECT id FROM contact_inquiries WHERE user_id = ?1 ORDER BY created_at DESC, id DESC LIMIT 50)
 ORDER BY inquiry_id, created_at, id`;
 

@@ -1,4 +1,4 @@
-import { contactInquiryRow, contactReplyRow } from "../../../../src/lib/contact-rules";
+import { contactInquiryRow, contactReplyRow, type ContactAuthorRow } from "../../../../src/lib/contact-rules";
 import { postgrestTs } from "../../../../src/lib/d1-time";
 import { isUuid } from "../../../../src/lib/engagement-keys";
 import { storyInsertRow } from "../../../../src/lib/stories-api-rules";
@@ -11,6 +11,11 @@ import { boolOrNull, changesOf, rowsOf, runBatch, stmt, tsFromMs, writeFailureCo
  */
 
 const HOUR_MS = 60 * 60 * 1000;
+
+/** The author snapshot columns in their INSERT order: nickname, avatar_id, avatar_kind, palette_id, palette_swapped. */
+function authorParams(author: ContactAuthorRow): [string | null, string | null, string | null, string | null, number] {
+  return [author.nickname, author.avatar_id, author.avatar_kind, author.palette_id, author.palette_swapped];
+}
 const REPLIES_PER_HOUR = 10;
 
 export async function createStory(write: D1WriteContext): Promise<Response> {
@@ -98,7 +103,8 @@ export async function submitInquiry(write: D1WriteContext): Promise<Response> {
       // C1: three an hour per user (the trigger's rule); 0 rows -> 429. Trim and lower-case are done.
       stmt(
         "INSERT INTO contact_inquiries (id, user_id, category, message, reply_email, page_path, service_locale, game_locale, " +
-          "status, created_at) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'new', ?9 " +
+          "status, created_at, nickname, avatar_id, avatar_kind, palette_id, palette_swapped) " +
+          "SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'new', ?9, ?11, ?12, ?13, ?14, ?15 " +
           "WHERE (SELECT count(*) FROM contact_inquiries WHERE user_id = ?2 AND created_at > ?10) < 3",
         id,
         write.uid,
@@ -110,6 +116,7 @@ export async function submitInquiry(write: D1WriteContext): Promise<Response> {
         row.game_locale,
         write.now,
         tsFromMs(write.nowMs - HOUR_MS),
+        ...authorParams(row.author),
       ),
     ]);
   } catch (error) {
@@ -122,15 +129,15 @@ export async function submitInquiry(write: D1WriteContext): Promise<Response> {
 export async function replyToInquiry(write: D1WriteContext): Promise<Response> {
   const body = write.context.body;
   if (!body || typeof body !== "object" || Array.isArray(body)) return apiError("invalid");
-  const row = contactReplyRow(body as { id?: unknown; message?: unknown });
+  const row = contactReplyRow(body as { id?: unknown; message?: unknown; author?: unknown });
   if (!row) return apiError("invalid");
   let results;
   try {
     results = await runBatch(write.db, [
       // C6: only on the caller's own inquiry, ten replies an hour per user; 0 rows -> 404 or 429.
       stmt(
-        "INSERT INTO contact_inquiry_messages (inquiry_id, author, message, created_at) " +
-          "SELECT id, 'user', ?3, ?4 FROM contact_inquiries WHERE id = ?1 AND user_id = ?2 " +
+        "INSERT INTO contact_inquiry_messages (inquiry_id, author, message, created_at, nickname, avatar_id, avatar_kind, palette_id, palette_swapped) " +
+          "SELECT id, 'user', ?3, ?4, ?6, ?7, ?8, ?9, ?10 FROM contact_inquiries WHERE id = ?1 AND user_id = ?2 " +
           "AND (SELECT count(*) FROM contact_inquiry_messages m JOIN contact_inquiries i ON i.id = m.inquiry_id " +
           `WHERE i.user_id = ?2 AND m.author = 'user' AND m.created_at > ?5) < ${REPLIES_PER_HOUR}`,
         row.inquiry_id,
@@ -138,6 +145,7 @@ export async function replyToInquiry(write: D1WriteContext): Promise<Response> {
         row.message,
         write.now,
         tsFromMs(write.nowMs - HOUR_MS),
+        ...authorParams(row.author),
       ),
       // C6b: a reply reopens the inquiry, so the operator's inbox shows it as 접수 again (spam stays spam).
       stmt(

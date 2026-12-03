@@ -186,22 +186,24 @@ export async function readAdminContactInquiries(deps: AdminReadDeps): Promise<Re
     try {
       const [rows, total, messages] = await deps.d1(env).run([
         stmt(
-          "SELECT id, user_id, category, message, reply_email, page_path, service_locale, game_locale, status, admin_response, responded_at, created_at " +
+          "SELECT id, user_id, category, message, reply_email, page_path, service_locale, game_locale, status, admin_response, responded_at, created_at, " +
+            "nickname, avatar_id, avatar_kind, palette_id, palette_swapped " +
             `FROM contact_inquiries ORDER BY created_at DESC LIMIT ${ADMIN_CONTACT_ROW_LIMIT}`,
         ),
         stmt("SELECT count(*) AS n FROM contact_inquiries"),
         stmt(
-          "SELECT inquiry_id, author, message, created_at FROM contact_inquiry_messages WHERE inquiry_id IN " +
+          "SELECT inquiry_id, author, message, created_at, nickname, avatar_id, avatar_kind, palette_id, palette_swapped " +
+            "FROM contact_inquiry_messages WHERE inquiry_id IN " +
             `(SELECT id FROM contact_inquiries ORDER BY created_at DESC LIMIT ${ADMIN_CONTACT_ROW_LIMIT}) ORDER BY inquiry_id, created_at, id`,
         ),
       ]);
       const threads = new Map<unknown, Row[]>();
       for (const row of messages) {
-        threads.set(row.inquiry_id, [...(threads.get(row.inquiry_id) ?? []), pgRow(row, { ts: ["created_at"] }, {})]);
+        threads.set(row.inquiry_id, [...(threads.get(row.inquiry_id) ?? []), pgRow(row, { ts: ["created_at"], bool: ["palette_swapped"] }, {})]);
       }
       return {
         env,
-        rows: rows.map((row) => pgRow(row, { ts: ["responded_at", "created_at"] }, { env: DATA_ENV_OF[env], messages: threads.get(row.id) ?? [] })),
+        rows: rows.map((row) => pgRow(row, { ts: ["responded_at", "created_at"], bool: ["palette_swapped"] }, { env: DATA_ENV_OF[env], messages: threads.get(row.id) ?? [] })),
         count: countOf(total),
       };
     } catch (error) {

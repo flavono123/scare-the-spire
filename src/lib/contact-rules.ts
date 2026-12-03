@@ -24,7 +24,52 @@ export function sanitizeContactSourcePath(value: string | null | undefined): str
   return path.slice(0, 512) || "/";
 }
 
+/** The author snapshot an inquiry or a user reply carries (the columns of migration 0011). */
+export type ContactAuthorRow = {
+  nickname: string | null;
+  avatar_id: string | null;
+  avatar_kind: "character" | "boss" | null;
+  palette_id: string | null;
+  palette_swapped: 0 | 1;
+};
+
+const NO_AUTHOR: ContactAuthorRow = { nickname: null, avatar_id: null, avatar_kind: null, palette_id: null, palette_swapped: 0 };
+const AVATAR_ID = /^[A-Z0-9_]{1,40}$/;
+const PALETTE_ID = /^[-a-z0-9_]{1,40}$/;
+
+/**
+ * The author snapshot of `{ nickname, avatarId, avatarKind, paletteId, paletteSwapped }`, all columns
+ * NULL when the input has none, or undefined when a field breaks a column CHECK.
+ */
+export function contactAuthorRow(input: unknown): ContactAuthorRow | undefined {
+  if (input === null || input === undefined) return NO_AUTHOR;
+  if (typeof input !== "object" || Array.isArray(input)) return undefined;
+  const author = input as Record<string, unknown>;
+  const text = (value: unknown, valid: (text: string) => boolean): string | null | undefined => {
+    if (value === null || value === undefined) return null;
+    return typeof value === "string" && valid(value) ? value : undefined;
+  };
+  const nickname = text(
+    typeof author.nickname === "string" ? author.nickname.trim() : author.nickname,
+    (value) => Array.from(value).length >= 1 && Array.from(value).length <= 24,
+  );
+  const avatarId = text(author.avatarId, (value) => AVATAR_ID.test(value));
+  const avatarKind = text(author.avatarKind, (value) => value === "character" || value === "boss");
+  const paletteId = text(author.paletteId, (value) => PALETTE_ID.test(value));
+  const swapped = author.paletteSwapped;
+  if (nickname === undefined || avatarId === undefined || avatarKind === undefined || paletteId === undefined) return undefined;
+  if (swapped !== undefined && swapped !== null && typeof swapped !== "boolean") return undefined;
+  return {
+    nickname,
+    avatar_id: avatarId,
+    avatar_kind: avatarKind as ContactAuthorRow["avatar_kind"],
+    palette_id: paletteId,
+    palette_swapped: swapped === true && paletteId ? 1 : 0,
+  };
+}
+
 export type ContactInquiryRow = {
+  author: ContactAuthorRow;
   category: ContactCategory;
   message: string;
   reply_email: string | null;
@@ -50,7 +95,10 @@ export function contactInquiryRow(input: {
   gameLocale: unknown;
   viewportWidth: unknown;
   viewportHeight: unknown;
+  author?: unknown;
 }): ContactInquiryRow | null {
+  const author = contactAuthorRow(input.author);
+  if (!author) return null;
   if (typeof input.category !== "string" || !(CONTACT_CATEGORIES as readonly string[]).includes(input.category)) return null;
   if (typeof input.message !== "string") return null;
   const message = input.message.trim();
@@ -73,6 +121,7 @@ export function contactInquiryRow(input: {
   const height = viewport(input.viewportHeight);
   if (width === undefined || height === undefined) return null;
   return {
+    author,
     category: input.category as ContactCategory,
     message,
     reply_email: email,
@@ -84,12 +133,16 @@ export function contactInquiryRow(input: {
   };
 }
 
-/** A thread reply (author user): the inquiry id and the trimmed message, or null. */
-export function contactReplyRow(input: { id?: unknown; message?: unknown }): { inquiry_id: string; message: string } | null {
+/** A thread reply (author user): the inquiry id, the trimmed message and the author snapshot, or null. */
+export function contactReplyRow(
+  input: { id?: unknown; message?: unknown; author?: unknown },
+): { inquiry_id: string; message: string; author: ContactAuthorRow } | null {
+  const author = contactAuthorRow(input.author);
+  if (!author) return null;
   if (typeof input.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.id)) return null;
   if (typeof input.message !== "string") return null;
   const message = input.message.trim();
   const length = Array.from(message).length;
   if (length < 1 || length > CONTACT_MESSAGE_MAX_LENGTH) return null;
-  return { inquiry_id: input.id.toLowerCase(), message };
+  return { inquiry_id: input.id.toLowerCase(), message, author };
 }

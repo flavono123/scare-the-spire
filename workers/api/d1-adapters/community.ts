@@ -154,7 +154,16 @@ export async function profileInquiriesAdapter(context: AdapterContext): Promise<
   const threads = new Map<unknown, Row[]>();
   for (const message of messages) {
     const thread = threads.get(message.inquiry_id) ?? [];
-    thread.push({ author: message.author, message: message.message, created_at: ts(message.created_at) });
+    thread.push({
+      author: message.author,
+      message: message.message,
+      created_at: ts(message.created_at),
+      nickname: message.nickname,
+      avatar_id: message.avatar_id,
+      avatar_kind: message.avatar_kind,
+      palette_id: message.palette_id,
+      palette_swapped: bool(message.palette_swapped),
+    });
     threads.set(message.inquiry_id, thread);
   }
   return {
@@ -166,6 +175,7 @@ export async function profileInquiriesAdapter(context: AdapterContext): Promise<
         env: context.dataEnv,
         reply_seen_at: ts(row.reply_seen_at),
         created_at: ts(row.created_at),
+        palette_swapped: bool(row.palette_swapped),
       }, columns),
       messages: threads.get(row.id) ?? [],
     })),

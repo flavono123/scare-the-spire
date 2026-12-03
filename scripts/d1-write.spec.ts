@@ -160,13 +160,23 @@ async function storiesAndContact() {
     const row = h.db.one("SELECT * FROM contact_inquiries WHERE user_id = ?1", USER)!;
     assert.deepEqual([row.message, row.reply_email, row.page_path, row.status], ["버그가 있습니다. 확인 부탁.", "me@example.com", "/cards", "new"]);
     assert.equal((await h.call("/api/write/contact-inquiries", { method: "POST", body: { ...body, category: "spam" } })).status, 400);
+    assert.deepEqual([row.nickname, row.avatar_id, row.palette_swapped], [null, null, 0], "no author: unset token");
+    const author = { nickname: "  붉은 투사  ", avatarId: "IRONCLAD", avatarKind: "character", paletteId: "ivory-sky", paletteSwapped: true };
+    assert.equal((await h.call("/api/write/contact-inquiries", { method: "POST", body: { ...body, author }, as: OTHER })).status, 201);
+    assert.deepEqual(
+      h.db.one("SELECT nickname, avatar_id, avatar_kind, palette_id, palette_swapped FROM contact_inquiries WHERE user_id = ?1 AND nickname IS NOT NULL", OTHER),
+      { nickname: "붉은 투사", avatar_id: "IRONCLAD", avatar_kind: "character", palette_id: "ivory-sky", palette_swapped: 1 },
+    );
+    for (const bad of [{ avatarKind: "npc" }, { avatarId: "ironclad" }, { nickname: "가".repeat(25) }, { paletteSwapped: "yes" }]) {
+      assert.equal((await h.call("/api/write/contact-inquiries", { method: "POST", body: { ...body, author: bad }, as: OTHER })).status, 400, JSON.stringify(bad));
+    }
   });
 
   await check("replies seen: owner only", async () => {
     h.db.run("UPDATE contact_inquiries SET admin_response = '답장', responded_at = ?1 WHERE user_id IN (?2, ?3)", TS, USER, OTHER);
     assert.deepEqual((await h.call("/api/write/profile/inquiries-seen", { method: "POST" })).json, {});
     assert.equal(h.db.rows("SELECT * FROM contact_inquiries WHERE user_id = ?1 AND reply_seen_at IS NULL", USER).length, 0);
-    assert.equal(h.db.rows("SELECT * FROM contact_inquiries WHERE user_id = ?1 AND reply_seen_at IS NULL", OTHER).length, 1);
+    assert.equal(h.db.rows("SELECT * FROM contact_inquiries WHERE user_id = ?1 AND reply_seen_at IS NULL", OTHER).length, 2);
     await h.call("/api/write/profile/inquiries-seen", { method: "POST" });
   });
 
@@ -175,8 +185,12 @@ async function storiesAndContact() {
     h.db.run("UPDATE contact_inquiries SET status = 'done' WHERE id = ?1", id);
     const reply = (message: unknown, as?: typeof OTHER) =>
       h.call("/api/write/contact-inquiries/reply", { method: "POST", body: { id: id.toUpperCase(), message }, ...(as ? { as } : {}) });
-    assert.equal((await reply("  한 번 더 여쭙니다.  ")).status, 201);
-    assert.deepEqual(h.db.rows("SELECT author, message FROM contact_inquiry_messages WHERE inquiry_id = ?1", id), [{ author: "user", message: "한 번 더 여쭙니다." }]);
+    const author = { nickname: "고요한 자", avatarId: "QUEEN_BOSS", avatarKind: "boss" };
+    assert.equal((await h.call("/api/write/contact-inquiries/reply", { method: "POST", body: { id, message: "  한 번 더 여쭙니다.  ", author } })).status, 201);
+    assert.deepEqual(
+      h.db.rows("SELECT author, message, nickname, avatar_id, avatar_kind FROM contact_inquiry_messages WHERE inquiry_id = ?1", id),
+      [{ author: "user", message: "한 번 더 여쭙니다.", nickname: "고요한 자", avatar_id: "QUEEN_BOSS", avatar_kind: "boss" }],
+    );
     assert.equal(h.db.one("SELECT status FROM contact_inquiries WHERE id = ?1", id)!.status, "new", "a reply reopens the inquiry");
     const other = await reply("남의 문의", OTHER);
     assert.deepEqual([other.status, other.json.error], [404, "not_found"]);
@@ -186,10 +200,12 @@ async function storiesAndContact() {
     assert.deepEqual([limited.status, limited.json.error], [429, "rate_limited"]);
 
     h.db.run("INSERT INTO contact_inquiry_messages (inquiry_id, author, message, created_at) VALUES (?1, 'admin', '운영자 답글', '2999-01-01T00:00:00.000000Z')", id);
-    const history = await profileInquiriesAdapter({ db: h.db as never, dataEnv: "development", url: new URL("https://x/api/me/profile/inquiries"), userId: USER, now: Date.now() }) as { rows: { id: string; messages: { author: string; message: string }[] }[] };
+    const history = await profileInquiriesAdapter({ db: h.db as never, dataEnv: "development", url: new URL("https://x/api/me/profile/inquiries"), userId: USER, now: Date.now() }) as { rows: { id: string; palette_swapped: boolean; messages: { author: string; message: string; nickname: string | null; avatar_kind: string | null; palette_swapped: boolean }[] }[] };
     const thread = history.rows.find((row) => row.id === id)!.messages;
     assert.equal(thread.length, 11);
     assert.deepEqual([thread[0].message, thread.at(-1)!.author], ["한 번 더 여쭙니다.", "admin"], "oldest first");
+    assert.deepEqual([thread[0].nickname, thread[0].avatar_kind, thread[0].palette_swapped], ["고요한 자", "boss", false]);
+    assert.equal(history.rows[0].palette_swapped, false);
     assert.ok(history.rows.filter((row) => row.id !== id).every((row) => row.messages.length === 0));
   });
 }
