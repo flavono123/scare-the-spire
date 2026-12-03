@@ -156,7 +156,6 @@ function RankRow({
           className="min-w-0"
           nicknameClassName={`truncate text-sm sm:text-base ${row.is_me ? BLUE : ""}`}
         />
-        <span className="shrink-0 text-[10px] tabular-nums text-white/30">#{row.tag}</span>
         {/* 잉크투성이: the flag of each game locale the board was finished in. */}
         {row.locales?.map((locale) => (
           <span key={locale} role="img" aria-label={GAME_LOCALE_NATIVE_LABELS[locale] ?? locale} title={GAME_LOCALE_NATIVE_LABELS[locale] ?? locale} className="shrink-0 self-center text-base leading-none">
@@ -525,14 +524,11 @@ export function RankingsClient({
                 )}
               </ul>
             ) : stats && stats.players > 0 ? (
-              <>
-                <ul className="mt-2 space-y-2">
-                  {connectionsBoard && <ConnectionsStats stats={stats} board={connectionsBoard} energyIcon={energyIcon} copy={copy} />}
-                  {quizSet && <QuizStats stats={stats} set={quizSet} copy={copy} />}
-                  {game === "inky" && <InkyStats stats={stats} copy={copy} />}
-                </ul>
-                <p className="mt-2 text-[11px] text-muted-foreground">{copy.statsNote}</p>
-              </>
+              <ul className="mt-2 space-y-2">
+                {connectionsBoard && <ConnectionsStats stats={stats} board={connectionsBoard} energyIcon={energyIcon} copy={copy} />}
+                {quizSet && <QuizStats stats={stats} set={quizSet} copy={copy} />}
+                {game === "inky" && <InkyStats stats={stats} copy={copy} />}
+              </ul>
             ) : (
               <p className={`mt-2 text-sm ${CREAM} opacity-70`}>{failed ? copy.unavailable : copy.noStats}</p>
             )}
