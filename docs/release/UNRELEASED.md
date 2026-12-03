@@ -39,6 +39,7 @@
 |---|---|---|
 | 0007(4단계 전제: 토큰 서명 키 목록과 폐기 `api_verification_keys`, Worker 소유라 첫 복사의 다시 채우기가 건드리지 않음) | testbed 배포 때 적용(`step4/prereqs`) | 적용 안 함. 표가 없어도 지금과 같다(고정 키만, 1분에 한 번 읽기 실패) |
 | 0010(7단계 뒷정리: `outbox`·`sync_*`·`shadow_*` 7개 표 삭제. 읽고 쓰는 코드 없음, 운영 기준 미처리 거절·대기 원본 0건. 지우기 전 `wrangler d1 export`로 저장소 밖에 백업) | 2026-12-02 적용 | 2026-12-02 적용(사용자 승인). 이후 7단계 이전 버전(`ff5a66fa` 등)으로 되돌리면 그 버전의 outbox 쓰기가 실패하므로 롤백 대상에서 뺀다 |
+| 0011(작은 우편함 작성자 스냅숏: `contact_inquiries`·`contact_inquiry_messages`에 `nickname`·`avatar_id`·`avatar_kind`·`palette_id`·`palette_swapped` 추가. 컬럼 추가뿐이라 이전 코드와 호환) | 적용 안 함(로컬 dev D1만 적용) | 적용 안 함. 이 마이그레이션 없이 새 코드가 나가면 문의 보내기·답글·지난 문의 읽기가 실패하므로 배포 전에 적용 |
 
 ## 기능 기대치
 
@@ -48,6 +49,11 @@
 - QA: worktree에서 tsc·lint·test:api·test:d1·worker-routing·api-identity 스펙·pre-push 통과. testbed smoke·qa:cf:testbed와 claim·쓰기 확인은 배포 세션에서.
 - Commits: `9379e709`, `76d58151`, 병합 `bab11aaf`(`86571aec`).
 
+### mailbox-threads
+- Feature: 작은 우편함 스레드. 메시지마다 보낸 사람의 프로필 토큰과 닉네임(문의자는 보낼 때의 스냅숏, 운영자는 `data/contact-operator-profile.json`, 기본 아키텍트 토큰). 작은 우편함에 "지난 문의" 탭(프로필의 내 1:1 문의와 같은 목록). 운영자 답글을 확인하기 전까지 떠 있는 우편함·프로필 토큰·지난 문의 탭·해당 문의에 금색 점. dev 작은 우편함에서 운영자 프로필 구성. dev 서버의 개발 탭은 로컬 API Worker D1을 읽는다.
+- Expect: 답변이 달린 문의가 있으면 점이 켜지고 지난 문의(또는 프로필)를 열면 꺼진다. 스레드에 "운영자 답변"·"내 답글" 대신 토큰+닉네임.
+- QA: 로컬 dev에서 Playwright로 문의→운영자 답글→점 확인→지난 문의 탭→답글→프로필→dev 받은편지함까지 확인, `test:d1` 통과. D1 0011은 testbed·운영 적용 전.
+- Commits: `84490bf1a`, `fb155b91f`, `a79db449e`, `b6d9d39ad`.
 
 <!--
 ### <항목-id>
