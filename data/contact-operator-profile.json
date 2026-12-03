@@ -1,7 +1,7 @@
 {
-  "nickname": "아키텍트",
-  "avatarKind": "npc",
-  "avatarId": "ARCHITECT",
+  "nickname": "패치아조씨",
+  "avatarKind": "boss",
+  "avatarId": "DOORMAKER_BOSS",
   "paletteId": null,
   "paletteSwapped": false
 }

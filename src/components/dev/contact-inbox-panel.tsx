@@ -6,7 +6,7 @@ import { ContactInboxEnvTabs } from "./contact-inbox-env-tabs";
 import { ContactOperatorProfileForm, type ContactOperatorTokenChoice } from "./contact-operator-profile-form";
 import { revalidatePath } from "next/cache";
 import { ContactAuthor } from "@/components/contact/contact-author";
-import { getCodexCharacters, getCodexEncounters, getCodexMonsters } from "@/lib/codex-data";
+import { getCodexCharacters, getCodexEncounters } from "@/lib/codex-data";
 import { CHARACTER_ORDER } from "@/lib/codex-types";
 import { contactAuthorProfile } from "@/lib/contact-inquiries";
 import {
@@ -16,10 +16,8 @@ import {
 } from "@/lib/contact-operator-profile";
 import {
   PROFILE_BOSS_AVATAR_IDS,
-  PROFILE_NPC_AVATAR_IDS,
   bossAvatarTokenUrl,
   isKnownCharacterId,
-  npcAvatarTokenUrl,
 } from "@/lib/user-profile";
 import { serviceMessages } from "@/messages/service";
 import type {
@@ -104,18 +102,15 @@ async function saveOperatorProfile(formData: FormData) {
   }
 }
 
-/** The tokens a user profile offers (characters, bosses) and the operator-only NPC tokens. */
+/** The tokens a user profile offers: characters and bosses. */
 async function operatorTokenChoices(): Promise<ContactOperatorTokenChoice[]> {
-  const [characters, encounters, monsters] = await Promise.all([
+  const [characters, encounters] = await Promise.all([
     getCodexCharacters({ gameLocale: "kor" }),
     getCodexEncounters({ gameLocale: "kor" }),
-    getCodexMonsters({ gameLocale: "kor" }),
   ]);
   const order = new Map<string, number>(CHARACTER_ORDER.map((id, index) => [id, index]));
   const encounterName = new Map(encounters.map((encounter) => [encounter.id, encounter.name]));
-  const monsterName = new Map(monsters.map((monster) => [monster.id, monster.name]));
   return [
-    ...PROFILE_NPC_AVATAR_IDS.map((id) => ({ kind: "npc" as const, id, label: monsterName.get(id) ?? id, iconUrl: npcAvatarTokenUrl(id) })),
     ...characters
       .filter((character) => isKnownCharacterId(character.id))
       .sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99))

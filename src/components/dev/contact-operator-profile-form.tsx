@@ -31,7 +31,7 @@ export function ContactOperatorProfileForm({
   save: (formData: FormData) => Promise<void>;
 }) {
   const [draft, setDraft] = useState(current);
-  const groups = (["npc", "character", "boss"] as const).map((kind) => choices.filter((choice) => choice.kind === kind));
+  const groups = (["character", "boss"] as const).map((kind) => choices.filter((choice) => choice.kind === kind));
 
   return (
     <form action={save} data-contact-operator-profile className="mb-5 rounded-md border border-border bg-card/35 p-4">
@@ -48,8 +48,7 @@ export function ContactOperatorProfileForm({
         />
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {draft.avatarKind === "character" && (
-          <ProfilePalettePicker
+        <ProfilePalettePicker
             paletteId={draft.paletteId}
             paletteSwapped={draft.paletteSwapped}
             copy={paletteCopy}
@@ -62,7 +61,6 @@ export function ContactOperatorProfileForm({
                   : { ...value, paletteId: id, paletteSwapped: false }
             ))}
           />
-        )}
         <input
           type="text"
           aria-label="운영자 닉네임"
@@ -96,7 +94,6 @@ export function ContactOperatorProfileForm({
                     ...value,
                     avatarKind: choice.kind,
                     avatarId: choice.id,
-                    ...(choice.kind === "character" ? {} : { paletteId: null, paletteSwapped: false }),
                   }))}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
                 >

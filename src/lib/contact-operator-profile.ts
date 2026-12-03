@@ -1,12 +1,12 @@
 import stored from "../../data/contact-operator-profile.json";
 import { PROFILE_PALETTE_PAIRS } from "@/lib/profile-palettes";
-import { PROFILE_BOSS_AVATAR_IDS, PROFILE_NPC_AVATAR_IDS, isKnownCharacterId } from "@/lib/user-profile";
+import { PROFILE_BOSS_AVATAR_IDS, isKnownCharacterId } from "@/lib/user-profile";
 
 /**
  * The operator's profile in 작은 우편함 threads: every operator reply shows this token and nickname.
  * The dev mailbox page edits data/contact-operator-profile.json; the site ships it with the build.
  */
-export type ContactOperatorAvatarKind = "character" | "boss" | "npc";
+export type ContactOperatorAvatarKind = "character" | "boss";
 
 export interface ContactOperatorProfile {
   nickname: string;
@@ -22,7 +22,6 @@ export function isContactOperatorAvatar(kind: unknown, id: unknown): boolean {
   if (typeof id !== "string") return false;
   if (kind === "character") return isKnownCharacterId(id);
   if (kind === "boss") return (PROFILE_BOSS_AVATAR_IDS as readonly string[]).includes(id);
-  if (kind === "npc") return (PROFILE_NPC_AVATAR_IDS as readonly string[]).includes(id);
   return false;
 }
 
@@ -36,8 +35,7 @@ export function parseContactOperatorProfile(value: unknown): ContactOperatorProf
   if (!isContactOperatorAvatar(input.avatarKind, input.avatarId)) return null;
   const paletteId = input.paletteId ?? null;
   if (paletteId !== null && !PROFILE_PALETTE_PAIRS.some((pair) => pair.id === paletteId)) return null;
-  // Palettes recolor character tokens only.
-  const palette = input.avatarKind === "character" ? (paletteId as string | null) : null;
+  const palette = paletteId as string | null;
   return {
     nickname,
     avatarKind: input.avatarKind as ContactOperatorAvatarKind,
