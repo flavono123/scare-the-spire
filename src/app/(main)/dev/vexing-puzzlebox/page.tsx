@@ -15,6 +15,12 @@ const CANDIDATES = [
     summary: "아트와 이름이 빈 카드 타일을 문구 시도와 힌트로 채워 정답 카드를 맞힌다.",
     icon: "/images/sts2/relics/vexing_puzzlebox.webp",
   },
+  {
+    href: "/dev/vexing-puzzlebox/inky-schedule",
+    title: "잉크투성이 일정",
+    summary: "날짜별 정답 카드와 처음 보이는 문구를 달력으로 본다(읽기 전용).",
+    icon: "/images/sts2/relics/vexing_puzzlebox.webp",
+  },
 ];
 
 export default function DevVexingPuzzleboxPage() {
