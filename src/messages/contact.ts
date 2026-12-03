@@ -22,6 +22,7 @@ export interface ContactMessages {
   unavailableTitle: string;
   successDetail: string;
   sendAnother: string;
+  tabs: { form: string; history: string };
   categories: Record<ContactCategory, ContactCategoryMessage>;
 }
 
@@ -43,6 +44,7 @@ export const contactMessages = {
     unavailableTitle: "지금은 우편함을 이용할 수 없습니다",
     successDetail: "운영자만 볼 수 있는 우편함에 도착했습니다.",
     sendAnother: "다른 문의 보내기",
+    tabs: { form: "문의", history: "지난 문의" },
     categories: {
       bug: { label: "오류·버그" },
       correction: { label: "정보·번역 수정" },
@@ -69,6 +71,7 @@ export const contactMessages = {
     unavailableTitle: "The mailbox is unavailable right now",
     successDetail: "Your message arrived in the operator-only mailbox.",
     sendAnother: "Send another message",
+    tabs: { form: "New inquiry", history: "Past inquiries" },
     categories: {
       bug: { label: "Bug" },
       correction: { label: "Info correction" },

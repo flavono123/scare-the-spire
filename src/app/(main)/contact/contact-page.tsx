@@ -2,10 +2,13 @@
 
 import { useState, type ReactNode } from "react";
 import { CheckCircle2, LockKeyhole } from "lucide-react";
+import { ContactInquiryHistory, type ContactInquiryHistoryCopy } from "@/components/contact/contact-inquiry-history";
 import { EngagementSpinner } from "@/components/engagement-spinner";
+import { NavAttentionDot } from "@/components/nav-attention-dot";
 import { StorageUnavailableNotice } from "@/components/storage-unavailable-notice";
 import Image from "@/components/ui/static-image";
 import { useAuth } from "@/hooks/use-auth";
+import { useMailboxReply } from "@/hooks/use-mailbox-reply";
 import {
   CONTACT_EMAIL_MAX_LENGTH,
   CONTACT_MESSAGE_MAX_LENGTH,
@@ -38,9 +41,11 @@ const CATEGORY_ORDER = [
 ] as const satisfies readonly ContactCategory[];
 
 type SubmitState = "idle" | "submitting" | "success" | "rate-limited" | "unavailable";
+type ContactTab = "inbox" | "form" | "history";
 
 export default function ContactPage({
   copy,
+  historyCopy,
   feedbackCopy,
   mailboxTitle,
   serviceLocale,
@@ -49,13 +54,22 @@ export default function ContactPage({
 }: {
   devInbox?: ReactNode;
   copy: ContactMessages;
+  historyCopy: ContactInquiryHistoryCopy;
   feedbackCopy: FeedbackFormGameCopy;
   mailboxTitle: string;
   serviceLocale: ServiceLocale;
   gameLocale: GameLocale;
 }) {
   const { userId, ready: authReady, unavailable: authUnavailable, ensureUser } = useAuth();
-  const [devTab, setDevTab] = useState<"inbox" | "form">("inbox");
+  const mailboxReply = useMailboxReply();
+  const [pickedTab, setPickedTab] = useState<ContactTab | null>(null);
+  // An unseen operator reply opens the thread first; the dev server opens on the operator inbox.
+  const tab: ContactTab = pickedTab ?? (devInbox ? "inbox" : mailboxReply ? "history" : "form");
+  const tabs: [ContactTab, string][] = [
+    ...(devInbox ? [["inbox", "문의 내역함"] as [ContactTab, string]] : []),
+    ["form", copy.tabs.form],
+    ["history", copy.tabs.history],
+  ];
   const [category, setCategory] = useState<ContactCategory | null>(null);
   const [message, setMessage] = useState("");
   const [replyEmail, setReplyEmail] = useState("");
@@ -122,7 +136,7 @@ export default function ContactPage({
       <main
         data-contact-page
         data-auth-ready={authReady ? "true" : "false"}
-        className={`relative mx-auto w-full ${devInbox && devTab === "inbox" ? "max-w-6xl" : "max-w-3xl"}`}
+        className={`relative mx-auto w-full ${tab === "inbox" ? "max-w-6xl" : "max-w-3xl"}`}
       >
         <header className="mb-5 flex items-center gap-4 sm:mb-7">
           <span className="relative flex h-20 w-20 shrink-0 items-center justify-center sm:h-24 sm:w-24">
@@ -145,25 +159,29 @@ export default function ContactPage({
           </div>
         </header>
 
-        {devInbox && (
-          <div role="tablist" className="mb-4 flex gap-2 text-sm font-bold">
-            {([["inbox", "문의 내역함"], ["form", "문의"]] as const).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={devTab === id}
-                onClick={() => setDevTab(id)}
-                className={`rounded-lg border px-4 py-2 ${devTab === id ? "border-primary/60 bg-primary/12 text-primary" : "border-border text-muted-foreground"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        <div role="tablist" className="mb-4 flex gap-2 text-sm font-bold">
+          {tabs.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setPickedTab(id)}
+              className={`relative rounded-lg border px-4 py-2 ${tab === id ? "border-primary/60 bg-primary/12 text-primary" : "border-border text-muted-foreground"}`}
+            >
+              {label}
+              {id === "history" && mailboxReply && <NavAttentionDot marker="contact-history-tab" />}
+            </button>
+          ))}
+        </div>
+        {devInbox && tab === "inbox" && devInbox}
+        {tab === "history" && (
+          <section data-contact-history-panel>
+            <ContactInquiryHistory copy={historyCopy} serviceLocale={serviceLocale} />
+          </section>
         )}
-        {devInbox && devTab === "inbox" && devInbox}
 
-        <section hidden={!!devInbox && devTab === "inbox"} data-contact-form-panel className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <section hidden={tab !== "form"} data-contact-form-panel className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <div className="flex items-center gap-2 border-b border-border bg-muted/50 px-4 py-3 text-xs text-muted-foreground sm:px-6">
             <LockKeyhole className="h-4 w-4 shrink-0 text-primary/70" aria-hidden="true" />
             <span>{copy.privateNote}</span>

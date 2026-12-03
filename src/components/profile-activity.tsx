@@ -3,14 +3,12 @@
 import { storyHref } from "@/lib/story-paths";
 import Link from "next/link";
 import { ChevronRight, LoaderCircle } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { PostRenderer, buildEntityMap } from "@/components/chemicalx/post-renderer";
-import { EngagementSpinner } from "@/components/engagement-spinner";
 import { StorageUnavailableNotice } from "@/components/storage-unavailable-notice";
 import { SpireLikeIcon } from "@/components/spire-icon";
 import Image from "@/components/ui/static-image";
 import { useAuth } from "@/hooks/use-auth";
-import { publishMailboxReply } from "@/hooks/use-mailbox-reply";
 import { useCommentEntities } from "@/hooks/use-comment-entities";
 import {
   PROFILE_ACTIVITY_CATEGORIES,
@@ -20,37 +18,15 @@ import {
   type ProfileActivitySort,
   useProfileActivity,
 } from "@/hooks/use-profile-activity";
-import {
-  CONTACT_MESSAGE_MAX_LENGTH,
-  ContactInquiryRateLimitError,
-  listOwnContactInquiries,
-  markOwnContactRepliesSeen,
-  replyToOwnContactInquiry,
-  type ContactInquiryHistoryItem,
-  type ContactInquiryStatus,
-} from "@/lib/contact-inquiries";
+import { ContactInquiryHistory, type ContactInquiryHistoryCopy } from "@/components/contact/contact-inquiry-history";
 import { commentThreadHref } from "@/lib/comment-threads";
 import { getGameOnlyCompendiumDetailFallbackHref } from "@/lib/compendium-resource-links";
 import { localizeHrefWithGameLocale, type GameLocale, type ServiceLocale } from "@/lib/i18n";
 import { buildRichContentIndexes, resolveRichContentBlocks } from "@/lib/rich-content-blocks";
 import { cn } from "@/lib/utils";
-import { contactMessages } from "@/messages/contact";
 
 export interface ProfileActivityCopy {
-  inquiries: {
-    title: string;
-    loading: string;
-    empty: string;
-    responseTitle: string;
-    noResponse: string;
-    userReplyTitle: string;
-    replyLabel: string;
-    replySend: string;
-    replySending: string;
-    replyRateLimited: string;
-    status: Record<ContactInquiryStatus, string>;
-    unavailableTitle: string;
-  };
+  inquiries: ContactInquiryHistoryCopy & { title: string };
   title: string;
   statsTitle: string;
   totalPosts: string;
@@ -121,64 +97,6 @@ function activityHref(
   return getGameOnlyCompendiumDetailFallbackHref(localized) ?? localized;
 }
 
-function InquiryReplyForm({
-  inquiryId,
-  copy,
-  onSent,
-}: {
-  inquiryId: string;
-  copy: ProfileActivityCopy["inquiries"];
-  onSent: () => void;
-}) {
-  const [draft, setDraft] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "rate-limited" | "unavailable">("idle");
-  const message = draft.trim();
-
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!message || state === "sending") return;
-    setState("sending");
-    try {
-      await replyToOwnContactInquiry(inquiryId, message);
-      setDraft("");
-      setState("idle");
-      onSent();
-    } catch (error) {
-      setState(error instanceof ContactInquiryRateLimitError ? "rate-limited" : "unavailable");
-    }
-  };
-
-  if (state === "unavailable") {
-    return <StorageUnavailableNotice title={copy.unavailableTitle} compact className="mt-3 min-h-20" />;
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="mt-3 space-y-2" data-inquiry-reply-form>
-      <textarea
-        value={draft}
-        onChange={(event) => setDraft(event.target.value.slice(0, CONTACT_MESSAGE_MAX_LENGTH))}
-        aria-label={copy.replyLabel}
-        maxLength={CONTACT_MESSAGE_MAX_LENGTH}
-        rows={2}
-        className="w-full resize-y rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary/45 focus:bg-card"
-      />
-      {state === "rate-limited" && (
-        <p role="alert" className="text-xs font-medium text-red-800 dark:text-red-200">{copy.replyRateLimited}</p>
-      )}
-      <div className="flex justify-end">
-        <button
-          type="submit"
-          disabled={!message || state === "sending"}
-          className="inline-flex h-9 items-center gap-2 rounded-lg border border-primary/40 bg-primary/12 px-4 text-sm font-bold text-primary transition-colors hover:bg-primary/18 disabled:cursor-not-allowed disabled:opacity-35"
-        >
-          {state === "sending" && <EngagementSpinner size={13} />}
-          {state === "sending" ? copy.replySending : copy.replySend}
-        </button>
-      </div>
-    </form>
-  );
-}
-
 export function ProfileActivity({
   copy,
   serviceLocale,
@@ -191,12 +109,6 @@ export function ProfileActivity({
   const { userId, ready, unavailable: authUnavailable } = useAuth();
   const [filter, setFilter] = useState<ProfileActivityFilter>("all");
   const [sort, setSort] = useState<ProfileActivitySort>("latest");
-  const [inquiryReload, setInquiryReload] = useState(0);
-  const [inquiryResult, setInquiryResult] = useState<{
-    userId: string;
-    items: ContactInquiryHistoryItem[];
-    unavailable: boolean;
-  } | null>(null);
   const activity = useProfileActivity(userId, filter, sort);
   const { entities } = useCommentEntities(undefined, { enabled: activity.items.length > 0 });
   const entityMap = useMemo(() => buildEntityMap(entities), [entities]);
@@ -209,42 +121,6 @@ export function ProfileActivity({
     }),
     [serviceLocale],
   );
-  const timeFormatter = useMemo(
-    () => new Intl.DateTimeFormat(serviceLocale === "ko" ? "ko-KR" : "en-US", { dateStyle: "medium", timeStyle: "short" }),
-    [serviceLocale],
-  );
-
-  useEffect(() => {
-    if (!ready || !userId) return;
-
-    let cancelled = false;
-    listOwnContactInquiries()
-      .then((items) => {
-        if (cancelled) return;
-        setInquiryResult({ userId, items, unavailable: false });
-      })
-      .catch(() => {
-        if (!cancelled) setInquiryResult({ userId, items: [], unavailable: true });
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [ready, userId, inquiryReload]);
-
-  const activeInquiryResult = inquiryResult?.userId === userId ? inquiryResult : null;
-  const inquiries = activeInquiryResult?.items ?? [];
-  const inquiriesLoading = Boolean(userId) && !activeInquiryResult;
-  const inquiriesUnavailable = activeInquiryResult?.unavailable === true;
-
-  useEffect(() => {
-    if (!userId || !activeInquiryResult) return;
-    const hasUnseen = activeInquiryResult.items.some(
-      (item) => item.adminResponse && item.replySeenAt === null,
-    );
-    if (!hasUnseen) return;
-    void markOwnContactRepliesSeen().then(() => publishMailboxReply(userId, false));
-  }, [activeInquiryResult, userId]);
 
   return (
     <>
@@ -266,78 +142,7 @@ export function ProfileActivity({
           </h2>
         </div>
 
-        {!ready || inquiriesLoading ? (
-          <div className="flex min-h-28 items-center justify-center gap-2 text-sm text-muted-foreground">
-            <LoaderCircle size={17} className="animate-spin" aria-hidden />
-            <span>{copy.inquiries.loading}</span>
-          </div>
-        ) : authUnavailable || inquiriesUnavailable ? (
-          <StorageUnavailableNotice
-            title={copy.inquiries.unavailableTitle}
-            compact
-            className="min-h-28"
-          />
-        ) : inquiries.length === 0 ? (
-          <div className="flex min-h-28 items-center justify-center text-sm text-muted-foreground">
-            {copy.inquiries.empty}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {inquiries.map((inquiry) => (
-              <article
-                key={inquiry.id}
-                className="rounded-xl border border-border bg-card/40 px-4 py-3.5"
-              >
-                <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px]">
-                  <strong className="text-primary">
-                    {contactMessages[serviceLocale].categories[inquiry.category].label}
-                  </strong>
-                  <span className="rounded-full border border-border px-2 py-0.5 text-muted-foreground">
-                    {copy.inquiries.status[inquiry.status]}
-                  </span>
-                  <time className="ml-auto text-muted-foreground" dateTime={inquiry.createdAt}>
-                    {dateFormatter.format(new Date(inquiry.createdAt))}
-                  </time>
-                </div>
-                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
-                  {inquiry.message}
-                </p>
-                <div className="mt-3 space-y-3 border-t border-border pt-3" data-inquiry-thread>
-                  {inquiry.messages.length === 0 && (
-                    <p className="text-sm text-muted-foreground">{copy.inquiries.noResponse}</p>
-                  )}
-                  {inquiry.messages.map((reply, index) => (
-                    <div
-                      key={`${reply.createdAt}-${index}`}
-                      data-inquiry-message={reply.author}
-                      className={cn("border-l-2 pl-3", reply.author === "admin" ? "border-primary/60" : "border-border")}
-                    >
-                      <p className="mb-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                        <span className={cn(
-                          "font-semibold uppercase tracking-[0.12em]",
-                          reply.author === "admin" && "text-primary",
-                        )}>
-                          {reply.author === "admin" ? copy.inquiries.responseTitle : copy.inquiries.userReplyTitle}
-                        </span>
-                        <time className="ml-auto" dateTime={reply.createdAt}>
-                          {timeFormatter.format(new Date(reply.createdAt))}
-                        </time>
-                      </p>
-                      <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
-                        {reply.message}
-                      </p>
-                    </div>
-                  ))}
-                  <InquiryReplyForm
-                    inquiryId={inquiry.id}
-                    copy={copy.inquiries}
-                    onSent={() => setInquiryReload((value) => value + 1)}
-                  />
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
+        <ContactInquiryHistory copy={copy.inquiries} serviceLocale={serviceLocale} />
       </section>
 
       <section

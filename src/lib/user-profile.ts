@@ -81,6 +81,9 @@ export const PROFILE_BOSS_AVATAR_IDS = [
 
 const KNOWN_BOSS_AVATAR_IDS = new Set<string>(PROFILE_BOSS_AVATAR_IDS);
 
+/** Non-player tokens (cut from their Spine art): the operator's only, never a user profile's. */
+export const PROFILE_NPC_AVATAR_IDS = ["ARCHITECT"] as const;
+
 export function isKnownCharacterId(id: string | null | undefined): id is string {
   return Boolean(id && KNOWN_CHARACTER_IDS.has(id));
 }
@@ -100,6 +103,10 @@ export function characterIconUrl(characterId: string): string {
 
 export function bossAvatarTokenUrl(encounterId: string): string {
   return `/images/sts2/bosses/${encounterId.toLowerCase()}.webp`;
+}
+
+export function npcAvatarTokenUrl(npcId: string): string {
+  return `/images/sts2/profile/npc/${npcId.toLowerCase()}.webp`;
 }
 
 export function profileAvatarTokenUrl(

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
-import { NavAttentionDot, type NavAttentionTone } from "@/components/nav-attention-dot";
+import { NavAttentionDot } from "@/components/nav-attention-dot";
 import { SiteNavDropdown } from "@/components/site-nav-dropdown";
 import { GameScrollArea } from "@/components/game-scroll-area";
 import Image from "@/components/ui/static-image";
@@ -619,7 +619,6 @@ export function SiteNavbar() {
   ));
   const mailboxReply = useMailboxReply();
   const inboxUnchecked = useDevContactInbox(pathname);
-  const mailboxTone: NavAttentionTone = inboxUnchecked ? "inbox" : "unread";
   // A record shell is prerendered under a placeholder id and React keeps
   // server attributes on hydration, so the source path waits until the client
   // renders with the real address.
@@ -655,12 +654,15 @@ export function SiteNavbar() {
             href: localizeHrefWithGameLocale("/profile", serviceLocale, gameLocale),
             label: messages.profile.navLabel,
             icon: (
-              <ProfileAvatarToken
-                profile={profile}
-                stored={stored}
-                size={24}
-                className="h-[18px] w-[18px] object-contain brightness-90 transition-all hover:brightness-110 sm:h-6 sm:w-6"
-              />
+              <span className="relative inline-flex">
+                <ProfileAvatarToken
+                  profile={profile}
+                  stored={stored}
+                  size={24}
+                  className="h-[18px] w-[18px] object-contain brightness-90 transition-all hover:brightness-110 sm:h-6 sm:w-6"
+                />
+                {mailboxReply && <NavAttentionDot marker="profile-mailbox-reply" />}
+              </span>
             ),
             languageLabel: messages.languageSelect,
             languages,
@@ -694,7 +696,8 @@ export function SiteNavbar() {
               height={34}
               className="h-full w-full object-contain drop-shadow-md transition-transform group-hover:scale-110"
             />
-            {(mailboxReply || inboxUnchecked) && <NavAttentionDot tone={mailboxTone} />}
+            {inboxUnchecked && <NavAttentionDot tone="inbox" />}
+            {mailboxReply && <NavAttentionDot marker="mailbox-reply" />}
           </span>
           <span className="pointer-events-none absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs font-bold text-popover-foreground opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
             {contactCopy.navLabel}

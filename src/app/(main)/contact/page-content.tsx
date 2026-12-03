@@ -4,6 +4,7 @@ import { getServiceLocaleForGameLocale, type GameLocale } from "@/lib/i18n";
 import { readGameLocalizationTable } from "@/lib/game-localization";
 import { DEFAULT_ROUTE_GAME_LOCALE } from "@/lib/locale-routing";
 import { contactMessages } from "@/messages/contact";
+import { serviceMessages } from "@/messages/service";
 import ContactPage from "./contact-page";
 
 export function generateContactMetadata(
@@ -40,6 +41,7 @@ export async function renderContactPage(
     <ContactPage
       devInbox={devInbox}
       copy={contactMessages[serviceLocale]}
+      historyCopy={serviceMessages[serviceLocale].profile.activity.inquiries}
       feedbackCopy={feedbackCopy}
       mailboxTitle={mailboxTitle}
       serviceLocale={serviceLocale}

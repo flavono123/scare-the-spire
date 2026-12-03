@@ -1,7 +1,27 @@
 import "server-only";
 
+import { readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { ContactInboxEnvTabs } from "./contact-inbox-env-tabs";
+import { ContactOperatorProfileForm, type ContactOperatorTokenChoice } from "./contact-operator-profile-form";
 import { revalidatePath } from "next/cache";
+import { ContactAuthor } from "@/components/contact/contact-author";
+import { getCodexCharacters, getCodexEncounters, getCodexMonsters } from "@/lib/codex-data";
+import { CHARACTER_ORDER } from "@/lib/codex-types";
+import { contactAuthorProfile } from "@/lib/contact-inquiries";
+import {
+  CONTACT_OPERATOR_PROFILE,
+  parseContactOperatorProfile,
+  type ContactOperatorProfile,
+} from "@/lib/contact-operator-profile";
+import {
+  PROFILE_BOSS_AVATAR_IDS,
+  PROFILE_NPC_AVATAR_IDS,
+  bossAvatarTokenUrl,
+  isKnownCharacterId,
+  npcAvatarTokenUrl,
+} from "@/lib/user-profile";
+import { serviceMessages } from "@/messages/service";
 import type {
   ContactCategory,
   ContactInquiryEnv,
@@ -41,8 +61,67 @@ interface ContactInquiryAdminRow {
   admin_response: string | null;
   responded_at: string | null;
   created_at: string;
+  nickname?: string | null;
+  avatar_id?: string | null;
+  avatar_kind?: string | null;
+  palette_id?: string | null;
+  palette_swapped?: boolean | null;
   /** The thread after the first message, oldest first (D1 only). */
-  messages?: { author: "user" | "admin"; message: string; created_at: string }[];
+  messages?: {
+    author: "user" | "admin";
+    message: string;
+    created_at: string;
+    nickname?: string | null;
+    avatar_id?: string | null;
+    avatar_kind?: string | null;
+    palette_id?: string | null;
+    palette_swapped?: boolean | null;
+  }[];
+}
+
+const OPERATOR_PROFILE_FILE = path.join(process.cwd(), "data/contact-operator-profile.json");
+
+/** The file as it is now (the imported copy lags until the bundle reloads). */
+async function readOperatorProfile(): Promise<ContactOperatorProfile> {
+  try {
+    return parseContactOperatorProfile(JSON.parse(await readFile(OPERATOR_PROFILE_FILE, "utf8"))) ?? CONTACT_OPERATOR_PROFILE;
+  } catch {
+    return CONTACT_OPERATOR_PROFILE;
+  }
+}
+
+async function saveOperatorProfile(formData: FormData) {
+  "use server";
+
+  try {
+    if (!devToolsEnabled()) throw new Error("Dev tools are disabled");
+    const profile = parseContactOperatorProfile(JSON.parse(String(formData.get("profile") ?? "")));
+    if (!profile) throw new Error("Invalid operator profile");
+    await writeFile(OPERATOR_PROFILE_FILE, `${JSON.stringify(profile, null, 2)}\n`);
+    revalidatePath("/contact");
+  } catch (error) {
+    console.error("Failed to save the operator profile", error);
+  }
+}
+
+/** The tokens a user profile offers (characters, bosses) and the operator-only NPC tokens. */
+async function operatorTokenChoices(): Promise<ContactOperatorTokenChoice[]> {
+  const [characters, encounters, monsters] = await Promise.all([
+    getCodexCharacters({ gameLocale: "kor" }),
+    getCodexEncounters({ gameLocale: "kor" }),
+    getCodexMonsters({ gameLocale: "kor" }),
+  ]);
+  const order = new Map<string, number>(CHARACTER_ORDER.map((id, index) => [id, index]));
+  const encounterName = new Map(encounters.map((encounter) => [encounter.id, encounter.name]));
+  const monsterName = new Map(monsters.map((monster) => [monster.id, monster.name]));
+  return [
+    ...PROFILE_NPC_AVATAR_IDS.map((id) => ({ kind: "npc" as const, id, label: monsterName.get(id) ?? id, iconUrl: npcAvatarTokenUrl(id) })),
+    ...characters
+      .filter((character) => isKnownCharacterId(character.id))
+      .sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99))
+      .map((character) => ({ kind: "character" as const, id: character.id, label: character.name, iconUrl: character.iconUrl })),
+    ...PROFILE_BOSS_AVATAR_IDS.map((id) => ({ kind: "boss" as const, id, label: encounterName.get(id) ?? id, iconUrl: bossAvatarTokenUrl(id) })),
+  ];
 }
 
 
@@ -84,10 +163,20 @@ function formatDate(value: string): string {
 }
 
 export async function ContactInboxPanel() {
-  const contactInquiries = await readContactInquiries();
+  const [contactInquiries, operatorProfile, tokenChoices] = await Promise.all([
+    readContactInquiries(),
+    readOperatorProfile(),
+    operatorTokenChoices(),
+  ]);
   const contactRows = contactInquiries?.data ?? [];
   return (
     <div className="space-y-2">
+      <ContactOperatorProfileForm
+        current={operatorProfile}
+        choices={tokenChoices}
+        paletteCopy={serviceMessages.ko.profile.palette}
+        save={saveOperatorProfile}
+      />
       {contactInquiries?.error && <p className="text-xs text-red-300">{contactInquiries.error}</p>}
       <p className="text-xs text-muted-foreground">
         {contactInquiries
@@ -130,7 +219,10 @@ export async function ContactInboxPanel() {
                             {formatDate(inquiry.created_at)}
                           </time>
                         </div>
-                        <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
+                        <p className="mt-3 mb-1 flex items-center text-[11px] text-muted-foreground">
+                          <ContactAuthor author="user" profile={contactAuthorProfile(inquiry)} viewer="operator" fallbackNickname="문의자" />
+                        </p>
+                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
                           {inquiry.message}
                         </p>
                         {(inquiry.messages ?? []).map((reply, index) => (
@@ -139,9 +231,7 @@ export async function ContactInboxPanel() {
                             className={`mt-3 border-l-2 pl-3 ${reply.author === "admin" ? "border-primary/60" : "border-sky-300/60"}`}
                           >
                             <p className="mb-1 flex items-center gap-2 text-[11px] text-muted-foreground">
-                              <span className={`font-semibold ${reply.author === "admin" ? "text-primary" : "text-sky-300"}`}>
-                                {reply.author === "admin" ? "운영자" : "문의자"}
-                              </span>
+                              <ContactAuthor author={reply.author} profile={contactAuthorProfile(reply)} viewer="operator" fallbackNickname="문의자" />
                               <time className="ml-auto" dateTime={reply.created_at}>{formatDate(reply.created_at)}</time>
                             </p>
                             <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">{reply.message}</p>

@@ -2,6 +2,7 @@ import type { GameLocale, ServiceLocale } from "@/lib/i18n";
 import { ApiError, requireApiVersion } from "@/lib/api-client";
 import { apiFetchAsUser } from "@/lib/api-session";
 import type { ContactCategory } from "@/lib/contact-rules";
+import { USER_PROFILE_STORAGE_KEY, hasStoredUserProfile, readStoredUserProfile } from "@/lib/user-profile";
 
 /**
  * Contact inquiries and the profile's inquiry history, through the Worker only
@@ -22,10 +23,54 @@ export type ContactInquiryStatus = "new" | "reviewing" | "done" | "spam";
 
 export type ContactThreadAuthor = "user" | "admin";
 
+/** The sender's profile as written (migration 0011); null on rows written before it and on operator replies. */
+export interface ContactAuthorProfile {
+  nickname: string;
+  avatarId: string | null;
+  avatarKind: string | null;
+  paletteId: string | null;
+  paletteSwapped: boolean;
+}
+
 export interface ContactThreadMessage {
   author: ContactThreadAuthor;
   message: string;
   createdAt: string;
+  profile: ContactAuthorProfile | null;
+}
+
+interface ContactAuthorColumns {
+  nickname?: string | null;
+  avatar_id?: string | null;
+  avatar_kind?: string | null;
+  palette_id?: string | null;
+  palette_swapped?: boolean | number | null;
+}
+
+export function contactAuthorProfile(row: ContactAuthorColumns): ContactAuthorProfile | null {
+  if (!row.nickname) return null;
+  return {
+    nickname: row.nickname,
+    avatarId: row.avatar_id ?? null,
+    avatarKind: row.avatar_kind ?? null,
+    paletteId: row.palette_id ?? null,
+    paletteSwapped: row.palette_swapped === true || row.palette_swapped === 1,
+  };
+}
+
+/** The writer's stored profile for a new inquiry or reply; none when no profile was ever saved (the unset token). */
+function currentContactAuthor(): Record<string, unknown> | undefined {
+  if (typeof window === "undefined" || !hasStoredUserProfile(window.localStorage.getItem(USER_PROFILE_STORAGE_KEY))) {
+    return undefined;
+  }
+  const profile = readStoredUserProfile();
+  return {
+    nickname: profile.nickname,
+    avatarId: profile.avatarId,
+    avatarKind: profile.avatarKind,
+    paletteId: profile.paletteId,
+    paletteSwapped: profile.paletteSwapped,
+  };
 }
 
 export interface ContactInquiryHistoryItem {
@@ -39,11 +84,13 @@ export interface ContactInquiryHistoryItem {
   /** Null when a reply exists and has not been opened. Omitted when the column is not deployed yet. */
   replySeenAt?: string | null;
   createdAt: string;
+  /** The inquirer's profile on the first message. */
+  profile: ContactAuthorProfile | null;
   /** Replies after the first message, oldest first. */
   messages: ContactThreadMessage[];
 }
 
-interface ContactInquiryHistoryRow {
+interface ContactInquiryHistoryRow extends ContactAuthorColumns {
   id: string;
   category: ContactCategory;
   message: string;
@@ -52,7 +99,7 @@ interface ContactInquiryHistoryRow {
   admin_response: string | null;
   reply_seen_at?: string | null;
   created_at: string;
-  messages?: { author: ContactThreadAuthor; message: string; created_at: string }[];
+  messages?: ({ author: ContactThreadAuthor; message: string; created_at: string } & ContactAuthorColumns)[];
 }
 
 export interface ContactInquiryInput {
@@ -87,6 +134,7 @@ export async function submitContactInquiry(input: ContactInquiryInput): Promise<
         gameLocale: input.gameLocale,
         viewportWidth: input.viewportWidth,
         viewportHeight: input.viewportHeight,
+        author: currentContactAuthor(),
       },
     });
   } catch (error) {
@@ -105,10 +153,12 @@ function historyItem(row: ContactInquiryHistoryRow): ContactInquiryHistoryItem {
     adminResponse: row.admin_response,
     replySeenAt: "reply_seen_at" in row ? row.reply_seen_at ?? null : undefined,
     createdAt: row.created_at,
+    profile: contactAuthorProfile(row),
     messages: (row.messages ?? []).map((message) => ({
       author: message.author,
       message: message.message,
       createdAt: message.created_at,
+      profile: contactAuthorProfile(message),
     })),
   };
 }
@@ -116,7 +166,7 @@ function historyItem(row: ContactInquiryHistoryRow): ContactInquiryHistoryItem {
 /** Appends the caller's reply to their own inquiry. Throws ContactInquiryRateLimitError or an ApiError. */
 export async function replyToOwnContactInquiry(id: string, message: string): Promise<void> {
   try {
-    await apiFetchAsUser("contact", "/api/write/contact-inquiries/reply", { method: "POST", body: { id, message } });
+    await apiFetchAsUser("contact", "/api/write/contact-inquiries/reply", { method: "POST", body: { id, message, author: currentContactAuthor() } });
   } catch (error) {
     if (error instanceof ApiError && error.code === "rate_limited") throw new ContactInquiryRateLimitError();
     throw error;

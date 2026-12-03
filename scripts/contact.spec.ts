@@ -163,6 +163,7 @@ test.describe("Tiny Mailbox inquiry history", () => {
           status: "done",
           admin_response: "운영자 답변입니다.",
           created_at: "2026-08-04T00:00:00.000Z",
+          messages: [{ author: "admin", message: "운영자 답변입니다.", created_at: "2026-08-05T00:00:00.000Z" }],
         }],
       });
     });

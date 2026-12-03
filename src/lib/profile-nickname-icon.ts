@@ -4,6 +4,7 @@ import {
   bossAvatarTokenUrl,
   characterIconUrl,
   isBossAvatarId,
+  npcAvatarTokenUrl,
   profileAvatarTokenUrl,
   type ProfileAvatarKind,
   type UserProfile,
@@ -61,9 +62,11 @@ export function resolveDisplayedNicknameIcon({
     if (avatarId && typeof avatarId === "string" && avatarId.trim()) {
       const trimmed = avatarId.trim();
       const isBoss = avatarKind === "boss" || isBossAvatarId(trimmed);
-      const iconUrl = isBoss
-        ? bossAvatarTokenUrl(trimmed)
-        : characterIconUrl(trimmed);
+      const iconUrl = avatarKind === "npc"
+        ? npcAvatarTokenUrl(trimmed)
+        : isBoss
+          ? bossAvatarTokenUrl(trimmed)
+          : characterIconUrl(trimmed);
       const duotone = resolveProfileDuotone({
         paletteId: paletteId ?? null,
         paletteSwapped,

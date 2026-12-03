@@ -1734,6 +1734,11 @@
   right: 0.3rem;
 }
 
+/* A reply pip next to the dev inbox pip sits half a dot to the left of it, so both read. */
+.nav-attention-dot.nav-attention-dot-inbox + .nav-attention-dot {
+  right: 0.45rem;
+}
+
 /* Unchecked inquiry pip (dev): red, larger and faster than the other pips, so it reads first. */
 @keyframes nav-attention-ripple-inbox {
   0% {
