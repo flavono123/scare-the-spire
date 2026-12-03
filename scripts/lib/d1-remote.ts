@@ -102,9 +102,6 @@ export function wranglerD1(env: D1EnvName, mode: D1Mode, options: { root?: strin
   const call = {
     async run(statements: readonly D1Statement[]): Promise<D1Rows[]> {
       if (statements.length === 0) return [];
-      if (mode === "local" && env === "production") {
-        throw new D1RemoteError("production has no local D1: ADMIN_D1=local reads the local Worker's D1 (a testbed copy) as testbed");
-      }
       if (!existsSync(join(root, "wrangler.jsonc"))) throw new D1RemoteError(`no wrangler.jsonc in ${root}`);
       const sql = commandSql(statements);
       if (Buffer.byteLength(sql, "utf8") > MAX_COMMAND_BYTES) {
@@ -167,11 +164,13 @@ export function wranglerD1(env: D1EnvName, mode: D1Mode, options: { root?: strin
 }
 
 /**
- * The dev server's D1 mode: remote (Cloudflare) unless ADMIN_D1=local, where testbed is the local
- * Worker's `wrangler dev` SQLite (scripts/d1-local-seed.ts) and production has none.
+ * The dev server's D1 mode of an env. `next dev` reads testbed from the local API Worker's
+ * `wrangler dev` SQLite (scripts/d1-local-seed.ts), where its pages write, and production from
+ * Cloudflare. ADMIN_D1=remote or ADMIN_D1=local puts both envs on one side.
  */
-export function adminD1Mode(env: NodeJS.ProcessEnv = process.env): D1Mode {
-  return env.ADMIN_D1 === "local" ? "local" : "remote";
+export function adminD1Mode(dbEnv: D1EnvName, env: NodeJS.ProcessEnv = process.env): D1Mode {
+  if (env.ADMIN_D1 === "remote" || env.ADMIN_D1 === "local") return env.ADMIN_D1;
+  return dbEnv === "testbed" && env.NODE_ENV === "development" ? "local" : "remote";
 }
 
 // ------------------------------------------------------------------------------------------- write gate

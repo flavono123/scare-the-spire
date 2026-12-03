@@ -6,13 +6,12 @@ import { adminD1Mode, wranglerD1, type D1EnvName, type D1Mode, type D1Remote } f
 import type { AdminDeps } from "./admin-writes";
 
 export function adminDeps(options: { mode?: D1Mode; dryRun?: boolean; log?: (line: string) => void } = {}): AdminDeps {
-  const mode = options.mode ?? adminD1Mode();
   const cache = new Map<D1EnvName, D1Remote>();
   return {
     d1(env) {
       let remote = cache.get(env);
       if (!remote) {
-        remote = wranglerD1(env, mode);
+        remote = wranglerD1(env, options.mode ?? adminD1Mode(env));
         cache.set(env, remote);
       }
       return remote;

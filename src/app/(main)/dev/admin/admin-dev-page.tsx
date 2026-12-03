@@ -95,7 +95,7 @@ interface AdminSnapshot {
   metrics: QueryState<RlsActivityMetrics | null>;
 }
 
-/** The env D1s of the dev server (remote unless ADMIN_D1=local). */
+/** The env D1s of the dev server (adminD1Mode: testbed local, production remote). */
 const adminD1 = () => adminDeps().d1;
 
 
