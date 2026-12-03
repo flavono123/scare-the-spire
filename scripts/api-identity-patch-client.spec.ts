@@ -1,5 +1,5 @@
 /**
- * The static patch comments client (src/components/patches/patch-comments-client.js)
+ * The static patch client (src/components/patches/patch-comments-client.js)
  * after step 6 (docs/supabase-exit/STEP6_PLAN.md WP-P): every call is a same-origin
  * /api call with the cookie identity, never a bearer token, and the claim follows
  * the WP0 contract (src/lib/identity-cookies.ts ClaimRequest / ClaimResponse).
@@ -25,7 +25,6 @@ type Client = {
   configEnv(config: unknown): string;
   ensureClaimed(options?: { force?: boolean; signUp?: boolean }): Promise<string>;
   apiWriteAsUser(path: string, init: Record<string, unknown>): Promise<{ result: unknown; session: Session }>;
-  loadState(threadKey: string): Promise<{ userId: string | null; liked: Set<string>; comments: unknown[] }>;
   courierItems(config: unknown): Promise<Array<{ id: string; storyId: string; text: string }>>;
   slseounRuntime(): Record<string, unknown>;
 };
@@ -51,7 +50,7 @@ function load(configText: string | null = JSON.stringify({ dataEnv: "development
   // The page never finishes loading in the VM, so main() stays queued and never runs.
   const hooked = source.replace(
     START,
-    `  window.__spec = { readConfig, configEnv, ensureClaimed, apiWriteAsUser, loadState, courierItems, slseounRuntime };\n${START}`,
+    `  window.__spec = { readConfig, configEnv, ensureClaimed, apiWriteAsUser, courierItems, slseounRuntime };\n${START}`,
   );
 
   const { store, localStorage } = fakeStorage();
@@ -323,72 +322,6 @@ async function main() {
     assert.deepEqual(urls(sent), ["/api/write/comments"], `${label}: sent once`);
     assert.equal("demoted" in client.slseounRuntime(), false, `${label}: no demotion state`);
     noBearer(sent, label);
-  }
-
-  // The thread read: the personal overlay with the cookie, never a bearer, never a sign-up.
-  {
-    const { client, store, sent, state } = load();
-    store.set(AUTH_KEY, storedSession());
-    state.respond = (request) => {
-      if (request.url.startsWith("/api/read/engagement")) return marked({ v: 1, threads: { "sts2-patch:0.1": [{ id: "c1", like_count: 1 }] } });
-      if (request.url === "/api/auth/claim") return marked({ v: 1, uid: USER, created: false, session: null });
-      return marked({ v: 1, commentLikes: { "sts2-patch:0.1": ["c1"] } });
-    };
-    const loaded = await client.loadState("sts2-patch:0.1");
-    assert.equal(loaded.userId, USER);
-    assert.deepEqual([...loaded.liked], ["c1"]);
-    assert.deepEqual(urls(sent), ["/api/read/engagement?threads=sts2-patch:0.1", "/api/auth/claim", "/api/me/engagement?threads=sts2-patch:0.1"]);
-    noBearer(sent, "thread read");
-  }
-  {
-    const { client, store, sent, state } = load();
-    store.set(MARKER_KEY, JSON.stringify({ uid: USER }));
-    state.respond = (request) => request.url.startsWith("/api/read/")
-      ? marked({ v: 1, threads: { "sts2-patch:0.1": [{ id: "c1", like_count: 0 }] } })
-      : marked({ v: 1, commentLikes: { "sts2-patch:0.1": [] } });
-    const loaded = await client.loadState("sts2-patch:0.1");
-    assert.equal(loaded.userId, USER, "a claimed uid without a Supabase session is me");
-    assert.equal(urls(sent).includes("/api/auth/claim"), false, "already claimed");
-  }
-  {
-    const { client, store, sent, state } = load();
-    store.set(AUTH_KEY, storedSession(USER, { expired: true }));
-    state.respond = (request) => {
-      if (request.url.startsWith("/api/read/")) return marked({ v: 1, threads: { "sts2-patch:0.1": [{ id: "c1", like_count: 0 }] } });
-      if (request.url === "/api/auth/claim") return marked({ error: "token_invalid" }, 401);
-      return marked({ v: 1, commentLikes: {} });
-    };
-    const loaded = await client.loadState("sts2-patch:0.1");
-    assert.equal(loaded.comments.length, 1, "the comments still show");
-    assert.deepEqual([...loaded.liked], [], "hearts stay empty");
-    assert.deepEqual(sent.filter((request) => request.url === "/api/auth/claim").map((request) => request.body), [
-      { access_token: jwt(USER), refresh_token: "refresh-1" },
-    ], "a read never claims {}: viewing never makes a user");
-  }
-  {
-    const { client, sent, state } = load();
-    state.respond = () => marked({ v: 1, threads: { "sts2-patch:0.1": [] } });
-    const loaded = await client.loadState("sts2-patch:0.1");
-    assert.equal(loaded.userId, null);
-    assert.deepEqual(urls(sent), ["/api/read/engagement?threads=sts2-patch:0.1"], "no user: no claim, no me read");
-  }
-  // A thread read the api cannot answer is an outage (renderUnavailable), never another path.
-  for (const [label, respond] of [
-    ["no marker", unmarked],
-    ["legacy signal", () => marked({ error: "surface_legacy", reason: "flag" }, 409)],
-    ["another version", () => marked({ v: 2, threads: {} })],
-    ["no thread in the answer", () => marked({ v: 1, threads: {} })],
-  ] as const) {
-    const { client, sent, state } = load();
-    state.respond = respond;
-    await assert.rejects(() => client.loadState("sts2-patch:0.1"), label);
-    assert.equal(sent.length, 1, `${label}: one read`);
-    assert.equal("demoted" in client.slseounRuntime(), false, `${label}: no demotion state`);
-  }
-  {
-    const { client, sent } = load();
-    await assert.rejects(() => client.loadState("bad key with spaces"), "a key outside the api rule is unavailable");
-    assert.equal(sent.length, 0);
   }
 
   // The page config: only the data env; nothing disables the client.

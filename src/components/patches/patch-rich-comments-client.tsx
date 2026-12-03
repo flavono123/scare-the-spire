@@ -249,5 +249,7 @@ function bindNeowsletterClaimThreads() {
 }
 
 mountRichPatchComments();
+// patch-comments.js appends the live week's reel cards, with new comment roots, after load.
+document.addEventListener("cp-reel-refresh", mountRichPatchComments);
 bindNeowsletterClaimThreads();
 mountRichPatchStorySurface();

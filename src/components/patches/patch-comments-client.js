@@ -1,10 +1,9 @@
+// Comment threads are not drawn here: patch-rich-comments-client.tsx mounts the app's CommentSection.
 (() => {
   const CONFIG_ID = "sts-patch-comments-config";
   const PROFILE_KEY = "sts-user-profile";
   const QUERY_TIMEOUT_MS = 8000;
   const WRITE_PAUSE_MAX_WAIT_MS = 90000;
-  const COMMENT_MIN_CHARS = 2;
-  const COMMENT_MAX_CHARS = 200;
   const CHARACTER_ICON_SLUGS = {
     IRONCLAD: "ironclad",
     SILENT: "silent",
@@ -36,17 +35,7 @@
 
   const MESSAGES = {
     ko: {
-      loading: "불러오는 중...",
-      empty: "아직 댓글이 없습니다",
-      delete: "삭제",
-      likeAlt: "좋아요",
-      nicknamePlaceholder: "닉네임",
       defaultNickname: "닉",
-      placeholder: "댓글을 입력하세요",
-      submit: "작성",
-      unavailableTitle: "데이터베이스가 응답하지 않습니다",
-      pullToReload: "당겨서 새로고침",
-      releaseToReload: "놓아서 새로고침",
       storyTitle: "이 변경으로 이야기 쓰기",
       storyPlaceholder: "이 변경에서 떠오른 이야기를 남겨보세요",
       storyNickname: "닉네임",
@@ -56,17 +45,7 @@
       storyUnavailable: "이야기를 저장하지 못했습니다",
     },
     en: {
-      loading: "Loading...",
-      empty: "No comments yet",
-      delete: "Delete",
-      likeAlt: "Like",
-      nicknamePlaceholder: "Nickname",
       defaultNickname: "Nick",
-      placeholder: "Write a comment",
-      submit: "Post",
-      unavailableTitle: "No responses from database",
-      pullToReload: "Pull to refresh",
-      releaseToReload: "Release to refresh",
       storyTitle: "Write story from this change",
       storyPlaceholder: "Share the story this change brought to mind",
       storyNickname: "Nickname",
@@ -109,27 +88,6 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#039;");
-  }
-
-  function renderText(value) {
-    return escapeHtml(value).replace(/\n/g, "<br>");
-  }
-
-  function commentCountClass(length) {
-    if (length === 0) return "text-muted-foreground";
-    if (length < COMMENT_MIN_CHARS || length > COMMENT_MAX_CHARS) return "text-red-400";
-    const warnRemaining = Math.max(5, Math.ceil(COMMENT_MAX_CHARS * 0.1));
-    if (length >= COMMENT_MAX_CHARS - warnRemaining) return "text-primary";
-    return "text-muted-foreground";
-  }
-
-  function syncCommentCounter(root) {
-    const contentInput = root.querySelector("[data-comment-content]");
-    const count = root.querySelector("[data-comment-count]");
-    if (!contentInput || !count) return;
-    const length = contentInput.value.length;
-    count.textContent = `${length}/${COMMENT_MAX_CHARS}`;
-    count.className = `shrink-0 font-mono text-xs tabular-nums ${commentCountClass(length)}`;
   }
 
   function characterIconUrl(characterId) {
@@ -216,136 +174,6 @@
         paletteId: null,
       };
     }
-  }
-
-  function displayedCommentNickIcon(state, comment) {
-    if (typeof comment.avatar_id === "string" && comment.avatar_id.trim()) {
-      const trimmed = comment.avatar_id.trim();
-      const isBoss = comment.avatar_kind === "boss";
-      const tokenUrl = isBoss
-        ? `/images/sts2/bosses/${trimmed.toLowerCase()}.webp`
-        : characterIconUrl(trimmed);
-      const pair = typeof comment.palette_id === "string" ? PROFILE_PALETTES[comment.palette_id] : null;
-      const swapped = Boolean(comment.palette_swapped);
-      return { kind: "profile", tokenUrl, pair, swapped, paletteId: comment.palette_id ?? null };
-    }
-    if (comment.avatar_id === null) {
-      return { kind: "unset", tokenUrl: UNSET_PROFILE_TOKEN_URL, pair: null, swapped: false, paletteId: null };
-    }
-    const profile = readStoredProfileIconState();
-    const isOwner = Boolean(state.userId && state.userId === comment.user_id);
-    const nickMatch = String(comment.nickname ?? "").trim() === profile.nickname;
-    if (profile.stored && isOwner && nickMatch) {
-      return { kind: "profile", tokenUrl: profile.tokenUrl, pair: profile.pair, swapped: profile.swapped, paletteId: profile.paletteId };
-    }
-    return { kind: "unset", tokenUrl: UNSET_PROFILE_TOKEN_URL, pair: null, swapped: false, paletteId: null };
-  }
-
-  function commentNickTokenHtml(state, comment) {
-    const icon = displayedCommentNickIcon(state, comment);
-    const paletteAttr = icon.pair && icon.paletteId ? ` data-palette-id="${escapeHtml(icon.paletteId)}"` : "";
-    const swappedAttr = icon.pair && icon.swapped ? ` data-palette-swapped="true"` : "";
-    return `
-      <span class="inline-flex min-w-0 items-center gap-1.5" data-displayed-profile-nickname data-profile-nick-kind="${icon.kind}">
-        <img
-          data-comment-nick-token
-          data-icon-url="${escapeHtml(icon.tokenUrl)}"
-          ${paletteAttr}
-          ${swappedAttr}
-          src="${escapeHtml(icon.tokenUrl)}"
-          alt=""
-          width="16"
-          height="16"
-          class="h-4 w-4 shrink-0 object-contain"
-        />
-        <span class="truncate font-medium text-primary">${escapeHtml(comment.nickname)}</span>
-      </span>
-    `;
-  }
-
-  async function remapCommentNickTokens(root) {
-    const profile = readStoredProfileIconState();
-    const images = root.querySelectorAll('[data-profile-nick-kind="profile"] [data-comment-nick-token]');
-    for (const image of images) {
-      if (!(image instanceof HTMLImageElement)) continue;
-      const paletteId = image.dataset.paletteId;
-      const pair = paletteId ? PROFILE_PALETTES[paletteId] : (profile.stored ? profile.pair : null);
-      if (!pair) continue;
-      const swapped = image.dataset.paletteSwapped === "true" || (image.dataset.paletteSwapped !== "false" && profile.swapped);
-      const tokenUrl = image.dataset.iconUrl;
-      if (!tokenUrl) continue;
-      try {
-        const remapped = await remappedTokenDataUrl(tokenUrl, pair, swapped);
-        image.src = remapped;
-      } catch {
-        // Fallback to unmodified src
-      }
-    }
-  }
-
-  function syncCommentNickIcons(root) {
-    const state = root._stsCommentState;
-    if (!state) return;
-    const profile = readStoredProfileIconState();
-    root.querySelectorAll("[data-patch-comment-row]").forEach((row) => {
-      const commentUserId = row.dataset.commentUserId;
-      const nickname = row.dataset.commentNickname ?? "";
-      const avatarId = row.dataset.commentAvatarId;
-      const avatarKind = row.dataset.commentAvatarKind;
-      const paletteId = row.dataset.commentPaletteId;
-      const paletteSwapped = row.dataset.commentPaletteSwapped === "true";
-      const wrap = row.querySelector("[data-displayed-profile-nickname]");
-      const img = row.querySelector("[data-comment-nick-token]");
-      if (!wrap || !(img instanceof HTMLImageElement)) return;
-
-      if (avatarId && avatarId.trim()) {
-        const isBoss = avatarKind === "boss";
-        const tokenUrl = isBoss
-          ? `/images/sts2/bosses/${avatarId.toLowerCase()}.webp`
-          : characterIconUrl(avatarId);
-        wrap.dataset.profileNickKind = "profile";
-        img.dataset.iconUrl = tokenUrl;
-        if (paletteId) {
-          img.dataset.paletteId = paletteId;
-          img.dataset.paletteSwapped = String(paletteSwapped);
-        } else {
-          delete img.dataset.paletteId;
-          delete img.dataset.paletteSwapped;
-        }
-        img.src = tokenUrl;
-        return;
-      }
-      if (avatarId === "null") {
-        wrap.dataset.profileNickKind = "unset";
-        img.dataset.iconUrl = UNSET_PROFILE_TOKEN_URL;
-        delete img.dataset.paletteId;
-        delete img.dataset.paletteSwapped;
-        img.src = UNSET_PROFILE_TOKEN_URL;
-        return;
-      }
-
-      const isOwner = Boolean(state.userId && state.userId === commentUserId);
-      const nickMatch = nickname.trim() === profile.nickname;
-      const kind = profile.stored && isOwner && nickMatch ? "profile" : "unset";
-      const tokenUrl = kind === "profile" ? profile.tokenUrl : UNSET_PROFILE_TOKEN_URL;
-      wrap.dataset.profileNickKind = kind;
-      img.dataset.iconUrl = tokenUrl;
-      if (kind === "profile" && profile.stored && profile.paletteId) {
-        img.dataset.paletteId = profile.paletteId;
-        img.dataset.paletteSwapped = String(profile.swapped);
-      } else {
-        delete img.dataset.paletteId;
-        delete img.dataset.paletteSwapped;
-      }
-      img.src = tokenUrl;
-    });
-    void remapCommentNickTokens(root);
-  }
-
-  function refreshAllCommentNickIcons() {
-    document.querySelectorAll("[data-patch-comment-root]").forEach((root) => {
-      syncCommentNickIcons(root);
-    });
   }
 
   async function remappedTokenDataUrl(tokenUrl, pair, swapped) {
@@ -624,427 +452,12 @@
     });
   }
 
-  // Keep ids in sync with src/lib/emote-con.ts. Static fallback only;
-  // the rich comment client inserts these through the comment editor.
-  const EMOTE_SRC = {
-    exclaim: "/images/sts2/ui/emote/exclaim.png",
-    skull: "/images/sts2/ui/emote/skull.png",
-    thumb_down: "/images/sts2/ui/emote/thumb_down.png",
-    slime_sad: "/images/sts2/ui/emote/slime_sad.png",
-    question: "/images/sts2/ui/emote/question.png",
-    heart: "/images/sts2/ui/emote/heart.png",
-    thumb_up: "/images/sts2/ui/emote/thumb_up.png",
-    happy_cultist: "/images/sts2/ui/emote/happy_cultist.png",
-  };
-  const EMOTE_ALT = {
-    exclaim: "느낌표",
-    skull: "해골",
-    thumb_down: "별로",
-    slime_sad: "슬라임",
-    question: "물음표",
-    heart: "하트",
-    thumb_up: "엄지",
-    happy_cultist: "컬티스트",
-  };
-
-  function commentBodyHtml(comment) {
-    if (Array.isArray(comment.content_blocks) && comment.content_blocks.length > 0) {
-      return comment.content_blocks.map((block) => {
-        if (block.type === "text" || block.type === "keyword" || block.type === "text-con") {
-          return renderText(block.text ?? "");
-        }
-        if (block.type === "entity" || block.type === "card-con") {
-          return renderText(block.displayText ?? "");
-        }
-        if (block.type === "emote-con") {
-          const src = EMOTE_SRC[block.emoteId];
-          if (!src) return "";
-          const alt = EMOTE_ALT[block.emoteId] ?? "";
-          return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" width="24" height="24" class="mx-0.5 inline-block h-6 w-6 align-middle object-contain" />`;
-        }
-        return "";
-      }).join("");
-    }
-    return renderText(comment.content ?? "");
-  }
-
-  /** Mirrors src/lib/pull-to-reload.ts. */
-  function attachPullToReload(element, onPull, onRelease) {
-    const threshold = 64;
-    let start = null;
-    let distance = 0;
-    const cancel = () => {
-      start = null;
-      distance = 0;
-      onPull(0);
-    };
-    const move = (x, y) => {
-      if (!start) return false;
-      const dy = y - start.y;
-      if ((dy <= 0 || Math.abs(x - start.x) > dy) && !distance) {
-        if (x !== start.x || y !== start.y) start = null;
-        return false;
-      }
-      distance = Math.max(0, Math.min(dy, threshold * 1.2));
-      onPull(distance, distance >= threshold);
-      return true;
-    };
-    const end = () => {
-      const crossed = distance >= threshold;
-      cancel();
-      if (crossed) onRelease();
-    };
-    const listeners = {
-      touchstart: (event) => {
-        if (event.touches.length !== 1) return cancel();
-        start = { x: event.touches[0].clientX, y: event.touches[0].clientY };
-      },
-      touchmove: (event) => {
-        if (event.touches.length !== 1) return cancel();
-        if (move(event.touches[0].clientX, event.touches[0].clientY) && event.cancelable) event.preventDefault();
-      },
-      touchend: end,
-      touchcancel: cancel,
-      pointerdown: (event) => {
-        if (event.pointerType === "touch" || event.button !== 0) return;
-        start = { x: event.clientX, y: event.clientY };
-        element.setPointerCapture(event.pointerId);
-      },
-      pointermove: (event) => {
-        if (event.pointerType !== "touch") move(event.clientX, event.clientY);
-      },
-      pointerup: (event) => {
-        if (event.pointerType !== "touch") end();
-      },
-      pointercancel: (event) => {
-        if (event.pointerType !== "touch") cancel();
-      },
-    };
-    for (const [type, listener] of Object.entries(listeners)) {
-      element.addEventListener(type, listener, { passive: false });
-    }
-  }
-
-  function renderUnavailable(root) {
-    root.innerHTML = `
-      <button
-        type="button"
-        data-storage-reload
-        class="flex w-full cursor-grab select-none flex-col items-center justify-center py-3 text-center active:cursor-grabbing focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary/70"
-      >
-        <span data-storage-pull class="flex flex-col items-center gap-1.5 transition-transform">
-          <img
-            src="/images/sts2/powers/battleworn_dummy_time_limit_power.webp"
-            alt=""
-            width="32"
-            height="32"
-            aria-hidden="true"
-            class="pointer-events-none object-contain opacity-90"
-          />
-          <span class="text-xs font-semibold text-amber-300">
-            ${escapeHtml(copy().unavailableTitle)}
-          </span>
-          <span data-storage-pull-label role="status" class="text-xs font-semibold text-primary">
-            ↓ ${escapeHtml(copy().pullToReload)}
-          </span>
-        </span>
-      </button>
-    `;
-    const button = root.querySelector("[data-storage-reload]");
-    const content = button.querySelector("[data-storage-pull]");
-    const label = button.querySelector("[data-storage-pull-label]");
-    // A click or tap does nothing; a keyboard activation has no click count.
-    button.addEventListener("click", (event) => {
-      if (event.detail === 0) window.location.reload();
-    });
-    attachPullToReload(
-      button,
-      (distance, ready) => {
-        content.style.transform = `translateY(${distance * 0.5}px)`;
-        content.classList.toggle("transition-transform", !distance);
-        label.textContent = `↓ ${ready ? copy().releaseToReload : copy().pullToReload}`;
-      },
-      () => {
-        label.textContent = copy().loading;
-        window.location.reload();
-      },
-    );
-  }
-
-  function renderLoading(root) {
-    root.innerHTML = `
-      <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <span>${escapeHtml(copy().loading)}</span>
-      </div>
-    `;
-  }
-
-  function renderComments(root, state) {
-    root._stsCommentState = state;
-    const text = copy();
-    if (root.dataset.commentDensity === "inline") {
-      const rows = state.comments.map((comment) => `
-        <li data-patch-comment-row class="flex items-center gap-2 py-0.5 text-xs leading-5">
-          <span class="min-w-0 flex-1 break-words text-foreground/90">${commentBodyHtml(comment)}</span>
-          <span class="shrink-0 text-[10px] text-primary">${escapeHtml(comment.nickname ?? "")}</span>
-        </li>
-      `).join("");
-      root.innerHTML = `
-        ${rows ? `<ul class="space-y-0.5">${rows}</ul>` : ""}
-        <form data-comment-form class="mt-1 flex items-center gap-2">
-          <input data-comment-nickname type="hidden" value="${escapeHtml(state.nickname)}" />
-          <input data-comment-content type="text" maxlength="${COMMENT_MAX_CHARS}" placeholder="${escapeHtml(text.placeholder)}" class="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground" />
-          <button type="submit" class="shrink-0 text-[10px] font-semibold text-primary">${escapeHtml(text.submit)}</button>
-        </form>
-      `;
-      return;
-    }
-    const commentsHtml = state.comments.length === 0
-      ? `<p class="text-xs text-muted-foreground">${escapeHtml(text.empty)}</p>`
-      : `
-        <ul class="space-y-3">
-          ${state.comments.map((comment) => {
-            const likeCount = state.likeCounts.get(comment.id) ?? 0;
-            const liked = state.liked.has(comment.id);
-            const canDelete = state.userId && state.userId === comment.user_id;
-            return `
-              <li
-                class="rounded-lg border border-border/50 bg-card/20 px-3 py-2.5 text-sm"
-                data-patch-comment-row
-                data-comment-user-id="${escapeHtml(comment.user_id ?? "")}"
-                data-comment-nickname="${escapeHtml(comment.nickname ?? "")}"
-                data-comment-avatar-id="${escapeHtml(comment.avatar_id ?? "")}"
-                data-comment-avatar-kind="${escapeHtml(comment.avatar_kind ?? "")}"
-                data-comment-palette-id="${escapeHtml(comment.palette_id ?? "")}"
-                data-comment-palette-swapped="${Boolean(comment.palette_swapped)}"
-              >
-                <div class="flex items-center gap-2">
-                  ${commentNickTokenHtml(state, comment)}
-                  <span class="text-[10px] text-muted-foreground">${new Date(comment.created_at).toLocaleDateString(serviceLocale() === "ko" ? "ko-KR" : "en-US")}</span>
-                  <button data-comment-like="${escapeHtml(comment.id)}" class="flex items-center gap-0.5 text-[10px] text-muted-foreground transition-all">
-                    <img src="/images/relics/runic-dodecahedron.webp" alt="${escapeHtml(text.likeAlt)}" width="14" height="14" class="transition-all ${liked ? "" : "opacity-40 grayscale"}" />
-                    ${likeCount > 0 ? `<span>${likeCount}</span>` : ""}
-                  </button>
-                  ${canDelete ? `<button data-comment-delete="${escapeHtml(comment.id)}" class="text-[10px] text-muted-foreground hover:text-red-400">${escapeHtml(text.delete)}</button>` : ""}
-                </div>
-                <div class="mt-1.5 whitespace-pre-wrap break-words leading-relaxed text-muted-foreground">${commentBodyHtml(comment)}</div>
-              </li>
-            `;
-          }).join("")}
-        </ul>
-      `;
-
-    root.innerHTML = `
-      ${commentsHtml}
-      <form data-comment-form class="space-y-2">
-        <input
-          data-comment-nickname
-          type="text"
-          placeholder="${escapeHtml(text.nicknamePlaceholder)}"
-          value="${escapeHtml(state.nickname)}"
-          maxlength="20"
-          class="w-full rounded bg-zinc-800 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary/50"
-        />
-        <textarea
-          data-comment-content
-          placeholder="${escapeHtml(text.placeholder)}"
-          rows="4"
-          minlength="${COMMENT_MIN_CHARS}"
-          maxlength="${COMMENT_MAX_CHARS}"
-          class="min-h-[6.5rem] max-h-48 w-full resize-y rounded bg-zinc-800 px-3 py-2 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-primary/50"
-        ></textarea>
-        <div class="flex items-center justify-between gap-3">
-          <span data-comment-count class="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">0/${COMMENT_MAX_CHARS}</span>
-          <button
-            type="submit"
-            class="rounded bg-primary px-3 py-1.5 text-xs font-semibold text-black transition-colors hover:bg-primary disabled:opacity-60"
-          >
-            ${escapeHtml(state.submitting ? "..." : text.submit)}
-          </button>
-        </div>
-      </form>
-    `;
-    void remapCommentNickTokens(root);
-  }
-
-  /**
-   * Thread state from /api/read/engagement and /api/me/engagement. A key outside the api rule,
-   * a legacy signal or an answer of another version is an outage (renderUnavailable).
-   */
-  async function loadState(threadKey) {
-    if (!THREAD_KEY.test(threadKey)) throw new Error("unavailable");
-    const body = await apiRequest(`/api/read/engagement?threads=${threadKey}`);
-    const comments = body?.v === 1 ? body.threads?.[threadKey] : undefined;
-    if (!Array.isArray(comments)) throw new Error("unavailable");
-    const session = normalizeSession(readStoredSession());
-    const userId = sessionUserId(session) ?? claimedUid();
-    const likeCounts = new Map(comments.map((comment) => [comment.id, Number(comment.like_count) || 0]));
-    const liked = new Set();
-    // Claim once (never a new sign-up on a read: there is a session or a claimed uid), no token.
-    if (userId && comments.length > 0) {
-      try {
-        await ensureClaimed({ signUp: false });
-        const mine = await apiRequest(`/api/me/engagement?threads=${threadKey}`);
-        for (const id of mine?.commentLikes?.[threadKey] ?? []) liked.add(id);
-      } catch {
-        // Hearts stay empty; the comments still show.
-      }
-    }
-    return {
-      comments,
-      likeCounts,
-      liked,
-      userId,
-      nickname: readStoredNickname(copy().defaultNickname),
-      submitting: false,
-    };
-  }
-
-  async function mountRoot(root) {
-    const threadKey = root.dataset.threadKey;
-    if (!threadKey) return;
-
-    let state;
-    const reload = async () => {
-      renderLoading(root);
-      state = await loadState(threadKey);
-      renderComments(root, state);
-      syncCommentCounter(root);
-    };
-
-    root.addEventListener("input", (event) => {
-      if (event.target.closest("[data-comment-content]")) syncCommentCounter(root);
-    });
-
-    root.addEventListener("submit", async (event) => {
-      const form = event.target.closest("[data-comment-form]");
-      if (!form) return;
-
-      event.preventDefault();
-      const contentInput = form.querySelector("[data-comment-content]");
-      const nicknameInput = form.querySelector("[data-comment-nickname]");
-      const content = contentInput?.value.trim() ?? "";
-      const nickname = (nicknameInput?.value.trim() || copy().defaultNickname).slice(0, 20);
-      if (
-        content.length < COMMENT_MIN_CHARS
-        || content.length > COMMENT_MAX_CHARS
-        || state?.submitting
-      ) return;
-
-      state.submitting = true;
-      renderComments(root, state);
-
-      try {
-        const profileState = readStoredProfileIconState();
-        const authorToken = profileState.stored ? {
-          avatar_id: profileState.avatarId,
-          avatar_kind: profileState.avatarKind,
-          palette_id: profileState.paletteId,
-          palette_swapped: profileState.swapped,
-        } : {
-          avatar_id: null,
-          avatar_kind: null,
-          palette_id: null,
-          palette_swapped: false,
-        };
-        const { result: created, session: writer } = await apiWriteAsUser("/api/write/comments", {
-          method: "POST",
-          body: {
-            threadKey,
-            nickname,
-            content,
-            author: {
-              avatarId: authorToken.avatar_id,
-              avatarKind: authorToken.avatar_kind,
-              paletteId: authorToken.palette_id,
-              paletteSwapped: authorToken.palette_swapped,
-            },
-          },
-        });
-        // A new session (first write) has other likes: read the thread again for it.
-        if (sessionUserId(writer) !== state.userId) {
-          await reload();
-          return;
-        }
-        // The answer is the new row: no reload.
-        state.comments = [...state.comments, created.comment];
-        state.likeCounts.set(created.comment.id, 0);
-        state.submitting = false;
-        if (contentInput) contentInput.value = "";
-        renderComments(root, state);
-        syncCommentCounter(root);
-      } catch {
-        renderUnavailable(root);
-      }
-    });
-
-    root.addEventListener("click", async (event) => {
-      const likeButton = event.target.closest("[data-comment-like]");
-      const deleteButton = event.target.closest("[data-comment-delete]");
-      if (!likeButton && !deleteButton) return;
-
-      try {
-        let writer = null;
-        let changedOnServer = false;
-        if (likeButton) {
-          const commentId = likeButton.dataset.commentLike;
-          if (!commentId) return;
-          const wasLiked = state.liked.has(commentId);
-          const write = await apiWriteAsUser(`/api/write/comment-likes?id=${encodeURIComponent(commentId)}`, {
-            method: wasLiked ? "DELETE" : "PUT",
-          });
-          writer = write.session;
-          if (write.result.liked) state.liked.add(commentId);
-          else state.liked.delete(commentId);
-          const shown = state.likeCounts.get(commentId) ?? 0;
-          // Null: committed, but the count could not be read; adjust the shown one.
-          state.likeCounts.set(commentId, typeof write.result.count === "number"
-            ? write.result.count
-            : Math.max(0, shown + (write.result.liked === wasLiked ? 0 : write.result.liked ? 1 : -1)));
-        }
-        if (deleteButton) {
-          const commentId = deleteButton.dataset.commentDelete;
-          if (!commentId) return;
-          try {
-            const write = await apiWriteAsUser(`/api/write/comments?id=${encodeURIComponent(commentId)}`, {
-              method: "DELETE",
-            });
-            writer = write.session;
-            state.comments = state.comments.filter((comment) => comment.id !== commentId);
-          } catch (error) {
-            // Already gone, or not this session's: read the thread again instead of guessing.
-            if (error.code !== "not_found") throw error;
-            changedOnServer = true;
-          }
-        }
-        // A new session (the first write signed up) has other likes and other own comments.
-        if (changedOnServer || (writer && sessionUserId(writer) !== state.userId)) {
-          await reload();
-          return;
-        }
-        renderComments(root, state);
-      } catch {
-        renderUnavailable(root);
-      }
-    });
-
-    try {
-      await reload();
-    } catch {
-      renderUnavailable(root);
-    }
-  }
-
   function main() {
-    const onProfileIconChange = () => {
-      syncProfileCharacterIcon();
-      refreshAllCommentNickIcons();
-    };
-    onProfileIconChange();
+    syncProfileCharacterIcon();
     window.addEventListener("storage", (event) => {
-      if (event.key === null || event.key === PROFILE_KEY) onProfileIconChange();
+      if (event.key === null || event.key === PROFILE_KEY) syncProfileCharacterIcon();
     });
-    window.addEventListener(PROFILE_CHANGE_EVENT, onProfileIconChange);
+    window.addEventListener(PROFILE_CHANGE_EVENT, syncProfileCharacterIcon);
 
     const config = readConfig();
     mountStoryActions();
@@ -1059,32 +472,12 @@
       }
     }
 
-    const roots = Array.from(document.querySelectorAll("[data-patch-comment-root]"))
-      .filter((root) => !("richCommentMounted" in root.dataset));
-    const pageRoots = roots.filter((root) => !root.closest("[data-colorful-philosophers-card]"));
     const reelTemplate = captureReelTemplate();
 
     mountCourier(config);
-    pageRoots.forEach((root) => {
-      mountRoot(root);
-    });
-
-    // Re-query each time: refreshLiveReels swaps week cards in after load.
-    const mountVisibleReel = () => {
-      document.querySelectorAll("[data-colorful-philosophers-card] [data-patch-comment-root]").forEach((root) => {
-        if ("richCommentMounted" in root.dataset) return;
-        const card = root.closest("[data-colorful-philosophers-card]");
-        if (!card?.classList.contains("pointer-events-auto")) return;
-        if (root.dataset.cpCommentMounted === "true") return;
-        root.dataset.cpCommentMounted = "true";
-        mountRoot(root);
-      });
-    };
-    mountVisibleReel();
-    document.addEventListener("cp-reel-show", mountVisibleReel);
     syncReelPressed();
     bindReelReactions();
-    void refreshLiveReels(reelTemplate).then(mountVisibleReel);
+    void refreshLiveReels(reelTemplate);
   }
 
   function courierToken(storyId) {
@@ -1324,7 +717,6 @@
   }
 
   // Same rules as src/lib/engagement-keys.ts: the Worker refuses other keys.
-  const THREAD_KEY = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
   const REACTION_PART = { type: /^[a-z_-]{1,32}$/, id: /^[A-Za-z0-9._-]{1,128}$/, version: /^[A-Za-z0-9._-]{1,32}$/ };
 
   function isReactionTarget(type, id, version) {
@@ -1555,7 +947,7 @@
     return stack && stack.getAttribute("data-react-managed") !== "true" ? stack : null;
   }
 
-  // Clone before any comment root mounts so fallback cards start pristine.
+  // Clone before any reaction state is applied so fallback cards start pristine.
   function captureReelTemplate() {
     const card = reelStack()?.querySelector("[data-colorful-philosophers-card]");
     return card ? card.cloneNode(true) : null;

@@ -4,8 +4,7 @@ const PULL_MAX = PULL_RELOAD_DISTANCE * 1.2;
 /**
  * Drag-down gesture on `element`: touch through touch events (only those can stop the page
  * from scrolling), mouse and pen through pointer events. `onPull` gets the clamped distance,
- * 0 when the drag ends or turns into something else. The patch Worker's copy lives in
- * `patch-comments-client.js`.
+ * 0 when the drag ends or turns into something else.
  */
 export function attachPullToReload(
   element: HTMLElement,

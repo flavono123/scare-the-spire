@@ -14,7 +14,6 @@ export type NicknameSurfaceTone = {
 
 export const PALETTE_NICKNAME_SURFACES = [
   { id: "comment", label: "댓글", source: "comment-section.tsx", defaultNickname: ko.comments.defaultNickname },
-  { id: "patch-comment", label: "슬서운변경 댓글", source: "patch-comments-client.js", defaultNickname: ko.comments.defaultNickname },
   { id: "combo-card", label: "코오오옴보 인덱스", source: "combo-post-card.tsx", defaultNickname: ko.combo.defaultNickname },
   { id: "chemical-card", label: "케미컬X 인덱스", source: "chemicalx/post-card.tsx", defaultNickname: ko.chemicalX.defaultNickname },
   { id: "transfigure-card", label: "변형 인덱스", source: "transfigure-post-card.tsx", defaultNickname: ko.transfigure.defaultNickname },
@@ -81,7 +80,6 @@ export function PaletteNicknameSurface({
 }) {
   switch (id) {
     case "comment":
-    case "patch-comment":
       return (
         <div className="rounded-lg border border-border/50 bg-card/20 px-3 py-2.5 text-sm">
           <div className="flex items-center gap-2">

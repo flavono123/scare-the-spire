@@ -67,7 +67,6 @@ const REEL_ROTATION_SCRIPT = `(function(){
   function active(){return stack.querySelector("[data-colorful-philosophers-card].pointer-events-auto");}
   function show(card){
     cards().forEach(function(c){var on=c===card;ON.forEach(function(k){c.classList.toggle(k,on);});OFF.forEach(function(k){c.classList.toggle(k,!on);});});
-    document.dispatchEvent(new Event("cp-reel-show"));
   }
   function pick(){
     var list=cards();if(!list.length)return;
