@@ -186,14 +186,12 @@ export async function readAdminContactInquiries(deps: AdminReadDeps): Promise<Re
     try {
       const [rows, total, messages] = await deps.d1(env).run([
         stmt(
-          "SELECT id, user_id, category, message, reply_email, page_path, service_locale, game_locale, status, admin_response, responded_at, created_at, " +
-            "nickname, avatar_id, avatar_kind, palette_id, palette_swapped " +
-            `FROM contact_inquiries ORDER BY created_at DESC LIMIT ${ADMIN_CONTACT_ROW_LIMIT}`,
+          // Every column: the author snapshot (migration 0011) reads back where it exists and is absent before.
+          `SELECT * FROM contact_inquiries ORDER BY created_at DESC LIMIT ${ADMIN_CONTACT_ROW_LIMIT}`,
         ),
         stmt("SELECT count(*) AS n FROM contact_inquiries"),
         stmt(
-          "SELECT inquiry_id, author, message, created_at, nickname, avatar_id, avatar_kind, palette_id, palette_swapped " +
-            "FROM contact_inquiry_messages WHERE inquiry_id IN " +
+          "SELECT * FROM contact_inquiry_messages WHERE inquiry_id IN " +
             `(SELECT id FROM contact_inquiries ORDER BY created_at DESC LIMIT ${ADMIN_CONTACT_ROW_LIMIT}) ORDER BY inquiry_id, created_at, id`,
         ),
       ]);
