@@ -3,8 +3,9 @@ using System.Text.Json.Nodes;
 /// <summary>
 /// Breadth-first search over one turn: every playable hand card (each target for targeted ones), every potion, and
 /// ending the turn. Each node replays the setup and its path in a fresh combat, so the search is exactly the game.
-/// A path is a solution when every enemy is dead after it, or it ends the turn and they all die before the player's
-/// next turn (Poison as their turn starts, Doom as it ends).
+/// A path is a solution when it meets the setup's goal: "kill" (every enemy dead after it, or it ends the turn and they
+/// all die before the player's next turn: Poison as their turn starts, Doom as it ends), "block" (it ends the turn and
+/// the player loses no HP before their next turn), or either when the setup names none.
 /// Paths that reach a mid-turn state already seen are dropped (other orders of the same plays), so solutions
 /// come shortest first, one per distinct line.
 /// shortcut: card choice prompts take their default pick (the first cards they must), so a line that needs a
@@ -18,6 +19,7 @@ static class Solver
         var seen = new HashSet<string>();
         var queue = new Queue<JsonArray>();
         queue.Enqueue(new JsonArray());
+        string goal = setup["goal"]?.GetValue<string>() ?? "any";
         int explored = 0;
         int? shortest = null;
         bool truncated = false;
@@ -37,7 +39,9 @@ static class Solver
             var state = (last?["state"] ?? combat.Snapshot()).AsObject();
             bool ended = last?["action"]?["do"]?.GetValue<string>() is "endTurn" or "end";
             // Every won end state looks alike (all enemies dead), so solutions are checked before states are merged.
-            if (path.Count > 0 && (ended ? last!["kill"]!.GetValue<bool>() : state["won"]!.GetValue<bool>()))
+            bool kill = ended ? last!["kill"]!.GetValue<bool>() : state["won"]!.GetValue<bool>();
+            bool block = ended && last!["fullBlock"]!.GetValue<bool>();
+            if (path.Count > 0 && goal switch { "kill" => kill, "block" => block, _ => kill || block })
             {
                 shortest ??= path.Count;
                 solutions.Add(new JsonObject { ["actions"] = path.DeepClone(), ["length"] = path.Count });

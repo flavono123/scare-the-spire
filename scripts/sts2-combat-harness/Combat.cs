@@ -3,6 +3,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.DevConsole.ConsoleCommands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Multiplayer;
@@ -29,6 +30,19 @@ sealed class Combat
     static readonly ScriptedSelector Selector = new();
     /// <summary>Set when an enemy starts a move during the enemy turn after the player's (reported with the kill).</summary>
     static bool _enemyActed;
+    /// <summary>The player's creature and its HP as the enemy turn hands back to the player (the full block check).</summary>
+    static Creature? _watched;
+    static int? _hpAfterEnemyTurn;
+
+    /// <summary>The game's own dev console commands that act on a combat; the rest (travel, rooms, UI) are left out, and so is win, which ends the combat
+    /// through the reward screen (kill all ends it the same way here).</summary>
+    public static readonly AbstractConsoleCmd[] ConsoleCmds =
+    {
+        new CardConsoleCmd(), new RemoveCardConsoleCmd(), new UpgradeCardConsoleCmd(), new AfflictConsoleCmd(), new EnchantConsoleCmd(),
+        new RelicConsoleCmd(), new PotionConsoleCmd(), new ApplyPowerConsoleCmd(), new EnergyConsoleCmd(), new StarsConsoleCmd(),
+        new BlockConsoleCmd(), new HealConsoleCmd(), new DamageConsoleCmd(), new KillConsoleCmd(), new DrawConsoleCmd(),
+        new GodModeConsoleCmd(), new DieConsoleCmd(),
+    };
 
     readonly Pump _pump;
     readonly Player _player;
@@ -40,6 +54,14 @@ sealed class Combat
         CardSelectorStack.SetTestSelector(Selector);
         harmony.Patch(AccessTools.Method(typeof(MonsterModel), nameof(MonsterModel.PerformMove)),
             prefix: new HarmonyMethod(typeof(Combat), nameof(BeforeMonsterMove)));
+        harmony.Patch(AccessTools.Method(typeof(CombatManager), "SwitchSides"),
+            prefix: new HarmonyMethod(typeof(Combat), nameof(BeforeSwitchSides)));
+    }
+
+    static void BeforeSwitchSides()
+    {
+        if (CombatManager.Instance.DebugOnlyGetState()?.CurrentSide == CombatSide.Enemy && _watched != null)
+            _hpAfterEnemyTurn = _watched.CurrentHp;
     }
 
     static void BeforeMonsterMove(MonsterModel __instance)
@@ -144,6 +166,7 @@ sealed class Combat
         CombatManager.Instance.AfterCombatRoomLoaded();
         RunManager.Instance.ActionExecutor.Unpause();
         var combat = new Combat(pump, player, state, enemies);
+        _watched = player.Creature;
         Mark("combat set up");
         combat.WaitForPlayPhase();
         Mark("play phase");
@@ -232,6 +255,30 @@ sealed class Combat
         foreach (var o in setup["orbs"]?.AsArray() ?? new JsonArray())
             _pump.Run(OrbCmd.Channel(context, Find<OrbModel>(o!.GetValue<string>()).ToMutable(), _player));
         _pump.Drain();
+        foreach (var line in setup["console"]?.AsArray() ?? new JsonArray())
+        {
+            string cmd = line!.GetValue<string>();
+            // A line the game refuses is reported and skipped, so one typo leaves the rest of the board.
+            try { ConsoleLog.Add(new JsonObject { ["cmd"] = cmd, ["output"] = RunConsole(cmd) }); }
+            catch (ArgumentException e) { ConsoleLog.Add(new JsonObject { ["cmd"] = cmd, ["error"] = e.Message }); }
+        }
+    }
+
+    /// <summary>What the setup's console lines answered (output, or the game's error), in order.</summary>
+    public JsonArray ConsoleLog { get; } = new();
+
+    /// <summary>One line of the game's dev console, run as the game runs it (DevConsole.ProcessCommand) for this player.</summary>
+    string RunConsole(string line)
+    {
+        var tokens = line.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length == 0) throw new ArgumentException("empty command");
+        var cmd = ConsoleCmds.FirstOrDefault(c => c.CmdName == tokens[0].ToLowerInvariant())
+            ?? throw new ArgumentException($"unknown command {tokens[0]} (commands: {string.Join(", ", ConsoleCmds.Select(c => c.CmdName))})");
+        var result = cmd.Process(_player, tokens[1..]);
+        if (result.task != null) _pump.Run(result.task);
+        WaitForPlayPhase();
+        if (!result.success) throw new ArgumentException(result.msg);
+        return result.msg;
     }
 
     bool Won => _enemies.All(c => !c.IsAlive) && _player.Creature.IsAlive;
@@ -266,10 +313,15 @@ sealed class Combat
                     WaitForPlayPhase();
                     break;
                 }
+                case "console":
+                    step["output"] = RunConsole(action["cmd"]?.GetValue<string>() ?? throw new ArgumentException("console needs cmd"));
+                    break;
                 case "endTurn":
                 case "end":
                 {
                     _enemyActed = false;
+                    _hpAfterEnemyTurn = null;
+                    int hpBefore = _player.Creature.CurrentHp;
                     RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(_player, _state.RoundNumber));
                     // The enemies' whole turn runs. A kill is every enemy dead before the player's next turn with the player
                     // alive: Doom on enemies fires as their turn ends (DoomPower.BeforeSideTurnEnd), after their moves,
@@ -279,6 +331,11 @@ sealed class Combat
                     WaitForPlayPhase();
                     step["enemyActed"] = _enemyActed;
                     step["kill"] = Won;
+                    // A full block: the player lost no HP from ending the turn until it came back to them (a combat that
+                    // ended in the enemy turn never handed it back, so its HP is the one it ended with).
+                    int hpLost = hpBefore - (_hpAfterEnemyTurn ?? _player.Creature.CurrentHp);
+                    step["hpLost"] = hpLost;
+                    step["fullBlock"] = hpLost <= 0 && _player.Creature.IsAlive;
                     break;
                 }
                 default: throw new ArgumentException($"unknown action {kind}");

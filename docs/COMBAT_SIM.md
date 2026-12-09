@@ -35,25 +35,34 @@ relic, potion, power, orb, star, monster move and enemy turn is the game's code.
   `relics` replacing the starting ones, `potions`, `hand`/`drawPile`/`discardPile`/`exhaustPile`
   with `+` and `*N`, `energy`, `maxEnergy`, `stars`, `hp`, `maxHp`, `block`, `monsterHp`,
   `monsterMaxHp`, `monsterBlock`, `powers` (`POISON:5` or `POISON_POWER:5`), `startPowers`, `moves`,
-  `orbs`, `ascension`, `seed`). Combat starts as the game starts it (relics' combat
-  start, the opening draw), then the input overrides what it names. Listed monsters
-  run in the first encounter they appear in.
+  `orbs`, `ascension`, `seed`, `console`, `goal`). Combat starts as the game starts it (relics' combat
+  start such as Lantern's energy, the opening draw), then the input overrides what it names, then
+  `console` lines run in order. Listed monsters run in the first encounter they appear in.
+- Console: the game's own dev console commands (`DevConsole`, `AbstractConsoleCmd.Process`) that act
+  on a combat: `card`, `remove_card`, `upgrade`, `afflict`, `enchant`, `relic`, `potion`, `power`,
+  `energy`, `stars`, `block`, `heal`, `damage`, `kill`, `draw`, `godmode`, `die` (`op: commands`
+  lists them with the game's args). Ids are the game's (`power POISON_POWER 5 1`), and target
+  indices are the console's: creatures with 0 for the player for `power`, `block`, `damage` and
+  `heal`, enemies from 0 for `kill`. A setup line the game refuses is reported and skipped.
 - Actions: `play` (`card` or `hand` index, `target` monster index, `choose` for
   card prompts: `["X"]` for one prompt, `[["X"], ["Y"]]` for two; without it a
-  prompt takes the first cards it must), `potion`, `endTurn`.
+  prompt takes the first cards it must), `potion`, `console` (`cmd`, one console line), `endTurn`.
 - Reply: a snapshot per step (encounter, piles, energy, stars, orbs, relics, potions,
   player and monster HP, block, powers, slot, move, the move list, and intents with
   the game's damage on the player), the prompts a step met, and on
   `endTurn` `kill`: every enemy dead before the player's next turn, player alive.
   Poison fires as the enemy turn starts and Doom on enemies as it ends
   (`DoomPower.BeforeSideTurnEnd`), after their moves; `enemyActed` says whether
-  they moved first.
+  they moved first. `hpLost` is the HP the player lost from ending the turn until
+  it came back (`CombatManager.SwitchSides`), and `fullBlock` is none lost.
+  A console step carries the game's `output`; the opening step lists the setup's.
 - `op: solve` searches one turn breadth-first (every playable card and target,
   potions, end turn), replaying each path in a fresh combat, and lists the
-  winning lines shortest first (about 20 ms a node). Prompts take their default
+  lines that meet the setup's `goal` shortest first (`kill`, `block` for a full
+  block, or either when absent; about 20 ms a node). Prompts take their default
   pick there.
 - Check: `~/.dotnet/dotnet run -c Release --project scripts/sts2-combat-harness -- --check`
-  (Accelerant+ then Outbreak+ kills the Decimillipede in 3 actions).
+  (with Lantern's 4 energy, Accelerant+ then Outbreak+ kills the Decimillipede in 3 actions).
 - Dev server: `/api/dev/combat-engine` (development only) keeps one harness
   process (`src/lib/combat-sim/game-engine.ts`, built on first use and after a
   source edit).
@@ -63,9 +72,14 @@ relic, potion, power, orb, star, monster move and enemy turn is the game's code.
   The URL (setup and actions) is the whole state: the page replays it in the
   engine on the server and builds the board for what any step shows
   (`lab/lab-board.ts`). 판 구성: a click on a creature, the orb, a pile, the hand
-  or the top bar opens its editor (the setup, so the turn as it starts). 플레이:
-  click cards, aim at monsters, use potions, end the turn; the step log shows any
-  step, answers card prompts, and undoes. The solver loads a line into 플레이.
+  or the top bar opens its editor (the setup, so the turn as it starts), and the
+  판 tab sets the goal. 플레이: click cards and potions; one that needs a target
+  lifts with the game's targeting arrow (`TargetingArrow`) until a press is
+  released over an enemy, by drag or by a second click (Escape or right click
+  cancels); end the turn; the step log shows any step, answers card prompts, and
+  undoes. The console under the board adds setup lines in 판 구성 and turn actions
+  in 플레이, and while it has focus the board shows the creature indices. The
+  verdict reads 몰살 and 완막 against the goal. The solver loads a line into 플레이.
   Monsters summoned mid-turn are not drawn (the snapshot lists the setup's).
 
 ## Input

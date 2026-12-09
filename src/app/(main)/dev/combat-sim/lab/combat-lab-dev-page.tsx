@@ -13,7 +13,7 @@ import { callGameEngine, ENGINE_VERSION } from "@/lib/combat-sim/game-engine";
 import type { CombatSimView } from "../view-types";
 import { CombatLabClient, type LabCatalog } from "./combat-lab-client";
 import { buildLabBoard } from "./lab-board";
-import { readLabQuery, type Step } from "./lab-query";
+import { readLabQuery, type ConsoleCommand, type Step } from "./lab-query";
 
 /**
  * The URL (setup and actions) is the lab's whole state: the server replays it in the game engine and builds the
@@ -22,7 +22,7 @@ import { readLabQuery, type Step } from "./lab-query";
 export default async function CombatLabDevPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
   const gameLocale = "kor" as const;
   const { setup, actions } = readLabQuery(searchParams);
-  const [characters, cards, relics, potions, monsters, encounters, powers, orbs, reply] = await Promise.all([
+  const [characters, cards, relics, potions, monsters, encounters, powers, orbs, reply, commandReply] = await Promise.all([
     getCodexCharacters({ gameLocale }),
     getCodexCards({ gameLocale }),
     getCodexRelics({ gameLocale }),
@@ -32,6 +32,7 @@ export default async function CombatLabDevPage({ searchParams }: { searchParams:
     getCodexPowers({ gameLocale, includeDeprecated: true }),
     readFile(path.join(process.cwd(), "data/sts2/kor/orbs.json"), "utf8").then((text) => JSON.parse(text) as { id: string; name: string }[]),
     callGameEngine({ op: "run", setup, actions }).catch((error: unknown) => ({ ok: false, error: error instanceof Error ? error.message : String(error) })),
+    callGameEngine({ op: "commands" }).catch(() => ({ ok: false })),
   ]);
   const steps = ((reply as { steps?: Step[] }).steps ?? []);
   const engineError = reply.ok ? null : String((reply as { error?: unknown }).error ?? "engine error");
@@ -55,6 +56,7 @@ export default async function CombatLabDevPage({ searchParams }: { searchParams:
       .sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name, "ko")),
     powers: powers.map(({ id, name, imageUrl }) => ({ id, name, imageUrl })),
     orbs: orbs.map(({ id, name }) => ({ id, name })),
+    commands: (commandReply as { commands?: ConsoleCommand[] }).commands ?? [],
   };
   return (
     <CombatLabClient

@@ -2,17 +2,20 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { memo, useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { buildTimeline } from "@/lib/combat-sim/timeline";
 import type { SimCard, SimResult, SimState } from "@/lib/combat-sim/types";
 import { CombatStage } from "../combat-stage";
 import { ORB, STAGE_H, STAGE_W, playerBox, sceneFrame } from "../stage-layout";
+import { TargetingArrow } from "../targeting-arrow";
 import type { CombatSimView } from "../view-types";
-import type { Action, Power, Prompt, Setup, Snapshot, Step } from "./lab-query";
+import type { Action, ConsoleCommand, ConsoleLine, Goal, Power, Prompt, Setup, Snapshot, Step } from "./lab-query";
 
 /* Combat lab: the board is the shorts scene drawn from the game engine's state. In 판 구성 a click on the board
-   picks what the inspector edits (the setup: the turn as it starts); in 플레이 a click plays it. The URL is the
-   whole state: every change navigates, and the server replays it in the engine and rebuilds the board. */
+   picks what the inspector edits (the setup: the turn as it starts); in 플레이 a click plays it, and a card or
+   potion that needs a target is lifted with the game's targeting arrow until an enemy takes it. The game's own dev
+   console runs under the board: its lines join the setup in 판 구성 and the turn in 플레이. The URL is the whole
+   state: every change navigates, and the server replays it in the engine and rebuilds the board. */
 
 export interface LabEntry {
   id: string;
@@ -31,6 +34,7 @@ export interface LabCatalog {
   encounters: LabEntry[];
   powers: LabEntry[];
   orbs: { id: string; name: string }[];
+  commands: ConsoleCommand[];
 }
 
 interface SolveResult {
@@ -146,6 +150,7 @@ export function CombatLabClient(props: {
   const [solve, setSolve] = useState<SolveResult | null>(null);
   const [solving, setSolving] = useState(false);
   const [maxActions, setMaxActions] = useState(8);
+  const [consoleOpen, setConsoleOpen] = useState(false);
 
   const card = useLookup(catalog.cards);
   const monster = useLookup(catalog.monsters);
@@ -178,8 +183,24 @@ export function CombatLabClient(props: {
   const shown = steps[stepIndex]?.state ?? null;
   const live = mode === "play" && stepIndex === steps.length - 1 && !pending && !shown?.over;
 
-  const clickBoard = (target: BoardTarget) => {
+  /** What a press on a hand card or potion plays: its action, and whether it waits for an enemy (AnyEnemy). */
+  const playOf = (target: BoardTarget): { uid: string; action: Action; aimed: boolean } | null => {
+    if (target.kind === "card") {
+      const entry = shown?.hand[Number(target.uid.slice(1))];
+      return entry?.playable ? { uid: target.uid, action: { do: "play", card: entry.id }, aimed: entry.target === "AnyEnemy" } : null;
+    }
+    if (target.kind === "potion") {
+      const entry = shown?.potions[target.index];
+      return entry ? { uid: `p${target.index}`, action: { do: "potion", potion: entry.id }, aimed: entry.target === "AnyEnemy" } : null;
+    }
+    return null;
+  };
+
+  /* As in the game: pressing a targeted card lifts it with the arrow, and releasing over an enemy (after a drag, or
+     on a second click) plays it there; other cards and potions play on click. */
+  const pointBoard = (phase: "down" | "up" | "click", target: BoardTarget) => {
     if (mode === "compose") {
+      if (phase !== "click") return;
       if (target.kind === "card") setSelected({ kind: "pile", pile: "hand" });
       else if (target.kind === "creature") setSelected(target.key === "player" ? { kind: "player" } : { kind: "monster", index: Number(target.key.slice(1)) });
       else if (target.kind === "pile") setSelected({ kind: "pile", pile: target.pile });
@@ -189,28 +210,38 @@ export function CombatLabClient(props: {
       return;
     }
     if (!live || !shown) return;
-    if (target.kind === "card") {
-      const entry = shown.hand[Number(target.uid.slice(1))];
-      if (!entry?.playable) return;
-      if (entry.target === "AnyEnemy") setAim(aim?.uid === target.uid ? null : { uid: target.uid, action: { do: "play", card: entry.id } });
-      else act({ do: "play", card: entry.id });
-    } else if (target.kind === "creature" && aim && target.key.startsWith("m")) {
-      const index = Number(target.key.slice(1));
-      if (shown.monsters[index]?.alive) act({ ...aim.action, target: index });
-    } else if (target.kind === "potion") {
-      const entry = shown.potions[target.index];
-      if (!entry) return;
-      if (entry.target === "AnyEnemy") setAim(aim?.uid === `p${target.index}` ? null : { uid: `p${target.index}`, action: { do: "potion", potion: entry.id } });
-      else act({ do: "potion", potion: entry.id });
+    const play = playOf(target);
+    if (phase === "down") {
+      if (play?.aimed) setAim(aim?.uid === play.uid ? null : { uid: play.uid, action: play.action });
+    } else if (phase === "up") {
+      if (aim && target.kind === "creature" && target.key.startsWith("m")) {
+        const index = Number(target.key.slice(1));
+        if (shown.monsters[index]?.alive) act({ ...aim.action, target: index });
+      }
+    } else if (play) {
+      if (!play.aimed) act(play.action);
     } else if (target.kind === "endTurn") {
       act({ do: "endTurn" });
-    } else {
+    } else if (target.kind !== "creature") {
       setAim(null);
     }
   };
 
+  useEffect(() => {
+    if (!aim) return;
+    const cancel = (event: KeyboardEvent) => { if (event.key === "Escape") setAim(null); };
+    window.addEventListener("keydown", cancel);
+    return () => window.removeEventListener("keydown", cancel);
+  }, [aim]);
+
+  const runConsole = (line: string) => {
+    if (mode === "compose") editSetup((d) => { d.console = [...((d.console as string[] | undefined) ?? []), line]; });
+    else act({ do: "console", cmd: line });
+  };
+
   const describe = (action: Action) => {
     if (action.do === "endTurn") return "턴 종료";
+    if (action.do === "console") return `콘솔 ${action.cmd ?? ""}`;
     const index = action.target === undefined || action.target === null ? null : Number(action.target);
     const target = index === null ? "" : ` → ${opening?.monsters[index] ? monster(opening.monsters[index].id)?.name ?? "" : ""} #${index}`;
     if (action.do === "potion") return `${potion(action.potion ?? "")?.name ?? action.potion}${target}`;
@@ -234,9 +265,20 @@ export function CombatLabClient(props: {
     }
   };
 
-  const verdict = last?.kill !== undefined
-    ? last.kill ? `킬: 다음 내 턴 전에 적이 모두 죽음${last.enemyActed ? " (적이 먼저 행동함)" : ""}` : "킬 아님"
-    : last?.state.won ? "킬: 적이 모두 죽음" : null;
+  // 괜전 is one turn: 몰살 (every enemy dead before the player's next turn) or 완막 (no HP lost until it).
+  const goal = (setup.goal as Goal | undefined) ?? null;
+  const ended = last?.kill !== undefined ? last : null;
+  const killed = ended ? ended.kill! : !!last?.state.won;
+  const blocked = ended?.fullBlock ?? false;
+  const verdict = ended || killed
+    ? {
+        pass: goal === "kill" ? killed : goal === "block" ? blocked : killed || blocked,
+        text: [
+          killed ? `몰살${ended ? ": 다음 내 턴 전에 적이 모두 죽음" : ": 적이 모두 죽음"}${ended?.enemyActed ? " (적이 먼저 행동함)" : ""}` : "몰살 못함",
+          ended ? (blocked ? "완막: 잃은 체력 0" : `완막 못함: 체력 ${ended.hpLost} 잃음`) : null,
+        ].filter(Boolean).join(" · "),
+      }
+    : null;
 
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-4 py-6 text-zinc-200">
@@ -276,24 +318,38 @@ export function CombatLabClient(props: {
               selected={mode === "compose" ? selected : null}
               aimUid={aim?.uid ?? null}
               live={live}
+              indices={consoleOpen}
               relicArt={(id) => catalog.relics.find((entry) => entry.id === id) ?? null}
               potionArt={(id) => potion(id) ?? null}
               orbName={(id) => catalog.orbs.find((entry) => entry.id === id)?.name ?? id}
-              onClick={clickBoard}
+              onPoint={pointBoard}
             />
           ) : (
             <div className="flex items-center justify-center rounded-lg border border-white/10 bg-black/40 text-sm text-zinc-500" style={{ width: FRAME_W, height: FRAME_W * (STAGE_H / STAGE_W) }}>
               {boardError ?? engineError ?? "판 없음"}
             </div>
           )}
+          <ConsolePanel
+            commands={catalog.commands}
+            catalog={catalog}
+            disabled={mode === "play" && !live}
+            lines={mode === "compose" ? ((setup.console as string[] | undefined) ?? []).map((cmd, i) => ({ ...steps[0]?.console?.[i], cmd })) : []}
+            onRun={runConsole}
+            onRemove={(i) => editSetup((d) => {
+              const next = ((d.console as string[] | undefined) ?? []).filter((_, k) => k !== i);
+              if (next.length) d.console = next; else delete d.console;
+            })}
+            onFocusChange={setConsoleOpen}
+          />
         </section>
 
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           {engineError && <p className="rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">{engineError}</p>}
           {failed?.error && <p className="rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">{describe(failed.action!)}: {failed.error}</p>}
           {verdict && (
-            <p className={`rounded-lg px-3 py-2 text-sm font-semibold ${verdict.startsWith("킬:") ? "border border-emerald-400/40 bg-emerald-500/15 text-emerald-100" : "border border-zinc-500/40 bg-zinc-500/10 text-zinc-200"}`}>
-              {verdict}
+            <p className={`rounded-lg px-3 py-2 text-sm font-semibold ${verdict.pass ? "border border-emerald-400/40 bg-emerald-500/15 text-emerald-100" : "border border-zinc-500/40 bg-zinc-500/10 text-zinc-200"}`}>
+              <span className="mr-2">{verdict.pass ? "성공" : "실패"} ({goal === "kill" ? "목표 몰살" : goal === "block" ? "목표 완막" : "목표 몰살 또는 완막"})</span>
+              <span className="font-normal">{verdict.text}</span>
             </p>
           )}
 
@@ -325,6 +381,7 @@ export function CombatLabClient(props: {
                     <button type="button" className="text-left hover:underline" onClick={() => setShownStep(i === steps.length - 1 ? null : i)}>
                       <span className="text-zinc-500">{i}.</span> {i === 0 ? "시작" : describe(step.action!)}
                     </button>
+                    {step.output && <span className="ml-2 font-mono text-xs text-zinc-500">{step.output}</span>}
                     {step.error && <span className="ml-2 text-red-300">{step.error}</span>}
                     {step.prompts?.map((prompt, p) => (
                       <PromptChooser
@@ -418,18 +475,52 @@ function selectionSelector(selection: Selection | null): string | null {
   }
 }
 
-const LabBoard = memo(function LabBoard({ view, state, mode, selected, aimUid, live, relicArt, potionArt, orbName, onClick }: {
+/** An element's box in stage px, measured against the scaled stage. */
+function stageBox(root: HTMLElement, element: Element) {
+  const frame = root.getBoundingClientRect();
+  const box = element.getBoundingClientRect();
+  return {
+    x: (box.left - frame.left) / FRAME_SCALE,
+    y: (box.top - frame.top) / FRAME_SCALE,
+    width: box.width / FRAME_SCALE,
+    height: box.height / FRAME_SCALE,
+  };
+}
+
+const LabBoard = memo(function LabBoard({ view, state, mode, selected, aimUid, live, indices, relicArt, potionArt, orbName, onPoint }: {
   view: CombatSimView;
   state: Snapshot;
   mode: "compose" | "play";
   selected: Selection | null;
   aimUid: string | null;
   live: boolean;
+  /** The console's creature indices (0 is the player), shown while it is open. */
+  indices: boolean;
   relicArt: (id: string) => LabEntry | null;
   potionArt: (id: string) => LabEntry | null;
   orbName: (id: string) => string;
-  onClick: (target: BoardTarget) => void;
+  onPoint: (phase: "down" | "up" | "click", target: BoardTarget) => void;
 }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  // The arrow runs from the lifted card (or potion) to the pointer, or to the enemy under it.
+  const [arrow, setArrow] = useState<{ from: { x: number; y: number }; to: { x: number; y: number } } | null>(null);
+  const aimSelector = aimUid ? (aimUid.startsWith("p") ? `[data-lab="potion:${aimUid.slice(1)}"]` : `[data-combat-sim-card="${aimUid}"]`) : null;
+  const trackArrow = (event: React.PointerEvent) => {
+    const root = rootRef.current;
+    const source = aimSelector && root?.querySelector(aimSelector);
+    if (!root || !source) return;
+    const card = stageBox(root, source);
+    const frame = root.getBoundingClientRect();
+    const target = boardTarget(event.target as HTMLElement);
+    const creature = target.kind === "creature" && target.key.startsWith("m") && state.monsters[Number(target.key.slice(1))]?.alive
+      ? root.querySelector(`[data-combat-sim-creature="${target.key}"]`)
+      : null;
+    const over = creature ? stageBox(root, creature) : null;
+    setArrow({
+      from: { x: card.x + card.width / 2, y: card.y },
+      to: over ? { x: over.x + over.width / 2, y: over.y + over.height / 2 } : { x: (event.clientX - frame.left) / FRAME_SCALE, y: (event.clientY - frame.top) / FRAME_SCALE },
+    });
+  };
   const result = useMemo<SimResult>(() => {
     const sim = toSimState(state, view);
     return { initial: sim, start: sim, steps: [], final: sim, warnings: [] };
@@ -461,17 +552,39 @@ const LabBoard = memo(function LabBoard({ view, state, mode, selected, aimUid, l
     live && aimUid ? ".lab-board [data-combat-sim-creature^=m]:hover { outline: 6px solid rgba(248,113,113,.85); outline-offset: 6px; border-radius: 12px; cursor: crosshair; }" : "",
     aimUid ? `.lab-board [data-combat-sim-card="${aimUid}"], .lab-board [data-lab="potion:${aimUid.slice(1)}"] { outline: 8px solid #f87171; outline-offset: 2px; border-radius: 20px; }` : "",
     selector ? `.lab-board ${selector} { outline: 6px solid #38bdf8; outline-offset: 6px; border-radius: 12px; }` : "",
+    indices
+      ? [
+          `.lab-board [data-combat-sim-creature]::after { position: absolute; left: 50%; top: -8px; transform: translateX(-50%); padding: 0 18px; border-radius: 999px; background: #0c4a6e; border: 4px solid #7dd3fc; color: #e0f2fe; font: 700 44px/64px ui-monospace, monospace; }`,
+          `.lab-board [data-combat-sim-creature="player"]::after { content: "0"; }`,
+          ...state.monsters.map((_, i) => `.lab-board [data-combat-sim-creature="m${i}"]::after { content: "${i + 1}"; }`),
+        ].join("\n")
+      : "",
   ].join("\n");
 
   return (
     <div
-      className="lab-board relative shrink-0 overflow-hidden rounded-lg border border-white/10"
+      ref={rootRef}
+      className="lab-board relative shrink-0 touch-none select-none overflow-hidden rounded-lg border border-white/10"
       style={{ width: FRAME_W, height: FRAME_W * (STAGE_H / STAGE_W) }}
-      onClick={(event) => onClick(boardTarget(event.target as HTMLElement))}
+      // A press on card art would start the browser's image drag, which swallows the pointer moves the arrow follows.
+      onDragStart={(event) => event.preventDefault()}
+      onPointerDown={(event) => {
+        if (event.button === 0) onPoint("down", boardTarget(event.target as HTMLElement));
+        setArrow(null);
+      }}
+      onPointerUp={(event) => { if (event.button === 0) onPoint("up", boardTarget(event.target as HTMLElement)); }}
+      onPointerMove={aimUid ? trackArrow : undefined}
+      onClick={(event) => onPoint("click", boardTarget(event.target as HTMLElement))}
+      onContextMenu={(event) => {
+        if (!aimUid) return;
+        event.preventDefault();
+        onPoint("click", { kind: "board" });
+      }}
     >
       <style>{css}</style>
       <div className="absolute left-0 top-0" style={{ width: STAGE_W, height: STAGE_H, transform: `scale(${FRAME_SCALE})`, transformOrigin: "0 0" }}>
         <CombatStage view={view} result={result} timeline={timeline} t={t} pixelRatio={pixelRatio} badges={false} onActorStatus={onActorStatus} />
+        {aimUid && arrow && view.targetingArrow && <TargetingArrow asset={view.targetingArrow} from={arrow.from} to={arrow.to} midY={STAGE_H / 2} />}
 
         {/* Top bar: potion slots, then the relic row under it, as in the game. */}
         <div className="absolute flex items-center gap-2 rounded-xl bg-black/45 px-3" style={{ left: 24, top: 20, height: SLOT + 16, minWidth: 3 * (SLOT + 8) + 24, zIndex: 70 }} data-lab="potions">
@@ -598,6 +711,13 @@ function Inspector({ selection, onSelect, setup, opening, catalog, cardName, mon
               </select>
             </Field>
             <NumberField label="승천" value={number("ascension")} placeholder="0" onCommit={setNumber("ascension")} />
+            <Field label="목표">
+              <select className={inputClass} value={String(setup.goal ?? "")} onChange={(e) => editSetup((d) => { if (e.target.value) d.goal = e.target.value; else delete d.goal; })}>
+                <option value="">몰살 또는 완막</option>
+                <option value="kill">몰살</option>
+                <option value="block">완막</option>
+              </select>
+            </Field>
           </div>
           <IdList
             label="적 (조우 구성을 바꿈)"
@@ -964,6 +1084,76 @@ function SetupJsonInput({ initial, onApply }: { initial: string; onApply: (next:
       />
       {error && <p className="text-red-300">{error}</p>}
     </details>
+  );
+}
+
+/** Ids a console command's first argument takes, as the game console spells them, with their names. */
+function consoleIds(command: string, catalog: LabCatalog): { id: string; name: string }[] {
+  switch (command) {
+    case "card":
+    case "remove_card": return catalog.cards;
+    case "relic": return catalog.relics;
+    case "potion": return catalog.potions;
+    case "power": return catalog.powers.map((p) => ({ id: `${p.id}_POWER`, name: p.name }));
+    default: return [];
+  }
+}
+
+/**
+ * The game's dev console (DevConsole), run by the engine: in 판 구성 a line joins the setup's `console` (run after
+ * the rest of the setup, in order); in 플레이 it is a turn action. Commands and their arguments are the game's own.
+ */
+function ConsolePanel({ commands, catalog, disabled, lines, onRun, onRemove, onFocusChange }: {
+  commands: ConsoleCommand[];
+  catalog: LabCatalog;
+  disabled: boolean;
+  lines: ConsoleLine[];
+  onRun: (line: string) => void;
+  onRemove: (index: number) => void;
+  onFocusChange: (open: boolean) => void;
+}) {
+  const [text, setText] = useState("");
+  const [head, ...rest] = text.trimStart().split(" ");
+  const command = commands.find((c) => c.name === head.toLowerCase());
+  // Whole-line suggestions: the commands, then the ids the typed command's first argument takes.
+  const suggestions = command && rest.length > 0
+    ? consoleIds(command.name, catalog).map((entry) => ({ value: `${command.name} ${command.name === "relic" && rest[0] === "remove" ? "remove " : ""}${entry.id}`, label: entry.name }))
+    : commands.map((c) => ({ value: `${c.name} `, label: c.args }));
+  const run = () => {
+    const line = text.trim().replace(/\s+/g, " ");
+    if (!line) return;
+    onRun(line);
+    setText("");
+  };
+  return (
+    <div className="flex flex-col gap-1 rounded-lg border border-white/10 bg-black/60 p-2 font-mono text-xs">
+      {lines.map((line, i) => (
+        <div key={`${line.cmd}-${i}`} className="flex items-baseline gap-2">
+          <span className="text-amber-200">&gt; {line.cmd}</span>
+          <span className={`min-w-0 flex-1 truncate ${line.error ? "text-red-300" : "text-zinc-500"}`} title={line.error ?? line.output}>{line.error ?? line.output}</span>
+          <button type="button" aria-label={`${line.cmd} 빼기`} className="text-zinc-500 hover:text-red-300" onClick={() => onRemove(i)}>×</button>
+        </div>
+      ))}
+      <div className="flex items-center gap-2">
+        <span className="text-amber-300">&gt;</span>
+        <input
+          className="min-w-0 flex-1 bg-transparent text-zinc-100 outline-none placeholder:text-zinc-600 disabled:opacity-40"
+          aria-label="콘솔"
+          list="lab-console"
+          value={text}
+          disabled={disabled}
+          spellCheck={false}
+          autoCapitalize="off"
+          placeholder={commands.map((c) => c.name).join(" · ")}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") run(); }}
+          onFocus={() => onFocusChange(true)}
+          onBlur={() => onFocusChange(false)}
+        />
+      </div>
+      {command && <p className="text-zinc-500">{command.name} {command.args} — {command.description}</p>}
+      <datalist id="lab-console">{suggestions.map((s) => <option key={s.value} value={s.value} label={s.label} />)}</datalist>
+    </div>
   );
 }
 

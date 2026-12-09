@@ -4,7 +4,8 @@
 //   dotnet run -c Release --project scripts/sts2-combat-harness -- --check  the Decimillipede lethal must hold
 // Requests:
 //   {"op":"run","setup":{...},"actions":[...]}   setup is the simulator's input JSON, actions its script actions
-//   {"op":"solve","setup":{...},"maxActions":8,"limit":20,"budget":3000}
+//   {"op":"solve","setup":{...},"maxActions":8,"limit":20,"budget":3000}   setup.goal: "kill", "block" or either
+//   {"op":"commands"}                            the game's dev console commands the "console" action and setup.console take
 // sts2.dll runs in TestMode with Godot patched out (Headless.cs); every request starts a fresh run.
 using System.Text.Json.Nodes;
 using MegaCrit.Sts2.Core.Models;
@@ -32,7 +33,7 @@ Console.SetOut(TextWriter.Null); // the game's Log writes to stdout; keep it out
 JsonObject Run(JsonObject request)
 {
     var combat = Combat.Start(pump, request["setup"]!.AsObject());
-    var steps = new JsonArray { new JsonObject { ["state"] = combat.Snapshot() } };
+    var steps = new JsonArray { new JsonObject { ["state"] = combat.Snapshot(), ["console"] = combat.ConsoleLog.DeepClone() } };
     foreach (var action in request["actions"]?.AsArray() ?? new JsonArray())
     {
         var step = combat.Step(action!.AsObject());
@@ -48,6 +49,11 @@ JsonObject Handle(JsonObject request) => request["op"]?.GetValue<string>() switc
     "solve" => Solver.Solve(pump, request["setup"]!.AsObject(),
         request["maxActions"]?.GetValue<int>() ?? 8, request["limit"]?.GetValue<int>() ?? 20, request["budget"]?.GetValue<int>() ?? 3000),
     "ping" => new JsonObject { ["ok"] = true },
+    "commands" => new JsonObject
+    {
+        ["ok"] = true,
+        ["commands"] = new JsonArray(Combat.ConsoleCmds.Select(c => (JsonNode)new JsonObject { ["name"] = c.CmdName, ["args"] = c.Args, ["description"] = c.Description }).ToArray()),
+    },
     var op => throw new ArgumentException($"unknown op {op}"),
 };
 
@@ -55,7 +61,7 @@ if (args.Contains("--check"))
 {
     // The lethal from the 4번 brainstorm (docs/designs/vexing-puzzlebox-lethal-puzzle/idea_review.md): Accelerant+ and
     // Outbreak+ leave every Decimillipede segment poisoned, and they all die to Poison as the enemy turn starts.
-    var setup = JsonNode.Parse("""{"character":"SILENT","encounter":"DECIMILLIPEDE_ELITE","hand":["ACCELERANT+","OUTBREAK+"],"drawPile":[],"energy":4}""")!.AsObject();
+    var setup = JsonNode.Parse("""{"character":"SILENT","encounter":"DECIMILLIPEDE_ELITE","relics":["RING_OF_THE_SNAKE","LANTERN"],"hand":["ACCELERANT+","OUTBREAK+"],"drawPile":[]}""")!.AsObject();
     var run = Run(new JsonObject { ["setup"] = setup.DeepClone(), ["actions"] = JsonNode.Parse("""[{"do":"play","card":"ACCELERANT+"},{"do":"play","card":"OUTBREAK+"},{"do":"endTurn"}]""") });
     var last = run["steps"]!.AsArray()[^1]!;
     var solve = Handle(new JsonObject { ["op"] = "solve", ["setup"] = setup });

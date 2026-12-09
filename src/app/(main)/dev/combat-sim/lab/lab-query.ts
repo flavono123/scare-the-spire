@@ -3,9 +3,11 @@
 export type Setup = Record<string, unknown>;
 
 export interface Action {
-  do: "play" | "potion" | "endTurn";
+  do: "play" | "potion" | "endTurn" | "console";
   card?: string;
   potion?: string;
+  /** A line of the game's dev console ("power POISON_POWER 5 1"). */
+  cmd?: string;
   target?: number | string | null;
   choose?: string[];
 }
@@ -49,21 +51,39 @@ export interface Snapshot {
 
 export interface Prompt { options: string[]; min: number; max: number; chosen: string[] }
 
+export interface ConsoleLine { cmd: string; output?: string; error?: string }
+
+/** A dev console command as the game describes it. */
+export interface ConsoleCommand { name: string; args: string; description: string }
+
 export interface Step {
   action?: Action;
   state: Snapshot;
   error?: string;
+  /** End turn only: every enemy died before the player's next turn (몰살). */
   kill?: boolean;
   enemyActed?: boolean;
+  /** End turn only: HP the player lost until the turn came back, and whether that was none (완막). */
+  hpLost?: number;
+  fullBlock?: boolean;
+  /** A console action's answer. */
+  output?: string;
+  /** The opening step: what the setup's console lines answered. */
+  console?: ConsoleLine[];
   prompts?: Prompt[];
 }
 
+/** 괜전's goal for a stage; the setup's `goal`, either when absent. */
+export type Goal = "kill" | "block";
+
+/** The 4번 example: Lantern's first-turn energy makes 4, and Accelerant+ then Outbreak+ kill the Decimillipede. */
 export const DEFAULT_SETUP: Setup = {
   character: "SILENT",
   encounter: "DECIMILLIPEDE_ELITE",
+  relics: ["RING_OF_THE_SNAKE", "LANTERN"],
   hand: ["ACCELERANT+", "OUTBREAK+", "NEUTRALIZE", "STRIKE_SILENT", "DEFEND_SILENT"],
   drawPile: [],
-  energy: 4,
+  goal: "kill",
 };
 
 export function readLabQuery(params: Record<string, string | string[] | undefined>): { setup: Setup; actions: Action[] } {
