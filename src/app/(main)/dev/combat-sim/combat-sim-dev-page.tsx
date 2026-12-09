@@ -43,7 +43,7 @@ export default async function CombatSimDevPage({ searchParams }: { searchParams:
   return <CombatSimClient view={view} errors={query.errors} />;
 }
 
-async function buildView(
+export async function buildView(
   input: NonNullable<ReturnType<typeof parseCombatSimQuery>["input"]>,
   query: ReturnType<typeof parseCombatSimQuery>,
 ): Promise<CombatSimView> {

@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 using MegaCrit.Sts2.Core.Multiplayer;
 using MegaCrit.Sts2.Core.Entities.CardRewardAlternatives;
@@ -193,6 +194,8 @@ sealed class Combat
         if (setup["maxHp"] is JsonNode maxHp) me.SetMaxHpInternal(maxHp.GetValue<int>());
         if (setup["hp"] is JsonNode hp) { if (hp.GetValue<int>() > me.MaxHp) me.SetMaxHpInternal(hp.GetValue<int>()); me.SetCurrentHpInternal(hp.GetValue<int>()); }
         if (setup["block"] is JsonNode block) { me.LoseBlockInternal(me.Block); me.GainBlockInternal(block.GetValue<int>()); }
+        foreach (var (key, value) in setup["monsterMaxHp"]?.AsObject() ?? new JsonObject())
+            Enemy(key).SetMaxHpInternal(value!.GetValue<int>());
         foreach (var (key, value) in setup["monsterHp"]?.AsObject() ?? new JsonObject())
         {
             var c = Enemy(key);
@@ -314,6 +317,23 @@ sealed class Combat
     static JsonArray Powers(Creature c) =>
         new(c.Powers.Select(p => (JsonNode)new JsonObject { ["id"] = p.Id.Entry, ["amount"] = (int)p.Amount }).ToArray());
 
+    /// <summary>The intents as the game shows them: class name, and for attacks the per-hit damage on the player and the hit count.</summary>
+    static JsonArray Intents(Creature monster, Creature player)
+    {
+        var intents = new JsonArray();
+        foreach (var intent in monster.Monster!.NextMove.Intents)
+        {
+            var entry = new JsonObject { ["type"] = intent.GetType().Name };
+            if (intent is AttackIntent attack)
+            {
+                entry["damage"] = attack.GetSingleDamage(new[] { player }, monster);
+                entry["repeat"] = Math.Max(1, attack.Repeats);
+            }
+            intents.Add(entry);
+        }
+        return intents;
+    }
+
     public JsonObject Snapshot()
     {
         var pcs = _player.PlayerCombatState!;
@@ -321,6 +341,7 @@ sealed class Combat
         var me = _player.Creature;
         return new JsonObject
         {
+            ["encounter"] = _state.Encounter?.Id.Entry,
             ["round"] = _state.RoundNumber,
             ["side"] = _state.CurrentSide.ToString(),
             ["over"] = CombatManager.Instance.IsOverOrEnding,
@@ -355,8 +376,11 @@ sealed class Combat
                 ["alive"] = c.IsAlive,
                 ["hp"] = c.CurrentHp, ["maxHp"] = c.MaxHp, ["block"] = c.Block,
                 ["powers"] = Powers(c),
+                ["slot"] = c.SlotName,
                 ["move"] = c.Monster.NextMove.StateId,
-                ["intents"] = new JsonArray(c.Monster.NextMove.Intents.Select(t => (JsonNode)t.IntentType.ToString()).ToArray()),
+                ["intents"] = Intents(c, me),
+                ["moves"] = new JsonArray((c.Monster.MoveStateMachine?.States ?? new Dictionary<string, MonsterState>())
+                    .Where(kv => kv.Value is MoveState).Select(kv => (JsonNode)kv.Key).ToArray()),
             }).ToArray()),
         };
     }

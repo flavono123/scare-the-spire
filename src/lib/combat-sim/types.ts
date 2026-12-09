@@ -272,6 +272,9 @@ export interface SimCard {
   id: string;
   upgraded: boolean;
   affliction: { id: string; amount: number } | null;
+  /** Set by the combat lab from the game engine: the resolved cost and CanPlay, shown as they are. */
+  cost?: number;
+  playable?: boolean;
 }
 
 export interface SimPower {
@@ -292,6 +295,9 @@ export interface SimCreature {
 export interface SimMonster extends SimCreature {
   slot: string | null;
   moveId: string | null;
+  /** Set by the combat lab from the game engine: the intents with final damage, and whether it is still in combat. */
+  intents?: SimIntentDef[];
+  alive?: boolean;
 }
 
 export interface SimState {

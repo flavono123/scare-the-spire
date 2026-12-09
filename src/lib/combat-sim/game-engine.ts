@@ -9,6 +9,9 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 
+/** The build the harness compiles against (Sts2CombatHarness.csproj GameDir); the lab draws that version's assets. */
+export const ENGINE_VERSION = "0.113.0";
+
 const PROJECT = path.join(process.cwd(), "scripts/sts2-combat-harness");
 const DLL = path.join(PROJECT, "bin/Release/net9.0/Sts2CombatHarness.dll");
 const REQUEST_TIMEOUT_MS = 180_000;

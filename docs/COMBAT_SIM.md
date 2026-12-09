@@ -34,15 +34,16 @@ relic, potion, power, orb, star, monster move and enemy turn is the game's code.
 - Input: the same JSON as [Input](#input) (`character`, `encounter` or `monsters`,
   `relics` replacing the starting ones, `potions`, `hand`/`drawPile`/`discardPile`/`exhaustPile`
   with `+` and `*N`, `energy`, `maxEnergy`, `stars`, `hp`, `maxHp`, `block`, `monsterHp`,
-  `monsterBlock`, `powers` (`POISON:5` or `POISON_POWER:5`), `startPowers`, `moves`,
+  `monsterMaxHp`, `monsterBlock`, `powers` (`POISON:5` or `POISON_POWER:5`), `startPowers`, `moves`,
   `orbs`, `ascension`, `seed`). Combat starts as the game starts it (relics' combat
   start, the opening draw), then the input overrides what it names. Listed monsters
   run in the first encounter they appear in.
 - Actions: `play` (`card` or `hand` index, `target` monster index, `choose` for
   card prompts: `["X"]` for one prompt, `[["X"], ["Y"]]` for two; without it a
   prompt takes the first cards it must), `potion`, `endTurn`.
-- Reply: a snapshot per step (piles, energy, stars, orbs, relics, potions,
-  player and monster HP, block, powers, move), the prompts a step met, and on
+- Reply: a snapshot per step (encounter, piles, energy, stars, orbs, relics, potions,
+  player and monster HP, block, powers, slot, move, the move list, and intents with
+  the game's damage on the player), the prompts a step met, and on
   `endTurn` `kill`: every enemy dead before the player's next turn, player alive.
   Poison fires as the enemy turn starts and Doom on enemies as it ends
   (`DoomPower.BeforeSideTurnEnd`), after their moves; `enemyActed` says whether
@@ -55,9 +56,17 @@ relic, potion, power, orb, star, monster move and enemy turn is the game's code.
   (Accelerant+ then Outbreak+ kills the Decimillipede in 3 actions).
 - Dev server: `/api/dev/combat-engine` (development only) keeps one harness
   process (`src/lib/combat-sim/game-engine.ts`, built on first use and after a
-  source edit); `/dev/combat-sim/lab` is the combat lab: the input as a form and
-  as JSON, cards and potions played by clicking, prompts answered from the step
-  log, undo, and the solver. The situation and actions live in the URL.
+  source edit).
+- Combat lab, `/dev/combat-sim/lab`: the board is the shorts scene (`CombatStage`)
+  drawn from the engine's snapshot (its costs, playability, intents and deaths
+  override the TypeScript engine's), with potions, relics, orbs and stars on top.
+  The URL (setup and actions) is the whole state: the page replays it in the
+  engine on the server and builds the board for what any step shows
+  (`lab/lab-board.ts`). 판 구성: a click on a creature, the orb, a pile, the hand
+  or the top bar opens its editor (the setup, so the turn as it starts). 플레이:
+  click cards, aim at monsters, use potions, end the turn; the step log shows any
+  step, answers card prompts, and undoes. The solver loads a line into 플레이.
+  Monsters summoned mid-turn are not drawn (the snapshot lists the setup's).
 
 ## Input
 

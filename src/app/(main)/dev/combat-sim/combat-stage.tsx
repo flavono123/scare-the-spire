@@ -7,7 +7,7 @@ import { effectiveCard } from "@/lib/combat-sim/engine";
 import { modifiedDamage } from "@/lib/combat-sim/modifiers";
 import { nextRandom, seedRandom } from "@/lib/combat-sim/rng";
 import type { CombatTimeline, TimelineBeat } from "@/lib/combat-sim/timeline";
-import type { SimCreature, SimResult, SimState } from "@/lib/combat-sim/types";
+import type { SimCreature, SimMonster, SimResult, SimState } from "@/lib/combat-sim/types";
 import { gameStroke, TEXT_CREAM } from "@/lib/sts2-card-style";
 import { substituteAmount } from "@/lib/sts2-enchant-rules";
 import { SpineActor, type ActorStatus, type SpineCue, type SpineViewport } from "./spine-actor";
@@ -148,7 +148,7 @@ export function CombatStage({ view, result, timeline, t, pixelRatio, badges, onA
       )}
       {showScene && view.monsters.map((monster, index) => {
         const state = visible.monsters[index];
-        if (!state) return null;
+        if (!state || state.alive === false) return null;
         const box = monsters[index];
         return (
           <Creature
@@ -582,11 +582,12 @@ function Intent({ view, monster, moveId, box, t, owner, target }: {
   moveId: string | null;
   box: CreatureBox;
   t: number;
-  owner: SimCreature;
+  owner: SimMonster;
   target: SimCreature;
 }) {
-  const move = moveId ? view.catalog.monsters[monster.id]?.moves[moveId] : null;
-  if (!move) return null;
+  // Engine intents (the combat lab) carry the game's final damage; catalog intents get the powers applied here.
+  const intents = owner.intents ?? (moveId ? view.catalog.monsters[monster.id]?.moves[moveId]?.intents : null);
+  if (!intents) return null;
   const bob = Math.sin((t / 1000) * Math.PI) * 6;
   return (
     <div
@@ -594,10 +595,10 @@ function Intent({ view, monster, moveId, box, t, owner, target }: {
       style={{ left: box.x - 200, width: 400, top: box.y - box.height - 76 + bob, zIndex: 35 }}
       data-combat-sim-intent={moveId}
     >
-      {move.intents.map((intent, index) => {
+      {intents.map((intent, index) => {
         const isAttack = intent.damage !== undefined && (intent.type === "SingleAttackIntent" || intent.type === "MultiAttackIntent");
         const repeat = intent.repeat ?? 1;
-        const damage = isAttack ? modifiedDamage(intent.damage ?? 0, owner.powers, target.powers) : 0;
+        const damage = !isAttack ? 0 : owner.intents ? intent.damage ?? 0 : modifiedDamage(intent.damage ?? 0, owner.powers, target.powers);
         const icon = isAttack ? attackIcon(damage * repeat) : INTENT_ICONS[intent.type] ?? "unknown";
         return (
           <div key={`${intent.type}-${index}`} className="relative" style={{ width: 64, height: 64 }}>
@@ -762,9 +763,9 @@ function CardView({ visual, view, state, glow, hidden = false }: CardViewProps) 
   const card = state.cards[visual.uid] ?? null;
   const def = card ? view.catalog.cards[card.id] : null;
   const entity = card ? view.cards[card.id] : null;
-  const cost = def && card ? effectiveCard(def, card.upgraded).cost : 0;
+  const cost = card?.cost ?? (def && card ? effectiveCard(def, card.upgraded).cost : 0);
   const inHand = state.piles.hand.includes(visual.uid);
-  const unplayable = Boolean(inHand && def && !def.isXCost && cost > state.energy);
+  const unplayable = card?.playable !== undefined ? inHand && !card.playable : Boolean(inHand && def && !def.isXCost && cost > state.energy);
   const affliction = card?.affliction ?? null;
   const suffix = affliction ? view.catalog.afflictions[affliction.id]?.extraCardText ?? null : null;
   if (!card || !entity) return null;
@@ -857,6 +858,7 @@ function playableGlowModel(result: SimResult, timeline: CombatTimeline, view: Co
   const playableIn = (state: SimState, uid: string, lifted: string | null) => {
     if (uid === lifted || !state.piles.hand.includes(uid)) return false;
     const card = state.cards[uid];
+    if (card.playable !== undefined) return card.playable;
     const def = view.catalog.cards[card.id];
     if (!def) return false;
     const effective = effectiveCard(def, card.upgraded);

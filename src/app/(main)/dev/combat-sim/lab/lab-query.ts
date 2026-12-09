@@ -10,6 +10,54 @@ export interface Action {
   choose?: string[];
 }
 
+export interface Power { id: string; amount: number }
+
+export interface EngineIntent { type: string; damage?: number; repeat?: number }
+
+/** One state as the game engine reports it (scripts/sts2-combat-harness Combat.Snapshot); ids are the game's. */
+export interface Snapshot {
+  encounter: string | null;
+  round: number;
+  side: string;
+  over: boolean;
+  won: boolean;
+  energy: number;
+  maxEnergy: number;
+  stars: number;
+  hand: { id: string; cost: number; starCost: number; target: string; playable: boolean }[];
+  drawPile: string[];
+  discardPile: string[];
+  exhaustPile: string[];
+  orbs: string[];
+  relics: string[];
+  potions: { id: string; target: string }[];
+  player: { id: string; hp: number; maxHp: number; block: number; powers: Power[] };
+  monsters: {
+    index: number;
+    id: string;
+    alive: boolean;
+    hp: number;
+    maxHp: number;
+    block: number;
+    powers: Power[];
+    slot: string | null;
+    move: string;
+    intents: EngineIntent[];
+    moves: string[];
+  }[];
+}
+
+export interface Prompt { options: string[]; min: number; max: number; chosen: string[] }
+
+export interface Step {
+  action?: Action;
+  state: Snapshot;
+  error?: string;
+  kill?: boolean;
+  enemyActed?: boolean;
+  prompts?: Prompt[];
+}
+
 export const DEFAULT_SETUP: Setup = {
   character: "SILENT",
   encounter: "DECIMILLIPEDE_ELITE",
