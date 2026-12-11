@@ -249,6 +249,40 @@ export function getCardMaxUpgradeLevel(
   return Math.max(1, Math.floor(card.maxUpgradeLevel || 1));
 }
 
+/** The card's vars at an upgrade level (library form), and the lower-case keys the upgrade moved. */
+function cardVarsAtLevel(
+  card: CodexCard,
+  raw: string,
+  upgradeLevel: number,
+): { vars: Record<string, number>; upgradeChanged: Set<string> } {
+  let vars: Record<string, number> = { ...card.vars };
+  const upgradeChanged = new Set<string>();
+  const templateVarKeys = getTemplateVarKeys(raw, vars);
+
+  // A special upgrade overrides the one-step data upgrade (Dingy Dagger's data says +4 for level 1).
+  const upgrade = card.specialUpgrade?.upgrade ?? card.upgrade ?? null;
+  const ramp = card.specialUpgrade?.upgradeRamp ?? 0;
+
+  if (upgradeLevel > 0 && upgrade) {
+    for (const [key, diff] of Object.entries(upgrade)) {
+      if (typeof diff === "string" && /^[+-]\d+/.test(diff)) {
+        const delta = parseInt(diff, 10) * upgradeLevel + (ramp * upgradeLevel * (upgradeLevel + 1)) / 2;
+        const varKey = findUpgradeVarKey(vars, key, templateVarKeys);
+        if (varKey && delta !== 0) {
+          vars[varKey] = (vars[varKey] ?? 0) + delta;
+          upgradeChanged.add(varKey.toLowerCase());
+        }
+      }
+    }
+    const beforeCalculated = vars;
+    vars = withLibraryCalculatedVars(vars, raw);
+    for (const [key, value] of Object.entries(vars)) {
+      if (value !== beforeCalculated[key]) upgradeChanged.add(key.toLowerCase());
+    }
+  }
+  return { vars, upgradeChanged };
+}
+
 export function renderCardDescription(
   card: CodexCard,
   options: RenderCardOptions = {},
@@ -260,32 +294,10 @@ export function renderCardDescription(
     0,
     Math.floor(options.upgradeLevel ?? (options.upgrade ? 1 : 0)),
   );
-  let finalVars: Record<string, number> = { ...card.vars };
-  const upgradeChanged = new Set<string>();
+  const atLevel = cardVarsAtLevel(card, raw, upgradeLevel);
+  const finalVars = atLevel.vars;
+  const upgradeChanged = atLevel.upgradeChanged;
   const enchantChanged = new Set<string>();
-  const templateVarKeys = getTemplateVarKeys(raw, finalVars);
-
-  // A special upgrade overrides the one-step data upgrade (Dingy Dagger's data says +4 for level 1).
-  const upgrade = card.specialUpgrade?.upgrade ?? card.upgrade ?? null;
-  const ramp = card.specialUpgrade?.upgradeRamp ?? 0;
-
-  if (upgradeLevel > 0 && upgrade) {
-    for (const [key, diff] of Object.entries(upgrade)) {
-      if (typeof diff === "string" && /^[+-]\d+/.test(diff)) {
-        const delta = parseInt(diff, 10) * upgradeLevel + (ramp * upgradeLevel * (upgradeLevel + 1)) / 2;
-        const varKey = findUpgradeVarKey(finalVars, key, templateVarKeys);
-        if (varKey && delta !== 0) {
-          finalVars[varKey] = (finalVars[varKey] ?? 0) + delta;
-          upgradeChanged.add(varKey.toLowerCase());
-        }
-      }
-    }
-    const beforeCalculated = finalVars;
-    finalVars = withLibraryCalculatedVars(finalVars, raw);
-    for (const [key, value] of Object.entries(finalVars)) {
-      if (value !== beforeCalculated[key]) upgradeChanged.add(key.toLowerCase());
-    }
-  }
 
   const mod = options.enchantMod;
   if (mod) {
@@ -324,4 +336,66 @@ export function renderCardDescription(
     upgradeLevel > 0 ? colorUpgradeOnlyBranches(coloredRaw) : coloredRaw,
     varsForTemplate,
   );
+}
+
+export type CardPatchTone = "buff" | "nerf";
+/** Lower-case var key -> which half of base(upgraded) a patch moved, and which way. */
+export type CardPatchNotationTones = Record<string, { base?: CardPatchTone; upgraded?: CardPatchTone }>;
+
+// Card vars where a larger number costs the player (self HP loss, Fool's own Sadness, Star cost...).
+const COSTLY_CARD_VARS = new Set(["hploss", "sadness", "playerstrengthloss", "enemystrength", "starcost"]);
+
+function patchTone(key: string, before: number | undefined, after: number | undefined): CardPatchTone | undefined {
+  if (typeof before !== "number" || typeof after !== "number" || before === after) return undefined;
+  return (after > before) !== COSTLY_CARD_VARS.has(key.toLowerCase()) ? "buff" : "nerf";
+}
+
+/** Base and upgraded values this patch moved between two versions of a card (patch note tips). */
+export function cardPatchNotationTones(asIs: CodexCard, toBe: CodexCard): CardPatchNotationTones {
+  const rawAfter = toBe.descriptionRaw;
+  if (!rawAfter) return {};
+  const rawBefore = asIs.descriptionRaw ?? rawAfter;
+  const baseAfter = cardVarsAtLevel(toBe, rawAfter, 0).vars;
+  const upAfter = cardVarsAtLevel(toBe, rawAfter, 1).vars;
+  const baseBefore = cardVarsAtLevel(asIs, rawBefore, 0).vars;
+  const upBefore = cardVarsAtLevel(asIs, rawBefore, 1).vars;
+  const tones: CardPatchNotationTones = {};
+  for (const key of getTemplateVarKeys(rawAfter, baseAfter)) {
+    const beforeKey = findVarKey(baseBefore, key);
+    // A var the old text did not template kept the value the new base shows (v0.114.0 Sculpting Strike always meant 1 card).
+    const before = beforeKey ? baseBefore[beforeKey] : baseAfter[key];
+    const beforeUp = beforeKey ? upBefore[beforeKey] : before;
+    const base = patchTone(key, before, baseAfter[key]);
+    const upgraded = patchTone(key, beforeUp, upAfter[key]);
+    if (base || upgraded) tones[key.toLowerCase()] = { base, upgraded };
+  }
+  return tones;
+}
+
+/**
+ * Patch note tips: every templated number as base(upgraded), the notation of the patch notes
+ * themselves, so a change that only touches the upgrade shows on the base card. `tones` paints
+ * the half a patch moved green (buff) or red (nerf). Text branches stay the base card's.
+ */
+export function renderCardPatchNotation(card: CodexCard, tones: CardPatchNotationTones = {}): string {
+  const raw = card.descriptionRaw;
+  if (!raw) return card.description;
+  const base = cardVarsAtLevel(card, raw, 0).vars;
+  const upgraded = hasCardUpgrade(card) ? cardVarsAtLevel(card, raw, 1).vars : base;
+  const paint = (text: string, tone?: CardPatchTone) => {
+    if (!tone) return text;
+    const color = tone === "buff" ? "green" : "red";
+    return `[${color}]${text}[/${color}]`;
+  };
+  const notated = raw.replace(/\{(\w+)(?::diff\(\))?\}/g, (match, name: string) => {
+    const key = findVarKey(base, name);
+    if (!key) return match;
+    const tone = tones[key.toLowerCase()];
+    const value = base[key];
+    const upgradedValue = upgraded[key] ?? value;
+    return value === upgradedValue
+      ? paint(String(value), tone?.base ?? tone?.upgraded)
+      : `${paint(String(value), tone?.base)}${paint(`(${upgradedValue})`, tone?.upgraded)}`;
+  });
+  return bakeDescription(notated, { ...base, IfUpgraded: 0 });
 }
