@@ -3,6 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import type { D1EnvName } from "../scripts/lib/d1-remote";
 
 const root = path.resolve(__dirname, "..");
 const json = <T>(rel: string): T => JSON.parse(readFileSync(path.join(root, rel), "utf8")) as T;
@@ -23,7 +24,7 @@ const HELP = `ssy <command>
   api                                      Public GET routes and their query keys
   api <path> [key=value ...] [--host prod|testbed|local]   Call a public GET route (default prod)
   ci [--limit 3]                           Deploy runs: queue wait, run time, steps over 60s
-  inbox [--limit 5] [--env production|development] [--status new]   작은우편함 inquiries with their threads, newest first (D1 via wrangler)
+  inbox [--limit 5] [--env production|testbed] [--status new]   작은우편함 inquiries with their threads, newest first (D1 via wrangler)
 `;
 
 type Flags = { args: string[]; opts: Record<string, string> };
@@ -295,7 +296,8 @@ function ci({ opts }: Flags) {
 
 async function inbox({ opts }: Flags) {
   const { wranglerD1, adminD1Mode } = await import("../scripts/lib/d1-remote");
-  const env = opts.env === "development" ? "development" : "production";
+  // D1 names: testbed holds the development data (DATA_ENV_OF).
+  const env: D1EnvName = opts.env === "testbed" || opts.env === "development" ? "testbed" : "production";
   const limit = Math.max(1, Math.min(100, Number(opts.limit ?? 5) || 5));
   const where = opts.status ? "WHERE status = ?" : "";
   const params = opts.status ? [opts.status] : [];
