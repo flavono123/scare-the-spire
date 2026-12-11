@@ -23,7 +23,7 @@ const POOL_COLOR: Record<CardColor, string> = {
   defect: "#3EB3ED",
   necrobinder: "#CD4EED",
   regent: "#E36600",
-  fool: "#D62000",
+  fool: "#A98633", // v0.115.0; was Ironclad's #D62000
   colorless: "#A3A3A3",
   event: "#A3A3A3",
   curse: "#585B61",
