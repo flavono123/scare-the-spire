@@ -1061,13 +1061,14 @@
   }
 }
 
-/* Patch note hover tips: as-is dissolves into to-be on a loop, after the version
-   shorts (1.2 s hold, 0.4 s dissolve each way). The layers cross with opposite
-   opacities and add up (plus-lighter, the way browsers cross-fade views): an
-   opaque pixel stays opaque mid-dissolve, and an antialiased edge or shadow keeps
-   its own alpha instead of stacking two layers' worth into a faint outline. */
+/* Patch note hover tips: as-is dissolves into to-be on a loop (0.4 s dissolve each
+   way, after the version shorts), holding as-is 1.2 s and the patch's to-be 2.8 s so
+   the new spec reads longer. The layers cross with opposite opacities and add up
+   (plus-lighter, the way browsers cross-fade views): an opaque pixel stays opaque
+   mid-dissolve, and an antialiased edge or shadow keeps its own alpha instead of
+   stacking two layers' worth into a faint outline. */
 .version-dissolve-tip {
-  --version-dissolve-cycle: 3.2s;
+  --version-dissolve-cycle: 4.8s;
   display: inline-grid;
   isolation: isolate;
 }
@@ -1076,18 +1077,24 @@
   display: block;
   grid-area: 1 / 1;
   mix-blend-mode: plus-lighter;
-  animation: version-dissolve var(--version-dissolve-cycle) linear infinite;
+  animation: version-dissolve-to-be var(--version-dissolve-cycle) linear infinite;
 }
 
-/* Half a cycle late, the as-is layer runs the same curve inverted. */
 .version-dissolve-tip > [data-version-as-is] {
-  animation-delay: calc(var(--version-dissolve-cycle) / -2);
+  animation-name: version-dissolve-as-is;
 }
 
-@keyframes version-dissolve {
-  0%, 37.5% { opacity: 0; }
-  50%, 87.5% { opacity: 1; }
+/* 1.2 s as-is, 0.4 s dissolve, 2.8 s to-be, 0.4 s dissolve back (of 4.8 s). */
+@keyframes version-dissolve-to-be {
+  0%, 25% { opacity: 0; }
+  33.333%, 91.667% { opacity: 1; }
   100% { opacity: 0; }
+}
+
+@keyframes version-dissolve-as-is {
+  0%, 25% { opacity: 1; }
+  33.333%, 91.667% { opacity: 0; }
+  100% { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
