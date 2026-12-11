@@ -720,5 +720,20 @@
       { "type": "card", "id": "FLORESCENCE" },
       { "type": "card", "id": "TWIN_SHOT" }
     ]
+  },
+  {
+    "id": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "publishedAt": "2026-12-11T00:58:19.000Z",
+    "title": "Beta Patch Notes - v0.115.0",
+    "titleKo": "베타 패치 노트 - v0.115.0",
+    "type": "beta",
+    "channel": "beta",
+    "status": "building",
+    "steamUrl": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
+    "summary": "Patch notes are being prepared.",
+    "summaryKo": "패치 노트를 준비하고 있습니다.",
+    "hasBalanceChanges": true
   }
 ]
