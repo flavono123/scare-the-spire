@@ -54,6 +54,12 @@ assert.deepEqual(
   ], { b: 3, e: 5, combo: 99 }).map((item) => item.id),
   ["c", "d", "e", "b", "a", "combo"],
 );
+// A folded service with a new post comes first (its dot must not hide behind "+N").
+assert.deepEqual(
+  sortNavMenuEntries([entry("a", 0), entry("chemical-x", 1, { fold: true, unread: true }), entry("d", 2, { isNew: true })], {})
+    .map((item) => item.id),
+  ["chemical-x", "d", "a"],
+);
 
 // The search bonus is capped and only for menu destinations.
 const bonus = navVisitSearchBonus({ toybox: 1, "history-course": 50 });

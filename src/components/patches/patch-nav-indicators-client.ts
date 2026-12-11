@@ -4,6 +4,7 @@ import {
   markNavVisit,
   NAV_SEEN_EVENT,
   readMenuUnreadSince,
+  readNavCatalogSeen,
   readNavForce,
   topBarPatchUnread,
   toyBoxHasUnread,
@@ -27,7 +28,7 @@ function applyUnread(ids: readonly string[]) {
 
 function sync() {
   const surfaceId = markNavVisit(window.localStorage, window.location.pathname);
-  void fetchUnreadSurfaceIds(readMenuUnreadSince(window.localStorage)).then((ids) => {
+  void fetchUnreadSurfaceIds(readMenuUnreadSince(window.localStorage), readNavCatalogSeen(window.localStorage)).then((ids) => {
     applyUnread(surfaceId ? ids.filter((id) => id !== surfaceId) : ids);
   });
 }

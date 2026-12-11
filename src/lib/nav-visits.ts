@@ -65,9 +65,11 @@ export type NavMenuEntry = { id: string; order: number; fold: boolean; isNew: bo
 
 /** Folded last; then new service or new post; then this browser's visits; then registry order. */
 export function sortNavMenuEntries<T extends NavMenuEntry>(entries: readonly T[], visits: NavVisits): T[] {
+  // A folded service with a new post still comes first, or its dot hides behind "+N" while the menu button stays lit.
   return [...entries].sort((a, b) => (
-    Number(a.fold) - Number(b.fold)
-    || Number(b.isNew || b.unread) - Number(a.isNew || a.unread)
+    Number(b.unread) - Number(a.unread)
+    || Number(a.fold) - Number(b.fold)
+    || Number(b.isNew) - Number(a.isNew)
     || (visits[b.id] ?? 0) - (visits[a.id] ?? 0)
     || a.order - b.order
   ));

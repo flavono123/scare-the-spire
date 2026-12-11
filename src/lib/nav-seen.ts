@@ -13,8 +13,35 @@ import { patchPublishedAt } from "@/lib/sts2-patch-labels";
 import patchesJson from "../../data/sts2-patches.json";
 import neowslettersJson from "../../data/sts2-neowsletters.json";
 
-const PATCH_NOTE_TIMES = (patchesJson as { date: string; publishedAt?: string }[]).map(patchPublishedAt);
+type PatchCatalogEntry = { id?: string; version: string; date: string; publishedAt?: string; status?: string; watchStage?: string; draft?: boolean };
+const PATCH_NOTE_TIMES = (patchesJson as PatchCatalogEntry[]).map(patchPublishedAt);
 const NEOWSLETTER_ADDED_TIMES = (neowslettersJson as { addedAt: string }[]).map((issue) => issue.addedAt);
+
+/** The newest entry and its stage: a new entry or a stage change (준비 시간 → 작업 도구 → 재성형 → 패치노트) relights the dot. */
+export function patchCatalogToken(entries: readonly PatchCatalogEntry[]): string | null {
+  let latest: PatchCatalogEntry | null = null;
+  for (const entry of entries) {
+    if (!latest || patchPublishedAt(entry) >= patchPublishedAt(latest)) latest = entry;
+  }
+  if (!latest) return null;
+  const stage = latest.watchStage ?? latest.status ?? (latest.draft ? "draft" : "ready");
+  return `${latest.id ?? latest.version}:${stage}`;
+}
+
+export function neowsletterCatalogToken(issues: readonly { id: string; addedAt: string }[]): string | null {
+  const latest = issues.toSorted((a, b) => (a.addedAt === b.addedAt ? a.id.localeCompare(b.id) : a.addedAt.localeCompare(b.addedAt))).at(-1);
+  return latest?.id ?? null;
+}
+
+/**
+ * Patch notes and Neowsletters ship in the bundle a deploy after their
+ * (backdated) publish time, so a visit in between hid them for good when the
+ * dot compared times. They compare the newest entry seen instead.
+ */
+const CATALOG_TOKENS: Partial<Record<string, string | null>> = {
+  "patch-notes": patchCatalogToken(patchesJson as PatchCatalogEntry[]),
+  neowsletters: neowsletterCatalogToken(neowslettersJson as { id: string; addedAt: string }[]),
+};
 /** Every issue since Connections #1 (2024-09) carries a puzzle; scripts/vexing-puzzlebox.spec.ts holds that. */
 export const CONNECTIONS_FIRST_ISSUE = "2024-09";
 const CONNECTIONS_ADDED_TIMES = (neowslettersJson as { id: string; addedAt: string }[])
@@ -47,6 +74,7 @@ const MENU_SEEN_PREFIX = "sts-nav-menu-seen:";
 // on 2026-11-06 once testing was done).
 const FORCE_PREFIX = "sts-nav-force-v3:";
 const UNREAD_CACHE_PREFIX = "sts-nav-unread:";
+const CATALOG_SEEN_PREFIX = "sts-nav-catalog-seen:";
 const UNREAD_CACHE_MS = 60_000;
 
 export type NavSeenSurface = {
@@ -186,6 +214,36 @@ export function readMenuUnreadSince(storage: Pick<Storage, "getItem" | "setItem"
   return menuUnreadSince(readNavSeen(storage), readNavMenuSeen(storage));
 }
 
+export function navCatalogSeenStorageKey(env = dataEnv): string {
+  return `${CATALOG_SEEN_PREFIX}${env}`;
+}
+
+export function readNavCatalogSeen(storage: Pick<Storage, "getItem">): NavSeenMap {
+  try {
+    const parsed = JSON.parse(storage.getItem(navCatalogSeenStorageKey()) ?? "{}") as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(parsed).filter((pair): pair is [string, string] => typeof pair[1] === "string"));
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Browsers from before catalog tokens start from the newest entry once their
+ * time-based dot is dark; a lit one keeps its dot until that surface is read.
+ */
+function seedNavCatalogSeen(storage: Pick<Storage, "getItem" | "setItem">, now: string): void {
+  const catalogSeen = readNavCatalogSeen(storage);
+  const seen = readMenuUnreadSince(storage);
+  let changed = false;
+  for (const surface of NAV_SEEN_SURFACES) {
+    const token = CATALOG_TOKENS[surface.id];
+    if (!token || catalogSeen[surface.id] || catalogHasNewer(catalogTimes(surface), seen[surface.id] ?? now, now)) continue;
+    catalogSeen[surface.id] = token;
+    changed = true;
+  }
+  if (changed) storage.setItem(navCatalogSeenStorageKey(), JSON.stringify(catalogSeen));
+}
+
 /** Records a visit: a post marks its surface read; a Toy Box index only clears its menu dot. */
 export function markNavVisit(
   storage: Pick<Storage, "getItem" | "setItem">,
@@ -194,6 +252,11 @@ export function markNavVisit(
 ): string | null {
   const surfaceId = surfaceIdForPath(pathname);
   const surface = NAV_SEEN_SURFACES.find((item) => item.id === surfaceId);
+  try {
+    seedNavCatalogSeen(storage, now);
+  } catch {
+    // Storage can be blocked; the time-based dots still work.
+  }
   if (!surface) return null;
   const onIndex = stripGameLocaleFromPath(pathname) === surface.href;
   try {
@@ -201,6 +264,8 @@ export function markNavVisit(
       const seen = readNavSeen(storage, now);
       seen[surface.id] = now;
       writeNavSeen(storage, seen);
+      const token = CATALOG_TOKENS[surface.id];
+      if (token) storage.setItem(navCatalogSeenStorageKey(), JSON.stringify({ ...readNavCatalogSeen(storage), [surface.id]: token }));
     } else if (!surface.catalog) {
       const menuSeen = readNavMenuSeen(storage);
       for (const item of NAV_SEEN_SURFACES) {
@@ -325,12 +390,19 @@ function catalogTimes(surface: NavSeenSurface): readonly string[] {
  * unavailable or its snapshot was refused: only catalog dots remain. A table
  * surface the snapshot does not list stays dark (the Worker lists them all).
  */
-export async function unreadFromSnapshot(seen: NavSeenMap, snapshot: NavSnapshot | null): Promise<string[]> {
+export async function unreadFromSnapshot(
+  seen: NavSeenMap,
+  snapshot: NavSnapshot | null,
+  catalogSeen: NavSeenMap = {},
+): Promise<string[]> {
   return NAV_SEEN_SURFACES.flatMap((surface) => {
     const since = seen[surface.id];
     if (!since) return [];
     let hasNewer = false;
-    if (surface.catalog) {
+    const token = CATALOG_TOKENS[surface.id];
+    if (token && catalogSeen[surface.id]) {
+      hasNewer = catalogSeen[surface.id] !== token;
+    } else if (surface.catalog) {
       hasNewer = catalogHasNewer(catalogTimes(surface), since);
     } else if (!snapshot) {
       hasNewer = false;
@@ -349,9 +421,9 @@ export async function unreadFromSnapshot(seen: NavSeenMap, snapshot: NavSnapshot
  * Never rejects. The shared snapshot promise may also come from the patch static
  * client, which rejects with its own error; any rejection is an outage here.
  */
-export async function fetchUnreadSurfaceIds(seen: NavSeenMap): Promise<string[]> {
+export async function fetchUnreadSurfaceIds(seen: NavSeenMap, catalogSeen: NavSeenMap = {}): Promise<string[]> {
   const snapshot = await loadNavSnapshot().catch(() => null);
-  return unreadFromSnapshot(seen, snapshot);
+  return unreadFromSnapshot(seen, snapshot, catalogSeen);
 }
 
 export function publishNavSeen(): void {

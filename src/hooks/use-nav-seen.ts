@@ -7,6 +7,7 @@ import {
   markNavVisit,
   publishNavSeen,
   readMenuUnreadSince,
+  readNavCatalogSeen,
   readNavForce,
   readUnreadCache,
   seenStamp,
@@ -33,14 +34,15 @@ export function useNavSeen(pathname: string): { unreadIds: string[]; toyBox: boo
 
     const load = () => {
       const seen = readMenuUnreadSince(window.localStorage);
-      const stamp = seenStamp(seen);
+      const catalogSeen = readNavCatalogSeen(window.localStorage);
+      const stamp = `${seenStamp(seen)}|${JSON.stringify(catalogSeen)}`;
       const cached = readUnreadCache(window.sessionStorage, stamp);
       if (cached) {
         const visible = surfaceId ? cached.filter((id) => id !== surfaceId) : cached;
         apply(visible);
         return;
       }
-      void fetchUnreadSurfaceIds(seen).then((ids) => {
+      void fetchUnreadSurfaceIds(seen, catalogSeen).then((ids) => {
         const visible = surfaceId ? ids.filter((id) => id !== surfaceId) : ids;
         writeUnreadCache(window.sessionStorage, stamp, visible);
         apply(visible);

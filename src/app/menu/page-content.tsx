@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NavAttentionDot } from "@/components/nav-attention-dot";
 import { IndexPageHeader } from "@/components/place-index/index-page-header";
+import { NavAttentionMarkers } from "@/components/place-index/nav-attention-markers";
 import Image from "@/components/ui/static-image";
 import { foldLast } from "@/components/place-index/place-tiles";
 import { getServiceLocaleForGameLocale, localizeHrefWithGameLocale, type GameLocale } from "@/lib/i18n";
 import { DEFAULT_ROUTE_GAME_LOCALE } from "@/lib/locale-routing";
+import { navSeenIdForHref } from "@/lib/nav-seen";
 import { PLACE_AREAS, PLACE_AREA_META, placeIsNew, placeLabel, placesInArea } from "@/lib/place-registry";
 import { getServiceOgMetadata } from "@/lib/service-metadata";
 import { TOYBOX_WIDE_SHELL_CLASS } from "@/lib/toybox-layout";
@@ -42,7 +45,7 @@ export function renderMenuPage(gameLocale: GameLocale = DEFAULT_ROUTE_GAME_LOCAL
   ];
 
   return (
-    <div className="relative isolate min-h-[calc(100svh-3rem)]">
+    <div className="relative isolate min-h-[calc(100svh-3rem)]" data-place-index="menu">
       <div className={TOYBOX_WIDE_SHELL_CLASS}>
         <IndexPageHeader
           title={copy.menuTitle}
@@ -59,15 +62,19 @@ export function renderMenuPage(gameLocale: GameLocale = DEFAULT_ROUTE_GAME_LOCAL
                 </Link>
               </h2>
               <ul className="mt-2 space-y-0.5">
-                {section.links.map((place) => (
+                {section.links.map((place) => {
+                  const attentionId = navSeenIdForHref(place.href);
+                  return (
                   <li key={place.id}>
                     <Link href={local(place.href)} prefetch={false} className="flex items-center gap-2 rounded-md px-1.5 py-1 font-service text-sm text-foreground/90 hover:bg-white/[0.06]">
                       <Image src={place.token} alt="" width={24} height={24} className="h-5 w-5 shrink-0 object-contain" />
                       <span className="truncate">{placeLabel(place, serviceLocale, gameLocale)}</span>
                       {placeIsNew(place) && <span className="font-game-text text-[10px] font-bold text-emerald-300">{copy.newLabel}</span>}
+                      {attentionId && <NavAttentionDot placement="trail" marker={attentionId} dormant />}
                     </Link>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </section>
           ))}
@@ -85,6 +92,7 @@ export function renderMenuPage(gameLocale: GameLocale = DEFAULT_ROUTE_GAME_LOCAL
           </section>
         </div>
       </div>
+      <NavAttentionMarkers />
     </div>
   );
 }

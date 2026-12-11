@@ -174,6 +174,32 @@ async function main() {
     false,
   );
 
+  // --- Patch notes compare the newest entry and its stage, not times ----------------------
+  const { patchCatalogToken, neowsletterCatalogToken, readNavCatalogSeen, unreadFromSnapshot } = await import("../src/lib/nav-seen");
+  const patchesData = (await import("../data/sts2-patches.json")).default as Parameters<typeof patchCatalogToken>[0];
+  const currentPatchToken = patchCatalogToken(patchesData)!;
+  const base = { version: "0.200.0", date: "2026-12-10" };
+  assert.equal(patchCatalogToken([{ ...base, status: "watching", watchStage: "prep_time" }]), "0.200.0:prep_time");
+  assert.equal(patchCatalogToken([{ ...base, id: "v0.200.0", status: "building" }]), "v0.200.0:building");
+  assert.equal(patchCatalogToken([{ ...base, draft: true }, { ...base, version: "0.199.0", date: "2026-12-01" }]), "0.200.0:draft");
+  assert.equal(neowsletterCatalogToken([{ id: "2026-11", addedAt: "2026-12-01T00:00:00.000Z" }, { id: "2024-09", addedAt: "2026-09-27T00:00:00.000Z" }]), "2026-11");
+  // A visit after the Steam time but before the entry shipped no longer hides it.
+  const lateSeen = Object.fromEntries(NAV_SEEN_SURFACES.map((surface) => [surface.id, "2099-01-01T00:00:00.000Z"]));
+  assert.ok((await unreadFromSnapshot(lateSeen, null, { "patch-notes": "v0.1.0:building" })).includes("patch-notes"));
+  assert.ok(!(await unreadFromSnapshot(lateSeen, null, { "patch-notes": currentPatchToken })).includes("patch-notes"));
+  // Old browsers seed the token only while their time-based dot is dark; reading a patch stores it.
+  const catalogMemory = new Map<string, string>();
+  const catalogStorage = { getItem: (key: string) => catalogMemory.get(key) ?? null, setItem: (key: string, value: string) => void catalogMemory.set(key, value) };
+  catalogStorage.setItem(navSeenStorageKey(), JSON.stringify({ "patch-notes": "2000-01-01T00:00:00.000Z" }));
+  markNavVisit(catalogStorage, "/", "2099-01-01T00:00:00.000Z");
+  assert.equal(readNavCatalogSeen(catalogStorage)["patch-notes"], undefined, "a lit time-based dot keeps no token");
+  markNavVisit(catalogStorage, "/patches/0.114.0", "2099-01-01T00:00:00.000Z");
+  assert.equal(readNavCatalogSeen(catalogStorage)["patch-notes"], currentPatchToken);
+  const darkMemory = new Map<string, string>();
+  const darkStorage = { getItem: (key: string) => darkMemory.get(key) ?? null, setItem: (key: string, value: string) => void darkMemory.set(key, value) };
+  markNavVisit(darkStorage, "/", "2099-01-01T00:00:00.000Z");
+  assert.equal(readNavCatalogSeen(darkStorage)["patch-notes"], currentPatchToken, "a dark dot seeds the current token");
+
   // --- Storage keys keep their names (step 6 WP-N: dataEnv, the same value as supabaseEnv) ---
   assert.equal(navSeenStorageKey(), "sts-nav-seen:production");
   assert.equal(navMenuSeenStorageKey(), "sts-nav-menu-seen:production");
