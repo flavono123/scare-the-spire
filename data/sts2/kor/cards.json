@@ -8804,8 +8804,8 @@
   {
     "id": "FLORESCENCE",
     "name": "개화",
-    "description": "[gold]손[/gold]에 있는 카드를\n1장 선택해\n[gold]최후의 한 발[/gold]로\n[gold]변화[/gold]시킵니다.",
-    "description_raw": "[gold]손[/gold]에 있는 카드를\n1장 선택해\n[gold]{IfUpgraded:show:최후의 한 발+|최후의 한 발}[/gold]로\n[gold]변화[/gold]시킵니다.",
+    "description": "[gold]손[/gold]에 있는 카드를\n1장 선택해\n[gold]회심의 사격[/gold]으로\n[gold]변화[/gold]시킵니다.",
+    "description_raw": "[gold]손[/gold]에 있는 카드를\n1장 선택해\n[gold]{IfUpgraded:show:회심의 사격+|회심의 사격}[/gold]으로\n[gold]변화[/gold]시킵니다.",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -15019,8 +15019,8 @@
   {
     "id": "ORBIT",
     "name": "궤도",
-    "description": "[energy:4]를 소모할 때마다,\n[energy:1]를 얻습니다.",
-    "description_raw": "{energyPrefix:energyIcons(4)}를 소모할 때마다,\n{Energy:energyIcons()}를 얻습니다.",
+    "description": "[energy:4]를\n소모할 때마다,\n[energy:1]를 얻습니다.",
+    "description_raw": "{energyPrefix:energyIcons(4)}를\n소모할 때마다,\n{Energy:energyIcons()}를 얻습니다.",
     "cost": 2,
     "is_x_cost": null,
     "is_x_star_cost": null,

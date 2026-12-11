@@ -36191,5 +36191,51 @@
         "diffType": "text"
       }
     ]
+  },
+  {
+    "id": "florescence-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "FLORESCENCE",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "date": "2026-12-11",
+    "summary": "Florescence: Korean text follows The Shot's new Korean name (회심의 사격).",
+    "summaryKo": "개화: 한국어 문구가 The Shot의 새 이름(회심의 사격)을 따름.",
+    "diffs": [],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "[gold]손[/gold]에 있는 카드를\n1장 선택해\n[gold]최후의 한 발[/gold]로\n[gold]변화[/gold]시킵니다.",
+        "after": "[gold]손[/gold]에 있는 카드를\n1장 선택해\n[gold]회심의 사격[/gold]으로\n[gold]변화[/gold]시킵니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "[gold]손[/gold]에 있는 카드를\n1장 선택해\n[gold]{IfUpgraded:show:최후의 한 발+|최후의 한 발}[/gold]로\n[gold]변화[/gold]시킵니다.",
+        "after": "[gold]손[/gold]에 있는 카드를\n1장 선택해\n[gold]{IfUpgraded:show:회심의 사격+|회심의 사격}[/gold]으로\n[gold]변화[/gold]시킵니다."
+      }
+    ]
+  },
+  {
+    "id": "orbit-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "ORBIT",
+    "patch": "v0.115.0",
+    "character": "regent",
+    "date": "2026-12-11",
+    "summary": "Orbit: Korean line breaks changed.",
+    "summaryKo": "궤도: 한국어 줄바꿈 변경.",
+    "diffs": [],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "[energy:4]를 소모할 때마다,\n[energy:1]를 얻습니다.",
+        "after": "[energy:4]를\n소모할 때마다,\n[energy:1]를 얻습니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "{energyPrefix:energyIcons(4)}를 소모할 때마다,\n{Energy:energyIcons()}를 얻습니다.",
+        "after": "{energyPrefix:energyIcons(4)}를\n소모할 때마다,\n{Energy:energyIcons()}를 얻습니다."
+      }
+    ]
   }
 ]
