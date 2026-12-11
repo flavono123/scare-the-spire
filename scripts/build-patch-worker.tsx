@@ -584,6 +584,7 @@ async function writePatchClientAssets() {
     platform: "browser",
     format: "iife",
     target: ["es2022"],
+    define: patchClientEnvDefines,
   });
 
   await buildClientBundle({
