@@ -21,6 +21,12 @@ const CANDIDATES = [
     summary: "날짜별 정답 카드와 처음 보이는 문구를 달력으로 본다(읽기 전용).",
     icon: "/images/sts2/relics/vexing_puzzlebox.webp",
   },
+  {
+    href: "/dev/vexing-puzzlebox/dig-worlds",
+    title: "삽질 월드",
+    summary: "같은 삽질 게임을 2D 도트, 쿼터뷰, 저해상도 3D, 측면 굴착 월드로 돌려 본다.",
+    icon: "/images/sts2/relics/shovel.webp",
+  },
 ];
 
 export default function DevVexingPuzzleboxPage() {
