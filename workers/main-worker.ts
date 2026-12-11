@@ -318,6 +318,25 @@ async function maybeServeSts1NextStatic(request: Request, env: Env, url: URL): P
   return new Response(request.method === "HEAD" ? null : response.body, { status: 200, headers });
 }
 
+/**
+ * An /images file the main Worker's assets lack yet. The patch Worker ships ~20 minutes
+ * before main and copies every image its pages reference (scripts/copy-patch-worker-assets.mjs),
+ * so a new patch's art and tips show before main catches up instead of 404ing.
+ */
+async function maybeServePatchWorkerImage(request: Request, env: Env, url: URL): Promise<Response | null> {
+  if (!env.PATCH_WORKER || !isReadMethod(request.method) || !url.pathname.startsWith("/images/")) return null;
+
+  const response = await env.PATCH_WORKER.fetch(request);
+  if (response.status !== 200) {
+    await response.body?.cancel();
+    return null;
+  }
+  const headers = new Headers(response.headers);
+  // Short: main's own copy (same bytes, immutable caching) takes over on its next deploy.
+  headers.set("Cache-Control", "public, max-age=300");
+  return new Response(request.method === "HEAD" ? null : response.body, { status: 200, headers });
+}
+
 async function maybeServeStaticHomePage(request: Request, env: Env, url: URL): Promise<Response | null> {
   const assetPath = staticHomeAssetPath(url.pathname, request, url);
   return assetPath ? fetchStaticPageAsset(request, env, assetPath, "home") : null;
@@ -535,6 +554,9 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContextLik
 
   const sts1NextStatic = await maybeServeSts1NextStatic(request, env, url);
   if (sts1NextStatic) return sts1NextStatic;
+
+  const patchWorkerImage = await maybeServePatchWorkerImage(request, env, url);
+  if (patchWorkerImage) return patchWorkerImage;
 
   const staticHomeResponse = await maybeServeStaticHomePage(request, env, url);
   if (staticHomeResponse) return staticHomeResponse;

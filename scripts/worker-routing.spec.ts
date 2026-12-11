@@ -107,6 +107,21 @@ async function main() {
   );
   assert.equal(retried.status, 200);
   assert.equal(homeCalls, 2);
+
+  // A new patch's art reaches the patch Worker ~20 minutes before main: main serves the patch copy.
+  const patchImages = {
+    async fetch(request: Request) {
+      return new URL(request.url).pathname === "/images/sts2/epochs/new_epoch.webp"
+        ? new Response("webp", { status: 200, headers: { "Content-Type": "image/webp" } })
+        : new Response("missing", { status: 404 });
+    },
+  };
+  const image = await mainWorker.fetch(new Request(`${ORIGIN}/images/sts2/epochs/new_epoch.webp?v=v9`), { ASSETS: assets, PATCH_WORKER: patchImages }, ctx);
+  assert.equal(image.status, 200);
+  assert.equal(await image.text(), "webp");
+  assert.equal(image.headers.get("Cache-Control"), "public, max-age=300");
+  const missingImage = await mainWorker.fetch(new Request(`${ORIGIN}/images/sts2/epochs/none.webp`), { ASSETS: assets, PATCH_WORKER: patchImages }, ctx);
+  assert.equal(missingImage.status, 404);
 }
 
 main().then(
