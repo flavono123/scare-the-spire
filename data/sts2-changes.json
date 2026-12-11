@@ -34722,5 +34722,1474 @@
         "after": "v0.114.0"
       }
     ]
+  },
+  {
+    "id": "anguish-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "ANGUISH",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "damage",
+        "displayName": "Damage",
+        "displayNameKo": "피해",
+        "before": "6(7)",
+        "after": "6(8)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "upgrade.calculationbase",
+        "before": "+1",
+        "after": "+2"
+      },
+      {
+        "field": "upgrade.extradamage",
+        "before": "+1",
+        "after": "+2"
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Anguish buffed: upgraded damage and additional damage 6(7) -> 6(8).",
+    "summaryKo": "괴로움 버프: 강화 시 피해와 추가 피해 6(7) → 6(8)."
+  },
+  {
+    "id": "arrow-stab-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "ARROW_STAB",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "damage",
+        "displayName": "Damage",
+        "displayNameKo": "피해",
+        "before": "13(15)",
+        "after": "14(17)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "피해를 13 줍니다.\n[gold]조준[/gold]을 6 얻습니다.",
+        "after": "피해를 14 줍니다.\n[gold]조준[/gold]을 6 얻습니다."
+      },
+      {
+        "field": "damage",
+        "before": 13,
+        "after": 14
+      },
+      {
+        "field": "vars.Damage",
+        "before": 13,
+        "after": 14
+      },
+      {
+        "field": "upgrade.damage",
+        "before": "+2",
+        "after": "+3"
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Arrow Stab buffed: damage 13(15) -> 14(17).",
+    "summaryKo": "화살 찌르기 버프: 피해 13(15) → 14(17)."
+  },
+  {
+    "id": "blight-strike-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "BLIGHT_STRIKE",
+    "patch": "v0.115.0",
+    "character": "necrobinder",
+    "diffs": [
+      {
+        "attribute": "damage",
+        "displayName": "Damage",
+        "displayNameKo": "피해",
+        "before": "8(10)",
+        "after": "9(11)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "피해를 8 줍니다.\n가한 피해량만큼\n[gold]종말[/gold]을 부여합니다.",
+        "after": "피해를 9 줍니다.\n가한 피해량만큼\n[gold]종말[/gold]을 부여합니다."
+      },
+      {
+        "field": "damage",
+        "before": 8,
+        "after": 9
+      },
+      {
+        "field": "vars.Damage",
+        "before": 8,
+        "after": 9
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Blight Strike buffed: damage 8(10) -> 9(11).",
+    "summaryKo": "역병 타격 버프: 피해 8(10) → 9(11)."
+  },
+  {
+    "id": "blossom-shot-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "BLOSSOM_SHOT",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "damage",
+        "displayName": "Damage",
+        "displayNameKo": "피해",
+        "before": "11(14)",
+        "after": "14(18)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "피해를 11 주는\n화살을 [gold]발사[/gold]하고\n가한 피해량만큼\n[gold]스트레칭[/gold]을 얻습니다.",
+        "after": "피해를 14 주는\n화살을 [gold]발사[/gold]하고\n가한 피해량만큼\n[gold]스트레칭[/gold]을 얻습니다."
+      },
+      {
+        "field": "damage",
+        "before": 11,
+        "after": 14
+      },
+      {
+        "field": "vars.Damage",
+        "before": 11,
+        "after": 14
+      },
+      {
+        "field": "upgrade.damage",
+        "before": "+3",
+        "after": "+4"
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Blossom Shot buffed: damage 11(14) -> 14(18).",
+    "summaryKo": "만개하는 사격 버프: 피해 11(14) → 14(18)."
+  },
+  {
+    "id": "cho-chorus-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "CHO_CHORUS",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "cost",
+        "displayName": "Cost",
+        "displayNameKo": "비용",
+        "before": "3",
+        "after": "2",
+        "diffType": "number"
+      },
+      {
+        "attribute": "block",
+        "displayName": "Block",
+        "displayNameKo": "방어도",
+        "before": "14(18)",
+        "after": "10(14)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "cost",
+        "before": 3,
+        "after": 2
+      },
+      {
+        "field": "description",
+        "before": "[gold]방어도[/gold]를 14 얻습니다.\n[gold]손[/gold]에 있는 모든 “와”, “키”\n카드를 사용합니다.",
+        "after": "[gold]방어도[/gold]를 10 얻습니다.\n[gold]손[/gold]에 있는 모든\n\"와\"와 \"키\" 카드를 사용합니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "[gold]방어도[/gold]를 {Block:diff()} 얻습니다.\n[gold]손[/gold]에 있는 모든 “와”, “키”\n카드를 사용합니다.",
+        "after": "[gold]방어도[/gold]를 {Block:diff()} 얻습니다.\n[gold]손[/gold]에 있는 모든\n\"와\"와 \"키\" 카드를 사용합니다."
+      },
+      {
+        "field": "block",
+        "before": 14,
+        "after": 10
+      },
+      {
+        "field": "vars.Block",
+        "before": 14,
+        "after": 10
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Cho Chorus buffed: cost 3 -> 2, Block 14(18) -> 10(14).",
+    "summaryKo": "초 코러스 버프: 비용 3 → 2, 방어도 14(18) → 10(14)."
+  },
+  {
+    "id": "cho-limbs-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "CHO_LIMBS",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "[gold]방어도[/gold]를 5만큼 2번\n얻습니다. [gold]와 선율[/gold]이나\n[gold]키 선율[/gold]을 보유했다면,\n비용이 2 [energy:1] 감소합니다.",
+        "after": "[gold]방어도[/gold]를 5만큼 2번\n얻습니다.\n\"와\"나 \"키\" [gold]선율[/gold]을\n보유했다면, 비용이 2 [energy:1]\n감소합니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "[gold]방어도[/gold]를 {Block:diff()}만큼 2번\n얻습니다. [gold]와 선율[/gold]이나\n[gold]키 선율[/gold]을 보유했다면,\n비용이 2 {energyPrefix:energyIcons(1)} 감소합니다.",
+        "after": "[gold]방어도[/gold]를 {Block:diff()}만큼 2번\n얻습니다.\n\"와\"나 \"키\" [gold]선율[/gold]을\n보유했다면, 비용이 2 {energyPrefix:energyIcons(1)}\n감소합니다."
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Cho Limbs wording updated (Melody text).",
+    "summaryKo": "초 가지 문구 변경 (선율 표기)."
+  },
+  {
+    "id": "coda-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "CODA",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "damage",
+        "displayName": "Damage",
+        "displayNameKo": "피해",
+        "before": "40(55)",
+        "after": "45(60)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "피해를 40 줍니다.\n보유한 [gold]선율[/gold]마다\n비용이 2 [energy:1] 감소합니다.",
+        "after": "피해를 45 줍니다.\n보유한 [gold]선율[/gold]마다\n비용이 2 [energy:1] 감소합니다."
+      },
+      {
+        "field": "damage",
+        "before": 40,
+        "after": 45
+      },
+      {
+        "field": "vars.Damage",
+        "before": 40,
+        "after": 45
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Coda buffed: damage 40(55) -> 45(60).",
+    "summaryKo": "코다 버프: 피해 40(55) → 45(60)."
+  },
+  {
+    "id": "compost-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "COMPOST",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "description",
+        "displayName": "Description",
+        "displayNameKo": "설명",
+        "before": "Whenever an enemy dies",
+        "after": "Whenever ANYONE dies",
+        "diffType": "text"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "적이 죽을 때마다,\n모든 플레이어가\n[energy:1]를 얻습니다.",
+        "after": ""
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "적이 죽을 때마다,\n모든 플레이어가\n{Energy:energyIcons()}를 얻습니다.",
+        "after": ""
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Compost buffed: \"Whenever an enemy dies\" -> \"Whenever ANYONE dies\".",
+    "summaryKo": "퇴비 제작 버프: \"적이 죽을 때마다\" → \"누구든 죽을 때마다\"."
+  },
+  {
+    "id": "death-march-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "DEATH_MARCH",
+    "patch": "v0.115.0",
+    "character": "necrobinder",
+    "diffs": [
+      {
+        "attribute": "cost",
+        "displayName": "Cost",
+        "displayNameKo": "비용",
+        "before": "1",
+        "after": "0",
+        "diffType": "number"
+      },
+      {
+        "attribute": "damage",
+        "displayName": "Damage",
+        "displayNameKo": "피해",
+        "before": "8(9)",
+        "after": "4(6)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "cost",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "field": "description",
+        "before": "피해를 8 줍니다.\n내 턴 동안 뽑은 카드\n1장당 피해량이\n4 증가합니다.",
+        "after": "피해를 4 줍니다.\n내 턴 동안 뽑은 카드\n1장당 피해량이\n4 증가합니다."
+      },
+      {
+        "field": "vars.CalculationBase",
+        "before": 8,
+        "after": 4
+      },
+      {
+        "field": "vars.CalculatedDamage",
+        "before": 8
+      },
+      {
+        "field": "upgrade.calculateddamage",
+        "before": "+1"
+      },
+      {
+        "field": "upgrade.calculationbase",
+        "before": "+1",
+        "after": "+2"
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Death March changed: cost 1 -> 0, damage 8(9) -> 4(6).",
+    "summaryKo": "죽음의 행진 변경: 비용 1 → 0, 피해 8(9) → 4(6)."
+  },
+  {
+    "id": "dislike-you-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "DISLIKE_YOU",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "description",
+        "displayName": "Description",
+        "displayNameKo": "설명",
+        "before": "Shots this turn",
+        "after": "The next Shot",
+        "diffType": "text"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "피해를 8 줍니다.\n이번 턴 동안 대상 적이\n[gold]사격[/gold]으로 받는 피해가\n50% 증가합니다.",
+        "after": "피해를 8 줍니다.\n대상 적이 다음 [gold]사격[/gold]으로\n받는 피해가 50%\n증가합니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "피해를 {Damage:diff()} 줍니다.\n이번 턴 동안 대상 적이\n[gold]사격[/gold]으로 받는 피해가\n{DislikeYouPower:diff()}% 증가합니다.",
+        "after": "피해를 {Damage:diff()} 줍니다.\n대상 적이 다음 [gold]사격[/gold]으로\n받는 피해가 {DislikeYouPower:diff()}%\n증가합니다."
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Dislike You buffed: bonus applies to the next Shot instead of Shots this turn; any player's Shot triggers it.",
+    "summaryKo": "너 싫어 버프: 보너스가 이번 턴 사격 대신 다음 사격에 적용; 어느 플레이어의 사격이든 발동."
+  },
+  {
+    "id": "epic-retrieval-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "EPIC_RETRIEVAL",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "damage",
+        "displayName": "Damage",
+        "displayNameKo": "피해",
+        "before": "15(20)",
+        "after": "16(21)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "피해를 15 줍니다.\n이 카드가 [gold]화살[/gold]을\n[gold]회수[/gold]했다면,\n[energy:3]를 얻습니다.",
+        "after": "피해를 16 줍니다.\n이 카드가 [gold]화살[/gold]을\n[gold]회수[/gold]했다면,\n[energy:3]를 얻습니다."
+      },
+      {
+        "field": "damage",
+        "before": 15,
+        "after": 16
+      },
+      {
+        "field": "vars.Damage",
+        "before": 15,
+        "after": 16
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Epic Retrieval buffed: damage 15(20) -> 16(21).",
+    "summaryKo": "영웅적인 확보 버프: 피해 15(20) → 16(21)."
+  },
+  {
+    "id": "fear-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "FEAR",
+    "patch": "v0.115.0",
+    "character": "necrobinder",
+    "diffs": [
+      {
+        "attribute": "type",
+        "displayName": "Type",
+        "displayNameKo": "종류",
+        "before": "Attack",
+        "after": "Skill",
+        "diffType": "text"
+      },
+      {
+        "attribute": "damage",
+        "displayName": "Damage",
+        "displayNameKo": "피해",
+        "before": "7(8)",
+        "after": "-",
+        "diffType": "number"
+      },
+      {
+        "attribute": "vulnerable",
+        "displayName": "Vulnerable",
+        "displayNameKo": "취약",
+        "before": "1(2)",
+        "after": "2(3)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "type",
+        "before": "공격",
+        "after": "스킬"
+      },
+      {
+        "field": "description",
+        "before": "피해를 7 줍니다.\n[gold]취약[/gold]을 1 부여합니다.",
+        "after": "[gold]취약[/gold]을 2 부여합니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "피해를 {Damage:diff()} 줍니다.\n[gold]취약[/gold]을 {VulnerablePower:diff()} 부여합니다.",
+        "after": "[gold]취약[/gold]을 {VulnerablePower:diff()} 부여합니다."
+      },
+      {
+        "field": "damage",
+        "before": 7,
+        "after": null
+      },
+      {
+        "field": "vars.Damage",
+        "before": 7
+      },
+      {
+        "field": "vars.VulnerablePower",
+        "before": 1,
+        "after": 2
+      },
+      {
+        "field": "vars.Vulnerable",
+        "before": 1,
+        "after": 2
+      },
+      {
+        "field": "upgrade.damage",
+        "before": "+1"
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Fear reworked: now a Skill: \"Ethereal. Apply 2(3) Vulnerable.\"",
+    "summaryKo": "두려움 리워크: 이제 스킬: \"휘발성. 취약을 2(3) 부여합니다.\""
+  },
+  {
+    "id": "growth-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "GROWTH",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "block",
+        "displayName": "Block",
+        "displayNameKo": "방어도",
+        "before": "8(11)",
+        "after": "9(12)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "[gold]방어도[/gold]를 8 얻습니다.\n[gold]손[/gold]에 있는 무작위\n[gold]슬픔[/gold] 1장을 이 카드의\n복사본으로\n[gold]변화[/gold]시킵니다.",
+        "after": "[gold]방어도[/gold]를 9 얻습니다.\n[gold]손[/gold]에 있는 무작위\n[gold]슬픔[/gold] 1장을 이 카드의\n복사본으로\n[gold]변화[/gold]시킵니다."
+      },
+      {
+        "field": "block",
+        "before": 8,
+        "after": 9
+      },
+      {
+        "field": "vars.Block",
+        "before": 8,
+        "after": 9
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Growth buffed: Block 8(11) -> 9(12).",
+    "summaryKo": "성장 버프: 방어도 8(11) → 9(12)."
+  },
+  {
+    "id": "harmonic-shield-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "HARMONIC_SHIELD",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "block",
+        "displayName": "Block",
+        "displayNameKo": "방어도",
+        "before": "4(6)",
+        "after": "5(7)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "[gold]방어도[/gold]를 4 얻습니다.\n보유한 [gold]선율[/gold]마다\n[gold]방어도[/gold]를 추가로\n4 얻습니다.",
+        "after": "[gold]방어도[/gold]를 5 얻습니다.\n보유한 [gold]선율[/gold]마다\n[gold]방어도[/gold]를 추가로\n얻습니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "[gold]방어도[/gold]를 {CalculatedBlock:diff()} 얻습니다.\n보유한 [gold]선율[/gold]마다\n[gold]방어도[/gold]를 추가로\n{CalculationExtra:diff()} 얻습니다.",
+        "after": "[gold]방어도[/gold]를 {Block:diff()} 얻습니다.\n보유한 [gold]선율[/gold]마다\n[gold]방어도[/gold]를 추가로\n얻습니다.{InCombat:\n([gold]방어도[/gold]를 {CalculatedBlockGains:diff()}번 얻습니다)|}"
+      },
+      {
+        "field": "block",
+        "before": null,
+        "after": 5
+      },
+      {
+        "field": "vars.CalculationBase",
+        "before": 4,
+        "after": 1
+      },
+      {
+        "field": "vars.CalculationExtra",
+        "before": 4,
+        "after": 1
+      },
+      {
+        "field": "vars.Block",
+        "after": 5
+      },
+      {
+        "field": "upgrade.calculationbase",
+        "before": "+2"
+      },
+      {
+        "field": "upgrade.calculationextra",
+        "before": "+2"
+      },
+      {
+        "field": "upgrade.block",
+        "after": "+2"
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Harmonic Shield buffed: Block 4(6) -> 5(7); gains Block an additional time per Melody, each a separate gain (works with Stretch).",
+    "summaryKo": "화음 방패 버프: 방어도 4(6) → 5(7); 선율마다 방어도를 따로 한 번 더 얻음 (스트레칭과 함께 작동)."
+  },
+  {
+    "id": "hobbling-shot-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "HOBBLING_SHOT",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "damage",
+        "displayName": "Damage",
+        "displayNameKo": "피해",
+        "before": "13(14)",
+        "after": "12(14)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "피해를 13 주는\n[gold]화살[/gold]을 [gold]발사[/gold]하고 [gold]약화[/gold]와\n[gold]취약[/gold]을 1 부여합니다.",
+        "after": "피해를 12 주는\n[gold]화살[/gold]을 [gold]발사[/gold]하고 [gold]약화[/gold]와\n[gold]취약[/gold]을 1 부여합니다."
+      },
+      {
+        "field": "damage",
+        "before": 13,
+        "after": 12
+      },
+      {
+        "field": "vars.Damage",
+        "before": 13,
+        "after": 12
+      },
+      {
+        "field": "upgrade.damage",
+        "before": "+1",
+        "after": "+2"
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Hobbling Shot nerfed: damage 13(14) -> 12(14).",
+    "summaryKo": "발목 사격 너프: 피해 13(14) → 12(14)."
+  },
+  {
+    "id": "ki-rest-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "KI_REST",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "다음 턴에,\n[energy:4]를 얻습니다.\n[gold]와 선율[/gold]이나 [gold]초 선율[/gold]을\n보유했다면,\n이번 턴에 [gold]손[/gold]에 있는\n카드를 [gold]보존[/gold]합니다.",
+        "after": "다음 턴에,\n[energy:4]를 얻습니다.\n\"와\"나 \"초\" [gold]선율[/gold]을\n보유했다면, 이번 턴에\n[gold]손[/gold]에 있는 카드를\n[gold]보존[/gold]합니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "다음 턴에,\n{Energy:energyIcons()}를 얻습니다.\n[gold]와 선율[/gold]이나 [gold]초 선율[/gold]을\n보유했다면,\n이번 턴에 [gold]손[/gold]에 있는\n카드를 [gold]보존[/gold]합니다.",
+        "after": "다음 턴에,\n{Energy:energyIcons()}를 얻습니다.\n\"와\"나 \"초\" [gold]선율[/gold]을\n보유했다면, 이번 턴에\n[gold]손[/gold]에 있는 카드를\n[gold]보존[/gold]합니다."
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Ki Rest wording updated (Melody text).",
+    "summaryKo": "키 휴식 문구 변경 (선율 표기)."
+  },
+  {
+    "id": "ki-verse-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "KI_VERSE",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "description",
+        "displayName": "Description",
+        "displayNameKo": "설명",
+        "before": "This turn",
+        "after": "Persists across turns",
+        "diffType": "text"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "이번 턴 동안 다음에\n사용하는 “와”, “초”\n카드가 1번 추가로\n사용됩니다.",
+        "after": "다음에 사용하는\n\"와\"나 \"초\" 카드가\n1번 추가로 사용됩니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "이번 턴 동안 다음에\n사용하는 “와”, “초”\n{KiVersePower:choose(1):카드가|카드 {:diff()}장이} 1번 추가로\n사용됩니다.",
+        "after": "다음에 사용하는\n\"와\"나 \"초\" {KiVersePower:choose(1):카드가|카드 {:diff()}장이}\n1번 추가로 사용됩니다."
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Ki Verse buffed: no longer limited to this turn.",
+    "summaryKo": "키 절 버프: 이번 턴 제한 제거."
+  },
+  {
+    "id": "locked-in-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "LOCKED_IN",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "cost",
+        "displayName": "Cost",
+        "displayNameKo": "비용",
+        "before": "1(0)",
+        "after": "0",
+        "diffType": "number"
+      },
+      {
+        "attribute": "exhaust",
+        "displayName": "Exhaust",
+        "displayNameKo": "소멸",
+        "before": "-",
+        "after": "Exhaust(-)",
+        "diffType": "text"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "cost",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "field": "keywords",
+        "before": [],
+        "after": [
+          "소멸"
+        ]
+      },
+      {
+        "field": "upgrade.cost",
+        "before": 0
+      },
+      {
+        "field": "upgrade.remove_exhaust",
+        "after": 1
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Locked In buffed: cost 1 -> 0, now Exhausts; upgrade removes Exhaust instead of reducing cost.",
+    "summaryKo": "목표 고정 버프: 비용 1 → 0, 이제 소멸; 강화 시 비용 감소 대신 소멸 제거."
+  },
+  {
+    "id": "lullaby-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "LULLABY",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "block",
+        "displayName": "Block",
+        "displayNameKo": "방어도",
+        "before": "12(16)",
+        "after": "16(20)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "모든 [gold]선율[/gold]을 얻을 시,\n[gold]방어도[/gold]를 12 얻습니다.",
+        "after": "모든 [gold]선율[/gold]을 얻을 시,\n[gold]방어도[/gold]를 16 얻습니다."
+      },
+      {
+        "field": "vars.LullabyPower",
+        "before": 12,
+        "after": 16
+      },
+      {
+        "field": "vars.Lullaby",
+        "before": 12,
+        "after": 16
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Lullaby buffed: Block 12(16) -> 16(20).",
+    "summaryKo": "자장가 버프: 방어도 12(16) → 16(20)."
+  },
+  {
+    "id": "nail-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "NAIL",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "damage",
+        "displayName": "Damage",
+        "displayNameKo": "피해",
+        "before": "20(25)",
+        "after": "25(30)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "대상 적이 [gold]꿰뚫린[/gold] 상태라면,\n피해를 20 주고 [gold]약화[/gold]와\n[gold]취약[/gold]을 2 부여합니다.",
+        "after": "대상 적이 [gold]꿰뚫린[/gold] 상태라면,\n피해를 25 주고 [gold]약화[/gold]와\n[gold]취약[/gold]을 2 부여합니다."
+      },
+      {
+        "field": "damage",
+        "before": 20,
+        "after": 25
+      },
+      {
+        "field": "vars.Damage",
+        "before": 20,
+        "after": 25
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Nail buffed: damage 20(25) -> 25(30).",
+    "summaryKo": "못질 버프: 피해 20(25) → 25(30)."
+  },
+  {
+    "id": "optimism-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "OPTIMISM",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "cards",
+        "displayName": "Cards",
+        "displayNameKo": "뽑는 카드",
+        "before": "1(1)",
+        "after": "1(2)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "descriptionRaw",
+        "before": "[gold]손[/gold]에 있는 모든 [gold]슬픔[/gold]을\n[gold]소멸[/gold]시킵니다.\n[gold]소멸[/gold]시킨 카드 1장당\n카드를 1장 뽑습니다.",
+        "after": "[gold]손[/gold]에 있는 모든 [gold]슬픔[/gold]을\n[gold]소멸[/gold]시킵니다.\n[gold]소멸[/gold]시킨 카드 1장당\n카드를 {Cards:diff()}장 뽑습니다."
+      },
+      {
+        "field": "vars.Cards",
+        "after": 1
+      },
+      {
+        "field": "keywords",
+        "before": [
+          "소멸"
+        ],
+        "after": null
+      },
+      {
+        "field": "upgrade.remove_exhaust",
+        "before": 1
+      },
+      {
+        "field": "upgrade.cards",
+        "after": "+1"
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Optimism buffed: no longer Exhausts; upgrade draw 1(1) -> 1(2).",
+    "summaryKo": "낙관 버프: 소멸 제거; 강화 시 뽑기 1(1) → 1(2)."
+  },
+  {
+    "id": "sculpting-strike-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "SCULPTING_STRIKE",
+    "patch": "v0.115.0",
+    "character": "necrobinder",
+    "diffs": [
+      {
+        "attribute": "cards",
+        "displayName": "Cards",
+        "displayNameKo": "카드 수",
+        "before": "1",
+        "after": "1(2)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "descriptionRaw",
+        "before": "피해를 {Damage:diff()} 줍니다.\n[gold]손[/gold]에 있는 카드 1장에\n[gold]휘발성[/gold]을 추가합니다.",
+        "after": "피해를 {Damage:diff()} 줍니다.\n[gold]손[/gold]에 있는 카드 {Cards:diff()}장에\n[gold]휘발성[/gold]을 추가합니다."
+      },
+      {
+        "field": "vars.Cards",
+        "after": 1
+      },
+      {
+        "field": "upgrade.cards",
+        "after": "+1"
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Sculpting Strike buffed: upgrade adds Ethereal to 2 cards instead of 1.",
+    "summaryKo": "조각 타격 버프: 강화 시 휘발성을 1장이 아니라 2장에 추가."
+  },
+  {
+    "id": "show-off-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "SHOW_OFF",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "showoff",
+        "displayName": "Aim increase",
+        "displayNameKo": "조준 증가",
+        "before": "2",
+        "after": "3(4)",
+        "diffType": "number"
+      },
+      {
+        "attribute": "description",
+        "displayName": "Description",
+        "displayNameKo": "설명",
+        "before": "If a non-minion enemy dies this turn",
+        "after": "If your next Shot kills an enemy",
+        "diffType": "text"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "[gold]조준[/gold]을 5 얻습니다.\n이번 턴 동안 하수인이 아닌\n적이 죽을 시, 이 카드로 얻는\n[gold]조준[/gold]이 영구적으로\n2 증가합니다.",
+        "after": "[gold]조준[/gold]을 5 얻습니다.\n다음 [gold]사격[/gold]이 적을 처치할 시,\n이 카드로 얻는 [gold]조준[/gold]이\n영구적으로 3 증가합니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "[gold]조준[/gold]을 {AimPower:diff()} 얻습니다.\n이번 턴 동안 하수인이 아닌\n적이 죽을 시, 이 카드로 얻는\n[gold]조준[/gold]이 영구적으로\n{ShowOffPower:diff()} 증가합니다.",
+        "after": "[gold]조준[/gold]을 {AimPower:diff()} 얻습니다.\n다음 [gold]사격[/gold]이 적을 처치할 시,\n이 카드로 얻는 [gold]조준[/gold]이\n영구적으로 {ShowOffPower:diff()} 증가합니다."
+      },
+      {
+        "field": "vars.ShowOffPower",
+        "before": 2,
+        "after": 3
+      },
+      {
+        "field": "vars.ShowOff",
+        "before": 2,
+        "after": 3
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Show Off buffed: triggers on your next Shot kill; permanent Aim 2 -> 3(4). The Show Off power stays until your next Shot.",
+    "summaryKo": "으스대기 버프: 다음 사격이 적을 처치하면 발동, 영구 조준 2 → 3(4). 으스대기 파워는 다음 사격까지 유지."
+  },
+  {
+    "id": "simpleton-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "SIMPLETON",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "cost",
+        "displayName": "Cost",
+        "displayNameKo": "비용",
+        "before": "2",
+        "after": "1",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "cost",
+        "before": 2,
+        "after": 1
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Simpleton buffed: cost 2 -> 1.",
+    "summaryKo": "얼간이 버프: 비용 2 → 1."
+  },
+  {
+    "id": "song-path-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "SONG_PATH",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "[gold]초 선율[/gold]을 얻을 때마다,\n[gold]방어도[/gold]를 4 얻습니다.",
+        "after": "\"초\" [gold]선율[/gold]을 얻을 때마다,\n[gold]방어도[/gold]를 4 얻습니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "[gold]초 선율[/gold]을 얻을 때마다,\n[gold]방어도[/gold]를 {SongPathPower:diff()} 얻습니다.",
+        "after": "\"초\" [gold]선율[/gold]을 얻을 때마다,\n[gold]방어도[/gold]를 {SongPathPower:diff()} 얻습니다."
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Song Path wording updated (Melody text).",
+    "summaryKo": "노래의 길 문구 변경 (선율 표기)."
+  },
+  {
+    "id": "sow-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "SOW",
+    "patch": "v0.115.0",
+    "character": "necrobinder",
+    "diffs": [
+      {
+        "attribute": "cost",
+        "displayName": "Cost",
+        "displayNameKo": "비용",
+        "before": "1",
+        "after": "2",
+        "diffType": "number"
+      },
+      {
+        "attribute": "damage",
+        "displayName": "Damage",
+        "displayNameKo": "피해",
+        "before": "8(11)",
+        "after": "12(16)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "cost",
+        "before": 1,
+        "after": 2
+      },
+      {
+        "field": "description",
+        "before": "모든 적에게\n피해를 8 줍니다.",
+        "after": "모든 적에게\n피해를 12 줍니다."
+      },
+      {
+        "field": "damage",
+        "before": 8,
+        "after": 12
+      },
+      {
+        "field": "vars.Damage",
+        "before": 8,
+        "after": 12
+      },
+      {
+        "field": "upgrade.damage",
+        "before": "+3",
+        "after": "+4"
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Sow changed: cost 1 -> 2, damage 8(11) -> 12(16).",
+    "summaryKo": "파종 변경: 비용 1 → 2, 피해 8(11) → 12(16)."
+  },
+  {
+    "id": "steady-cadence-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "STEADY_CADENCE",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "type",
+        "displayName": "Type",
+        "displayNameKo": "종류",
+        "before": "Attack",
+        "after": "Skill",
+        "diffType": "text"
+      },
+      {
+        "attribute": "cost",
+        "displayName": "Cost",
+        "displayNameKo": "비용",
+        "before": "1",
+        "after": "0",
+        "diffType": "number"
+      },
+      {
+        "attribute": "damage",
+        "displayName": "Damage",
+        "displayNameKo": "피해",
+        "before": "10(13)",
+        "after": "-",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "cost",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "field": "type",
+        "before": "공격",
+        "after": "스킬"
+      },
+      {
+        "field": "description",
+        "before": "피해를 10 줍니다.\n보유한 [gold]선율[/gold]마다\n카드를 1장 뽑습니다.",
+        "after": "보유한 [gold]선율[/gold]마다\n카드를 1장 뽑습니다.\n모든 [gold]선율[/gold]을 잃습니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "피해를 {Damage:diff()} 줍니다.\n보유한 [gold]선율[/gold]마다\n카드를 1장 뽑습니다.{InCombat:\n(카드를 {CalculatedCards:diff()}장 뽑습니다)|}",
+        "after": "보유한 [gold]선율[/gold]마다\n카드를 1장 뽑습니다.\n모든 [gold]선율[/gold]을 잃습니다.{InCombat:\n(카드를 {CalculatedCards:diff()}장 뽑습니다)|}"
+      },
+      {
+        "field": "damage",
+        "before": 10,
+        "after": null
+      },
+      {
+        "field": "vars.Damage",
+        "before": 10
+      },
+      {
+        "field": "keywords",
+        "before": [],
+        "after": [
+          "소멸"
+        ]
+      },
+      {
+        "field": "upgrade.damage",
+        "before": "+3"
+      },
+      {
+        "field": "upgrade.remove_exhaust",
+        "after": 1
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Steady Cadence reworked: now a 0 cost Skill: \"Draw a card for each Melody you have. Lose all Melodies. Exhaust. (Lose Exhaust.)\"",
+    "summaryKo": "안정된 마침 리워크: 이제 비용 0 스킬: \"보유한 선율마다 카드를 1장 뽑습니다. 모든 선율을 잃습니다. 소멸. (강화 시 소멸 제거.)\""
+  },
+  {
+    "id": "timber-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "TIMBER",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "damage",
+        "displayName": "Damage",
+        "displayNameKo": "피해",
+        "before": "20(25)",
+        "after": "22(27)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "피해를 20 줍니다.\n이 카드가 적을 처치 시,\n모든 적에게\n피해를 30 줍니다.",
+        "after": "피해를 22 줍니다.\n이 카드가 적을 처치 시,\n모든 적에게\n피해를 30 줍니다."
+      },
+      {
+        "field": "damage",
+        "before": 20,
+        "after": 22
+      },
+      {
+        "field": "vars.Damage",
+        "before": 20,
+        "after": 22
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Timber buffed: damage 20(25) -> 22(27).",
+    "summaryKo": "넘어간다 버프: 피해 20(25) → 22(27)."
+  },
+  {
+    "id": "trick-shot-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "TRICK_SHOT",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "damage",
+        "displayName": "Damage",
+        "displayNameKo": "피해",
+        "before": "12(14)",
+        "after": "13(15)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "피해를 12 주는\n[gold]화살[/gold]을 [gold]발사[/gold]하고\n카드를 2장 뽑습니다.",
+        "after": "피해를 13 주는\n[gold]화살[/gold]을 [gold]발사[/gold]하고\n카드를 2장 뽑습니다."
+      },
+      {
+        "field": "damage",
+        "before": 12,
+        "after": 13
+      },
+      {
+        "field": "vars.Damage",
+        "before": 12,
+        "after": 13
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Trick Shot buffed: damage 12(14) -> 13(15).",
+    "summaryKo": "묘기 사격 버프: 피해 12(14) → 13(15)."
+  },
+  {
+    "id": "tune-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "TUNE",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "cost",
+        "displayName": "Cost",
+        "displayNameKo": "비용",
+        "before": "1",
+        "after": "2",
+        "diffType": "number"
+      },
+      {
+        "attribute": "description",
+        "displayName": "Description",
+        "displayNameKo": "설명",
+        "before": "Upgrade 1(2) random card(s) in your Hand",
+        "after": "Gain 8(11) Aim",
+        "diffType": "text"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "cost",
+        "before": 1,
+        "after": 2
+      },
+      {
+        "field": "description",
+        "before": "[gold]키 선율[/gold]을 얻을 때마다,\n[gold]손[/gold]에 있는 무작위 카드를\n1장 [gold]강화[/gold]합니다.",
+        "after": "\"키\" [gold]선율[/gold]을 얻을 때마다,\n[gold]조준[/gold]을 8 얻습니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "[gold]키 선율[/gold]을 얻을 때마다,\n[gold]손[/gold]에 있는 무작위 카드를\n{Cards:choose(1):1장|{:diff()}장} [gold]강화[/gold]합니다.",
+        "after": "\"키\" [gold]선율[/gold]을 얻을 때마다,\n[gold]조준[/gold]을 {TunePower:diff()} 얻습니다."
+      },
+      {
+        "field": "vars.Cards",
+        "before": 1
+      },
+      {
+        "field": "vars.TunePower",
+        "after": 8
+      },
+      {
+        "field": "vars.Tune",
+        "after": 8
+      },
+      {
+        "field": "upgrade.cards",
+        "before": "+1"
+      },
+      {
+        "field": "upgrade.tunepower",
+        "after": "+3"
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Tune reworked: cost 2: \"Whenever you gain a Ki Melody, gain 8(11) Aim.\"",
+    "summaryKo": "조율 리워크: 비용 2: \"“키” 선율을 얻을 때마다, 조준을 8(11) 얻습니다.\""
+  },
+  {
+    "id": "twin-shot-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "TWIN_SHOT",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "damage",
+        "displayName": "Damage",
+        "displayNameKo": "피해",
+        "before": "7(10)",
+        "after": "8(11)",
+        "diffType": "number"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "피해를 7만큼 2번 주는\n[gold]화살[/gold]을 [gold]발사[/gold]합니다.",
+        "after": "피해를 8만큼 2번 주는\n[gold]화살[/gold]을 [gold]발사[/gold]합니다."
+      },
+      {
+        "field": "damage",
+        "before": 7,
+        "after": 8
+      },
+      {
+        "field": "vars.Damage",
+        "before": 7,
+        "after": 8
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Twin Shot buffed: damage 7(10) -> 8(11).",
+    "summaryKo": "이중 사격 버프: 피해 7(10) → 8(11)."
+  },
+  {
+    "id": "violent-chord-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "VIOLENT_CHORD",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "cost",
+        "displayName": "Cost",
+        "displayNameKo": "비용",
+        "before": "1",
+        "after": "0",
+        "diffType": "number"
+      },
+      {
+        "attribute": "target",
+        "displayName": "Target",
+        "displayNameKo": "대상",
+        "before": "ALL enemies",
+        "after": "Random enemy",
+        "diffType": "text"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "cost",
+        "before": 1,
+        "after": 0
+      },
+      {
+        "field": "description",
+        "before": "[gold]와 선율[/gold]을 얻을 때마다,\n모든 적에게\n피해를 7 줍니다.",
+        "after": "\"와\" [gold]선율[/gold]을 얻을 때마다,\n무작위 적에게\n피해를 7 줍니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "[gold]와 선율[/gold]을 얻을 때마다,\n모든 적에게\n피해를 {ViolentChordPower:diff()} 줍니다.",
+        "after": "\"와\" [gold]선율[/gold]을 얻을 때마다,\n무작위 적에게\n피해를 {ViolentChordPower:diff()} 줍니다."
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Violent Chord reworked: cost 1 -> 0, hits a random enemy instead of ALL enemies.",
+    "summaryKo": "격렬한 화음 리워크: 비용 1 → 0, 모든 적 대신 무작위 적 공격."
+  },
+  {
+    "id": "wah-blast-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "WAH_BLAST",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "모든 적에게\n피해를 14 줍니다.\n[gold]초 선율[/gold]이나 [gold]키 선율[/gold]을\n보유했다면,\n2번 적중합니다.",
+        "after": "모든 적에게\n피해를 14 줍니다.\n\"초\"나 \"키\" [gold]선율[/gold]을\n보유했다면, 2번\n적중합니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "모든 적에게\n피해를 {Damage:diff()} 줍니다.\n[gold]초 선율[/gold]이나 [gold]키 선율[/gold]을\n보유했다면,\n2번 적중합니다.",
+        "after": "모든 적에게\n피해를 {Damage:diff()} 줍니다.\n\"초\"나 \"키\" [gold]선율[/gold]을\n보유했다면, 2번\n적중합니다."
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Wah Blast wording updated (Melody text).",
+    "summaryKo": "와 세례 문구 변경 (선율 표기)."
+  },
+  {
+    "id": "wah-symphony-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "WAH_SYMPHONY",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "모든 적에게\n피해를 6 줍니다.\n보유한 카드 중 이름에 “초”,\n“키”가 포함된 카드 1장당\n피해량이 4 증가합니다.",
+        "after": "모든 적에게\n피해를 6 줍니다.\n보유한 카드 중 \"초\"나 \"키\"\n카드 1장당 피해량이\n4 증가합니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "모든 적에게\n피해를 {CalculatedDamage:diff()} 줍니다.\n보유한 카드 중 이름에 “초”,\n“키”가 포함된 카드 1장당\n피해량이 {ExtraDamage:diff()} 증가합니다.",
+        "after": "모든 적에게\n피해를 {CalculatedDamage:diff()} 줍니다.\n보유한 카드 중 \"초\"나 \"키\"\n카드 1장당 피해량이\n{ExtraDamage:diff()} 증가합니다."
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Wah Symphony wording updated (Melody text).",
+    "summaryKo": "와 교향곡 문구 변경 (선율 표기)."
+  },
+  {
+    "id": "yah-v0-115-0-field-diff",
+    "entityType": "card",
+    "entityId": "YAH",
+    "patch": "v0.115.0",
+    "character": "fool",
+    "diffs": [
+      {
+        "attribute": "description",
+        "displayName": "Description",
+        "displayNameKo": "설명",
+        "before": "First Dislodge each turn",
+        "after": "Every Dislodge",
+        "diffType": "text"
+      }
+    ],
+    "fieldDiffs": [
+      {
+        "field": "description",
+        "before": "매 턴마다 처음으로\n[gold]화살[/gold]을 [gold]회수[/gold]할 시,\n[energy:1]를 얻습니다.",
+        "after": "[gold]화살[/gold]을 [gold]회수[/gold]할 때마다,\n[energy:1]를 얻습니다."
+      },
+      {
+        "field": "descriptionRaw",
+        "before": "매 턴마다 처음으로\n[gold]화살[/gold]을 [gold]회수[/gold]할 시,\n{Energy:energyIcons()}를 얻습니다.",
+        "after": "[gold]화살[/gold]을 [gold]회수[/gold]할 때마다,\n{Energy:energyIcons()}를 얻습니다."
+      },
+      {
+        "field": "upgrade.energy",
+        "before": "+1"
+      },
+      {
+        "field": "upgrade.cost",
+        "after": 0
+      }
+    ],
+    "date": "2026-12-11",
+    "summary": "Yah! buffed: no longer only the first time each turn; upgrade reduces cost to 0 instead of +1 Energy.",
+    "summaryKo": "야! 버프: 매 턴 처음 한 번 제한 제거; 강화 시 에너지 +1 대신 비용 0."
+  },
+  {
+    "id": "fossil-stalker-v0-115-0-change",
+    "entityType": "monster",
+    "entityId": "FOSSIL_STALKER",
+    "patch": "v0.115.0",
+    "date": "2026-12-11",
+    "character": null,
+    "summary": "Fossil Stalker nerfed: now only gains Strength when it damages a player, not Osty or Wuppy.",
+    "summaryKo": "화석 매복자 너프: 이제 플레이어에게 피해를 줄 때만 힘을 얻습니다. 골골이나 워피에게 피해를 줄 때는 얻지 않습니다.",
+    "diffs": [
+      {
+        "attribute": "strengthTrigger",
+        "displayName": "Gains Strength when",
+        "displayNameKo": "힘 획득 조건",
+        "before": "It damages a player, Osty or Wuppy",
+        "after": "It damages a player",
+        "diffType": "text"
+      }
+    ]
   }
 ]

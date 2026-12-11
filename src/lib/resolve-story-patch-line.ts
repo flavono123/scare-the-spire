@@ -69,6 +69,9 @@ export const PATCH_LINE_ALIASES: Record<string, string> = {
   "v0.111.1:line-222-text-1uyphu6": "v0.111.1:line-222-text-14j6yum",
   "v0.111.1:line-239-text-1mx32ng": "v0.111.1:line-239-text-1hmazm4",
   "v0.114.0:line-104-card-dingy-dagger-event-welcome-to-wongos": "v0.114.0:line-104-card-dingy-dagger-event-reflections",
+  // v0.115.0 renamed The Shot in Korean (최후의 한 발 -> 회심의 사격), so the v0.114.0 lines no longer match it.
+  "v0.114.0:line-007-card-florescence-card-the-shot": "v0.114.0:line-007-card-florescence",
+  "v0.114.0:line-008-card-the-shot-card-florescence": "v0.114.0:line-008-card-florescence",
 };
 
 export function resolveCanonicalPatchLineId(id: string | null | undefined): string | undefined {

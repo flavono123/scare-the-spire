@@ -53612,7 +53612,7 @@
     "searchText": "v0.114.0:line-006-card-arrow-stab-power-aim v0.114.0 0.114.0 콘텐츠 및 밸런스 풀 화살 찌르기 (리워크): 비용 1 일반 공격, \"피해를 9(12) 줍니다. 화살이 있다면, 버린 카드 더미에서 발사할 수 있는 카드 1장을 손으로 가져옵니다.\" → 비용 2 일반 공격, \"피해를 13(15) 줍니다. 조준을 6(8) 얻습니다.\" arrow stab (rework): common attack, cost 1, \"deal 9(12) damage. if you have an arrow, put a card that can shoot from your discard pile into your hand.\" -> common attack, cost 2, \"deal 13(15) damage. gain 6(8) aim.\" card arrow_stab 화살 찌르기 화살 찌르기 arrow stab power aim 조준 조준 aim"
   },
   {
-    "id": "v0.114.0:line-007-card-florescence-card-the-shot",
+    "id": "v0.114.0:line-007-card-florescence",
     "patch": "v0.114.0",
     "version": "0.114.0",
     "date": "2026-11-25",
@@ -53633,17 +53633,12 @@
         "type": "card",
         "id": "FLORESCENCE",
         "label": "개화"
-      },
-      {
-        "type": "card",
-        "id": "THE_SHOT",
-        "label": "최후의 한 발"
       }
     ],
-    "searchText": "v0.114.0:line-007-card-florescence-card-the-shot v0.114.0 0.114.0 콘텐츠 및 밸런스 풀 개화 (리워크): 비용 0 희귀 스킬, \"발사할 수 있는 모든 카드를 소멸시키고 최후의 한 발(+)을 만듭니다. 소멸.\" → 비용 1 희귀 스킬, \"손에 있는 카드를 1장 선택해 최후의 한 발(+)로 변화시킵니다.\" florescence (rework): rare skill, cost 0, \"exhaust all of your cards that shoot and create the shot(+). exhaust.\" -> rare skill, cost 1, \"choose a card in your hand to transform into the shot(+).\" card florescence 개화 개화 florescence card the_shot 최후의 한 발 최후의 한 발 the shot"
+    "searchText": "v0.114.0:line-007-card-florescence v0.114.0 0.114.0 콘텐츠 및 밸런스 풀 개화 (리워크): 비용 0 희귀 스킬, \"발사할 수 있는 모든 카드를 소멸시키고 최후의 한 발(+)을 만듭니다. 소멸.\" → 비용 1 희귀 스킬, \"손에 있는 카드를 1장 선택해 최후의 한 발(+)로 변화시킵니다.\" florescence (rework): rare skill, cost 0, \"exhaust all of your cards that shoot and create the shot(+). exhaust.\" -> rare skill, cost 1, \"choose a card in your hand to transform into the shot(+).\" card florescence 개화 개화 florescence"
   },
   {
-    "id": "v0.114.0:line-008-card-the-shot-card-florescence",
+    "id": "v0.114.0:line-008-card-florescence",
     "patch": "v0.114.0",
     "version": "0.114.0",
     "date": "2026-11-25",
@@ -53662,16 +53657,11 @@
     "entityRefs": [
       {
         "type": "card",
-        "id": "THE_SHOT",
-        "label": "최후의 한 발"
-      },
-      {
-        "type": "card",
         "id": "FLORESCENCE",
         "label": "개화"
       }
     ],
-    "searchText": "v0.114.0:line-008-card-the-shot-card-florescence v0.114.0 0.114.0 콘텐츠 및 밸런스 풀 최후의 한 발 (리워크): 비용 1 토큰 공격, \"개화로 소멸시킨 카드 1장당 피해를 10(13) 주는 화살을 발사합니다.\" → 비용 0 토큰 공격, \"피해를 20(25) 주는 화살을 발사합니다. 소멸.\" the shot (rework): token attack, cost 1, \"shoot an arrow to deal 10(13) damage for each card exhausted by florescence.\" -> token attack, cost 0, \"shoot an arrow to deal 20(25) damage. exhaust.\" card the_shot 최후의 한 발 최후의 한 발 the shot card florescence 개화 개화 florescence"
+    "searchText": "v0.114.0:line-008-card-florescence v0.114.0 0.114.0 콘텐츠 및 밸런스 풀 최후의 한 발 (리워크): 비용 1 토큰 공격, \"개화로 소멸시킨 카드 1장당 피해를 10(13) 주는 화살을 발사합니다.\" → 비용 0 토큰 공격, \"피해를 20(25) 주는 화살을 발사합니다. 소멸.\" the shot (rework): token attack, cost 1, \"shoot an arrow to deal 10(13) damage for each card exhausted by florescence.\" -> token attack, cost 0, \"shoot an arrow to deal 20(25) damage. exhaust.\" card florescence 개화 개화 florescence"
   },
   {
     "id": "v0.114.0:line-009-card-tune",
@@ -56818,11 +56808,11 @@
       "Content & Balance",
       "The Fool"
     ],
-    "markdownKo": "[gold:card]으스대기[/gold] ([green][sine]버프[/sine][/green]): 비용 0 희귀 스킬, \"[gold:power]조준[/gold]을 5 얻습니다. 다음 [gold]사격[/gold]으로 적이 죽으면, 이 카드로 얻는 [gold:power]조준[/gold]이 영구적으로 3(4) 증가합니다. [gold]소멸[/gold].\"\n• [gold:power]으스대기[/gold] 파워는 다음 [gold]사격[/gold]을 할 때까지 유지됩니다.",
+    "markdownKo": "[gold:card]으스대기[/gold] ([green][sine]버프[/sine][/green]): 비용 0 희귀 스킬, \"[gold:power]조준[/gold]을 5 얻습니다. 다음 [gold]사격[/gold]이 적을 처치할 시, 이 카드로 얻는 [gold:power]조준[/gold]이 영구적으로 3(4) 증가합니다. [gold]소멸[/gold].\"\n• [gold:power]으스대기[/gold] 파워는 다음 [gold]사격[/gold]을 할 때까지 유지됩니다.",
     "markdownEn": "[gold:card]Show Off[/gold] ([green][sine]buff[/sine][/green]): Rare Skill, cost 0, \"Gain 5 [gold:power]Aim[/gold]. If your next [gold]Shot[/gold] kills an enemy, permanently increase this card's [gold:power]Aim[/gold] by 3(4). [gold]Exhaust[/gold].\"\n• The [gold:power]Show Off[/gold] power stays on you until your next [gold]Shot[/gold] is fired.",
-    "summaryMarkdownKo": "[gold:card]으스대기[/gold] ([green][sine]버프[/sine][/green]): 비용 0 희귀 스킬, \"[gold:power]조준[/gold]을 5 얻습니다. 다음 [gold]사격[/gold]으로 적이 죽으면, 이 카드로 얻는 [gold:power]조준[/gold]이 영구적으로 3(4) 증가합니다. [gold]소멸[/gold].\"",
+    "summaryMarkdownKo": "[gold:card]으스대기[/gold] ([green][sine]버프[/sine][/green]): 비용 0 희귀 스킬, \"[gold:power]조준[/gold]을 5 얻습니다. 다음 [gold]사격[/gold]이 적을 처치할 시, 이 카드로 얻는 [gold:power]조준[/gold]이 영구적으로 3(4) 증가합니다. [gold]소멸[/gold].\"",
     "summaryMarkdownEn": "[gold:card]Show Off[/gold] ([green][sine]buff[/sine][/green]): Rare Skill, cost 0, \"Gain 5 [gold:power]Aim[/gold]. If your next [gold]Shot[/gold] kills an enemy, permanently increase this card's [gold:power]Aim[/gold] by 3(4). [gold]Exhaust[/gold].\"",
-    "textKo": "으스대기 (버프): 비용 0 희귀 스킬, \"조준을 5 얻습니다. 다음 사격으로 적이 죽으면, 이 카드로 얻는 조준이 영구적으로 3(4) 증가합니다. 소멸.\"\n• 으스대기 파워는 다음 사격을 할 때까지 유지됩니다.",
+    "textKo": "으스대기 (버프): 비용 0 희귀 스킬, \"조준을 5 얻습니다. 다음 사격이 적을 처치할 시, 이 카드로 얻는 조준이 영구적으로 3(4) 증가합니다. 소멸.\"\n• 으스대기 파워는 다음 사격을 할 때까지 유지됩니다.",
     "textEn": "Show Off (buff): Rare Skill, cost 0, \"Gain 5 Aim. If your next Shot kills an enemy, permanently increase this card's Aim by 3(4). Exhaust.\"\n• The Show Off power stays on you until your next Shot is fired.",
     "entityRefs": [
       {
@@ -56836,7 +56826,7 @@
         "label": "조준"
       }
     ],
-    "searchText": "v0.115.0:line-011-card-show-off-power-aim v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 으스대기 (버프): 비용 0 희귀 스킬, \"조준을 5 얻습니다. 다음 사격으로 적이 죽으면, 이 카드로 얻는 조준이 영구적으로 3(4) 증가합니다. 소멸.\" • 으스대기 파워는 다음 사격을 할 때까지 유지됩니다. show off (buff): rare skill, cost 0, \"gain 5 aim. if your next shot kills an enemy, permanently increase this card's aim by 3(4). exhaust.\" • the show off power stays on you until your next shot is fired. card show_off 으스대기 으스대기 show off power aim 조준 조준 aim"
+    "searchText": "v0.115.0:line-011-card-show-off-power-aim v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 으스대기 (버프): 비용 0 희귀 스킬, \"조준을 5 얻습니다. 다음 사격이 적을 처치할 시, 이 카드로 얻는 조준이 영구적으로 3(4) 증가합니다. 소멸.\" • 으스대기 파워는 다음 사격을 할 때까지 유지됩니다. show off (buff): rare skill, cost 0, \"gain 5 aim. if your next shot kills an enemy, permanently increase this card's aim by 3(4). exhaust.\" • the show off power stays on you until your next shot is fired. card show_off 으스대기 으스대기 show off power aim 조준 조준 aim"
   },
   {
     "id": "v0.115.0:line-012-power-show-off",
@@ -56966,7 +56956,7 @@
       "The Fool"
     ],
     "markdownKo": "[gold:card]안정된 마침[/gold] ([b][pink]리워크[/pink][/b]): 비용 0 고급 스킬, \"보유한 [gold]선율[/gold]마다 카드를 1장 뽑습니다. 모든 [gold]선율[/gold]을 잃습니다. [gold]소멸[/gold]. (강화 시 [gold]소멸[/gold] 제거.)\"",
-    "markdownEn": "[gold:card]Steady Cadence[/gold] ([b][pink]rework[/pink][/b]): Uncommon Skill, cost 0, \"Draw a card for each [gold]Melody[/gold] you have. Lose all Melodies. [gold]Exhaust[/gold]. (Lose [gold]Exhaust[/gold].)\"",
+    "markdownEn": "[gold:card]Steady Cadence[/gold] ([b][pink]rework[/pink][/b]): Uncommon Skill, cost 0, \"Draw a card for each [gold]Melody[/gold] you have. Lose all [gold]Melodies[/gold]. [gold]Exhaust[/gold]. (Lose [gold]Exhaust[/gold].)\"",
     "textKo": "안정된 마침 (리워크): 비용 0 고급 스킬, \"보유한 선율마다 카드를 1장 뽑습니다. 모든 선율을 잃습니다. 소멸. (강화 시 소멸 제거.)\"",
     "textEn": "Steady Cadence (rework): Uncommon Skill, cost 0, \"Draw a card for each Melody you have. Lose all Melodies. Exhaust. (Lose Exhaust.)\"",
     "entityRefs": [
@@ -56991,11 +56981,11 @@
       "Content & Balance",
       "The Fool"
     ],
-    "markdownKo": "[gold:card]화음 방패[/gold] ([green][sine]버프[/sine][/green]): 비용 1 고급 스킬, \"[gold]방어도[/gold]를 5(7) 얻습니다. 보유한 [gold]선율[/gold]마다 [gold]방어도[/gold]를 한 번 더 얻습니다.\"\n• [gold]방어도[/gold] 4(6) → 5(7) 증가.\n• 이제 [gold]방어도[/gold]를 얻을 때마다 따로 얻은 것으로 셉니다. 그래서 [gold:power]스트레칭[/gold]과 함께 작동합니다.",
+    "markdownKo": "[gold:card]화음 방패[/gold] ([green][sine]버프[/sine][/green]): 비용 1 고급 스킬, \"[gold]방어도[/gold]를 5(7) 얻습니다. 보유한 [gold]선율[/gold]마다 [gold]방어도[/gold]를 추가로 얻습니다.\"\n• [gold]방어도[/gold] 4(6) → 5(7) 증가.\n• 이제 [gold]방어도[/gold]를 얻을 때마다 따로 얻은 것으로 셉니다. 그래서 [gold:power]스트레칭[/gold]과 함께 작동합니다.",
     "markdownEn": "[gold:card]Harmonic Shield[/gold] ([green][sine]buff[/sine][/green]): Uncommon Skill, cost 1, \"Gain 5(7) [gold]Block[/gold]. Gain [gold]Block[/gold] an additional time for each [gold]Melody[/gold] you have.\"\n• [gold]Block[/gold] increased from 4(6) -> 5(7).\n• Each [gold]Block[/gold] gain now counts as a separate instance, so it works with [gold:power]Stretch[/gold].",
-    "summaryMarkdownKo": "[gold:card]화음 방패[/gold] ([green][sine]버프[/sine][/green]): 비용 1 고급 스킬, \"[gold]방어도[/gold]를 5(7) 얻습니다. 보유한 [gold]선율[/gold]마다 [gold]방어도[/gold]를 한 번 더 얻습니다.\"",
+    "summaryMarkdownKo": "[gold:card]화음 방패[/gold] ([green][sine]버프[/sine][/green]): 비용 1 고급 스킬, \"[gold]방어도[/gold]를 5(7) 얻습니다. 보유한 [gold]선율[/gold]마다 [gold]방어도[/gold]를 추가로 얻습니다.\"",
     "summaryMarkdownEn": "[gold:card]Harmonic Shield[/gold] ([green][sine]buff[/sine][/green]): Uncommon Skill, cost 1, \"Gain 5(7) [gold]Block[/gold]. Gain [gold]Block[/gold] an additional time for each [gold]Melody[/gold] you have.\"",
-    "textKo": "화음 방패 (버프): 비용 1 고급 스킬, \"방어도를 5(7) 얻습니다. 보유한 선율마다 방어도를 한 번 더 얻습니다.\"\n• 방어도 4(6) → 5(7) 증가.\n• 이제 방어도를 얻을 때마다 따로 얻은 것으로 셉니다. 그래서 스트레칭과 함께 작동합니다.",
+    "textKo": "화음 방패 (버프): 비용 1 고급 스킬, \"방어도를 5(7) 얻습니다. 보유한 선율마다 방어도를 추가로 얻습니다.\"\n• 방어도 4(6) → 5(7) 증가.\n• 이제 방어도를 얻을 때마다 따로 얻은 것으로 셉니다. 그래서 스트레칭과 함께 작동합니다.",
     "textEn": "Harmonic Shield (buff): Uncommon Skill, cost 1, \"Gain 5(7) Block. Gain Block an additional time for each Melody you have.\"\n• Block increased from 4(6) -> 5(7).\n• Each Block gain now counts as a separate instance, so it works with Stretch.",
     "entityRefs": [
       {
@@ -57004,7 +56994,7 @@
         "label": "화음 방패"
       }
     ],
-    "searchText": "v0.115.0:line-018-card-harmonic-shield v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 화음 방패 (버프): 비용 1 고급 스킬, \"방어도를 5(7) 얻습니다. 보유한 선율마다 방어도를 한 번 더 얻습니다.\" • 방어도 4(6) → 5(7) 증가. • 이제 방어도를 얻을 때마다 따로 얻은 것으로 셉니다. 그래서 스트레칭과 함께 작동합니다. harmonic shield (buff): uncommon skill, cost 1, \"gain 5(7) block. gain block an additional time for each melody you have.\" • block increased from 4(6) -> 5(7). • each block gain now counts as a separate instance, so it works with stretch. card harmonic_shield 화음 방패 화음 방패 harmonic shield"
+    "searchText": "v0.115.0:line-018-card-harmonic-shield v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 화음 방패 (버프): 비용 1 고급 스킬, \"방어도를 5(7) 얻습니다. 보유한 선율마다 방어도를 추가로 얻습니다.\" • 방어도 4(6) → 5(7) 증가. • 이제 방어도를 얻을 때마다 따로 얻은 것으로 셉니다. 그래서 스트레칭과 함께 작동합니다. harmonic shield (buff): uncommon skill, cost 1, \"gain 5(7) block. gain block an additional time for each melody you have.\" • block increased from 4(6) -> 5(7). • each block gain now counts as a separate instance, so it works with stretch. card harmonic_shield 화음 방패 화음 방패 harmonic shield"
   },
   {
     "id": "v0.115.0:line-019-text-vlmwy8",
@@ -57065,9 +57055,9 @@
       "Content & Balance",
       "The Fool"
     ],
-    "markdownKo": "[gold:card]조율[/gold] ([b][pink]리워크[/pink][/b]): 비용 2 고급 파워, \"[gold]키 선율[/gold]을 얻을 때마다, [gold:power]조준[/gold]을 8(11) 얻습니다.\"",
+    "markdownKo": "[gold:card]조율[/gold] ([b][pink]리워크[/pink][/b]): 비용 2 고급 파워, \"“키” [gold]선율[/gold]을 얻을 때마다, [gold:power]조준[/gold]을 8(11) 얻습니다.\"",
     "markdownEn": "[gold:card]Tune[/gold] ([b][pink]rework[/pink][/b]): Uncommon Power, cost 2, \"Whenever you gain a [gold]Ki Melody[/gold], gain 8(11) [gold:power]Aim[/gold].\"",
-    "textKo": "조율 (리워크): 비용 2 고급 파워, \"키 선율을 얻을 때마다, 조준을 8(11) 얻습니다.\"",
+    "textKo": "조율 (리워크): 비용 2 고급 파워, \"“키” 선율을 얻을 때마다, 조준을 8(11) 얻습니다.\"",
     "textEn": "Tune (rework): Uncommon Power, cost 2, \"Whenever you gain a Ki Melody, gain 8(11) Aim.\"",
     "entityRefs": [
       {
@@ -57081,7 +57071,7 @@
         "label": "조준"
       }
     ],
-    "searchText": "v0.115.0:line-021-card-tune-power-aim v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 조율 (리워크): 비용 2 고급 파워, \"키 선율을 얻을 때마다, 조준을 8(11) 얻습니다.\" tune (rework): uncommon power, cost 2, \"whenever you gain a ki melody, gain 8(11) aim.\" card tune 조율 조율 tune power aim 조준 조준 aim"
+    "searchText": "v0.115.0:line-021-card-tune-power-aim v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 조율 (리워크): 비용 2 고급 파워, \"“키” 선율을 얻을 때마다, 조준을 8(11) 얻습니다.\" tune (rework): uncommon power, cost 2, \"whenever you gain a ki melody, gain 8(11) aim.\" card tune 조율 조율 tune power aim 조준 조준 aim"
   },
   {
     "id": "v0.115.0:line-022-card-violent-chord",
@@ -59210,7 +59200,7 @@
       "Performance"
     ],
     "markdownKo": "형상 카드, [gold:card]대단원의 막[/gold], [gold:card]굴러가는 바위[/gold], [gold:character]풀[/gold]의 화살과 [gold]선율[/gold], 일부 적의 효과가 이제 처음 사용할 때가 아니라 전투 전에 미리 로드됩니다.",
-    "markdownEn": "Effects for Form cards, [gold:card]Grand Finale[/gold], [gold:card]Rolling Boulder[/gold], [gold:character]The Fool[/gold]'s arrows and Melodies, and a few enemies now load before the fight instead of the first time they play.",
+    "markdownEn": "Effects for Form cards, [gold:card]Grand Finale[/gold], [gold:card]Rolling Boulder[/gold], [gold:character]The Fool[/gold]'s arrows and [gold]Melodies[/gold], and a few enemies now load before the fight instead of the first time they play.",
     "textKo": "형상 카드, 대단원의 막, 굴러가는 바위, 풀의 화살과 선율, 일부 적의 효과가 이제 처음 사용할 때가 아니라 전투 전에 미리 로드됩니다.",
     "textEn": "Effects for Form cards, Grand Finale, Rolling Boulder, The Fool's arrows and Melodies, and a few enemies now load before the fight instead of the first time they play.",
     "entityRefs": [

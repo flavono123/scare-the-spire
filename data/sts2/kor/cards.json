@@ -22386,7 +22386,7 @@
   },
   {
     "id": "THE_SHOT",
-    "name": "최후의 한 발",
+    "name": "회심의 사격",
     "description": "피해를 20 주는\n[gold]화살[/gold]을 [gold]발사[/gold]합니다.",
     "description_raw": "피해를 {Damage:diff()} 주는\n[gold]화살[/gold]을 [gold]발사[/gold]합니다.",
     "cost": 0,
