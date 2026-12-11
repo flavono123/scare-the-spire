@@ -1100,8 +1100,9 @@ function DeathScene({
 function GameOverPanel({ children }: { children: React.ReactNode }) {
   return (
     <HudSafe>
+      {/* Game chrome: a .dark island, so light mode's ink tokens never paint onto the popup art. */}
       <div
-        className="relative flex w-full max-w-sm flex-col items-center gap-2 px-8 py-8"
+        className="dark relative flex w-full max-w-sm flex-col items-center gap-2 px-8 py-8"
         style={{ backgroundImage: `url(${CONFIRM_POPUP})`, backgroundSize: "100% 100%" }}
       >
         {children}

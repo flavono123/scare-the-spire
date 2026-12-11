@@ -30,7 +30,7 @@ function Field({ label, lines, onFocusLines, children }: { label: string; lines?
       onFocus={() => (lines ? onFocusLines?.(lines) : undefined)}
       onBlur={() => onFocusLines?.(null)}
     >
-      <span className="truncate font-game-text text-xs text-gray-400">{label}</span>
+      <span className="truncate font-game-text text-xs text-gray-400 light:text-muted-foreground">{label}</span>
       {children}
     </label>
   );
@@ -65,7 +65,7 @@ function NumberField({ label, value, range, onChange, lines, onFocusLines }: {
           if (draft !== null) onChange(Number(draft));
           setDraft(null);
         }}
-        className="w-full rounded-md border border-border bg-black/40 px-2 py-1 font-game-title text-base text-[#fff6e2] outline-none focus:border-primary/60 disabled:opacity-50"
+        className="w-full rounded-md border border-border bg-black/40 px-2 py-1 font-game-title text-base text-[#fff6e2] outline-none focus:border-primary/60 disabled:opacity-50 light:bg-background light:text-foreground"
       />
     </Field>
   );
@@ -90,7 +90,7 @@ function Choice<T extends string | number>({ label, value, options, onChange, di
             disabled={disabled}
             aria-pressed={value === option.value}
             onClick={() => onChange(option.value)}
-            className={`${filterButtonClass(value === option.value)} border border-white/10 disabled:opacity-40`}
+            className={`${filterButtonClass(value === option.value)} border border-white/10 disabled:opacity-40 light:border-border`}
           >
             {option.label}
           </button>
@@ -140,10 +140,10 @@ export function Sts1ScoreCalculator({
     { key: "pauper", id: "Pauper", victoryOnly: true },
   ];
   return (
-    <section className="mb-6 rounded-lg border border-white/10 bg-black/50 px-5 py-4" data-sts1-score-calculator="">
+    <section className="mb-6 rounded-lg border border-white/10 bg-black/50 px-5 py-4 light:border-border light:bg-card" data-sts1-score-calculator="">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-game-title text-lg font-bold text-[#efc851]">{text.title}</h2>
-        <button type="button" onClick={() => setInput(STS1_SCORE_DEFAULTS)} className="rounded-md border border-white/15 px-2 py-0.5 font-game-text text-xs text-gray-300 hover:text-white">
+        <h2 className="font-game-title text-lg font-bold text-[#efc851] light:text-primary">{text.title}</h2>
+        <button type="button" onClick={() => setInput(STS1_SCORE_DEFAULTS)} className="rounded-md border border-white/15 px-2 py-0.5 font-game-text text-xs text-gray-300 hover:text-white light:border-border light:hover:text-foreground">
           {text.reset}
         </button>
       </div>
@@ -220,24 +220,24 @@ export function Sts1ScoreCalculator({
                 onClick={() => update({ [toggle.key]: !input[toggle.key] })}
                 onFocus={() => onFocusLines?.([toggle.id])}
                 onBlur={() => onFocusLines?.(null)}
-                className={`${filterButtonClass(Boolean(input[toggle.key]))} border border-white/10 disabled:opacity-40`}
+                className={`${filterButtonClass(Boolean(input[toggle.key]))} border border-white/10 disabled:opacity-40 light:border-border`}
               >
                 {name(toggle.id)}
               </button>
             ))}
           </div>
-          <p className="font-game-text text-[11px] text-gray-500">{text.note}</p>
+          <p className="font-game-text text-[11px] text-gray-500 light:text-muted-foreground">{text.note}</p>
         </div>
-        <div className="flex flex-col rounded-md border border-white/10 bg-black/40 px-4 py-3">
+        <div className="flex flex-col rounded-md border border-white/10 bg-black/40 px-4 py-3 light:border-border light:bg-muted/40">
           <ul className="flex-1 space-y-0.5">
             {lines.filter((line) => line.points !== 0).map((line) => (
               <li key={line.key} className="flex justify-between gap-2 font-game-text text-xs text-gray-300">
                 <span className="truncate">{lineName(line.key)}</span>
-                <span className="text-[#efc851]">{line.points > 0 ? `+${line.points}` : line.points}</span>
+                <span className="text-[#efc851] light:text-primary">{line.points > 0 ? `+${line.points}` : line.points}</span>
               </li>
             ))}
           </ul>
-          <div className="mt-3 border-t border-white/10 pt-2 text-right font-game-title text-2xl text-[#efc851] [text-shadow:0_2px_0_#000]" data-sts1-score-total={total}>
+          <div className="mt-3 border-t border-white/10 pt-2 text-right font-game-title text-2xl text-[#efc851] [text-shadow:0_2px_0_#000] light:border-border light:text-primary light:[text-shadow:none]" data-sts1-score-total={total}>
             {scoreLabels.title}: {total}
           </div>
         </div>

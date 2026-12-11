@@ -517,7 +517,7 @@ function RunScoreChip({ run, playerId, serviceLocale }: { run: ReplayRun; player
       <span className="font-bold tabular-nums">{score.total}</span>
       {open ? (
         <PortaledHoverTipLayer pin="top-left">
-          <div className="w-72 rounded-lg border border-white/10 bg-zinc-950/95 px-4 py-3 shadow-xl">
+          <div className="dark w-72 rounded-lg border border-white/10 bg-zinc-950/95 px-4 py-3 shadow-xl">
             <Sts2ScoreBreakdown lines={score.lines} total={score.total} texts={texts} totalLabel={label} />
           </div>
         </PortaledHoverTipLayer>
