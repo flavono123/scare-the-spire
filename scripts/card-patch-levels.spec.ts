@@ -1,49 +1,46 @@
 /**
  * Patch note card tips play base as-is -> to-be, then upgraded as-is -> to-be, keeping only
- * the level the patch changed, and paint the numbers it moved.
- * Run: npx tsx scripts/card-patch-tones.spec.ts
+ * the level whose card face (text, cost, keywords) the patch changed.
+ * Run: npx tsx scripts/card-patch-levels.spec.ts
  */
 import assert from "node:assert/strict";
-import { cardPatchChangedLevels, cardPatchTones, renderCardDescription } from "../src/lib/codex-card-description";
+import { cardPatchChangedLevels } from "../src/lib/codex-card-description";
 import { getCodexCards } from "../src/lib/codex-data";
-import { versionCodexEntity } from "../src/lib/codex-versioning";
+import { compareVersions, latestPatchVersion, reconstructEntityAtVersion } from "../src/lib/entity-versioning";
 import { getEntityVersionDiffs, getSTS2Patches } from "../src/lib/data";
 
-const flat = (text: string) => text.replace(/\s+/g, " ");
-
 async function main() {
-  const [cards, versionDiffs, patches] = await Promise.all([getCodexCards(), getEntityVersionDiffs("kor"), getSTS2Patches()]);
-  const pair = (id: string) => {
-    const toBe = cards.find((item) => item.id === id)!;
-    const asIs = versionCodexEntity(toBe, "card", { currentVersion: "0.115.0", versionDiffs, patches, selectedVersion: "0.114.0" })!;
-    const toBeText = (level: number) => flat(renderCardDescription(toBe, { upgradeLevel: level, patchTones: cardPatchTones(asIs, toBe, level) }));
-    return { levels: cardPatchChangedLevels(asIs, toBe), toBeText };
+  const [cards, versionDiffs, patches] = await Promise.all([
+    getCodexCards({ includeDeprecated: true }),
+    getEntityVersionDiffs("kor"),
+    getSTS2Patches(),
+  ]);
+  // The tip compares a patch with the build before it on the same channel, as the renderer does.
+  const levels = (id: string, version: string) => {
+    const patch = patches.find((item) => item.version === version)!;
+    const earlier = patches.filter((item) => compareVersions(item.version, version) < 0);
+    const previous = latestPatchVersion(earlier.filter((item) => item.channel === patch.channel)) || latestPatchVersion(earlier);
+    const card = cards.find((item) => item.id === id)!;
+    const at = (target: string) => reconstructEntityAtVersion(card, "card", target, "0.115.0", versionDiffs, patches);
+    return cardPatchChangedLevels(at(previous), at(version));
   };
 
-  // Only the upgrade moved (1 -> 2 cards): only the upgraded pair plays.
-  const sculpting = pair("SCULPTING_STRIKE");
-  assert.deepEqual(sculpting.levels, [1]);
-  assert.match(sculpting.toBeText(1), /카드 \[green\]2\[\/green\]장에/);
+  // Only the upgrade moved (1 -> 2 cards).
+  assert.deepEqual(levels("SCULPTING_STRIKE", "0.115.0"), [1]);
+  // The base fell to 12 while the upgrade stays 14.
+  assert.deepEqual(levels("HOBBLING_SHOT", "0.115.0"), [0]);
+  // Both rose.
+  assert.deepEqual(levels("BLIGHT_STRIKE", "0.115.0"), [0, 1]);
+  // Base text changed, and the upgrade now lowers cost instead of adding energy.
+  assert.deepEqual(levels("YAH", "0.115.0"), [0, 1]);
+  // Cost and keywords count: Locked In now costs 0 with Exhaust; its upgrade reads as before.
+  assert.deepEqual(levels("LOCKED_IN", "0.115.0"), [0]);
+  // 16 -> 15 Block with the upgrade +4 -> +5: Reflect+ still reads 20.
+  assert.deepEqual(levels("REFLECT", "0.107.0"), [0]);
+  // A var rename with the same text (Repeat -> HitCount) shows nothing.
+  assert.deepEqual(levels("PECK", "0.113.0"), []);
 
-  // The base fell, the upgrade stayed: only the base pair plays, in red.
-  const hobbling = pair("HOBBLING_SHOT");
-  assert.deepEqual(hobbling.levels, [0]);
-  assert.match(hobbling.toBeText(0), /피해를 \[red\]12\[\/red\]/);
-
-  // Both rose: all four steps play.
-  const blight = pair("BLIGHT_STRIKE");
-  assert.deepEqual(blight.levels, [0, 1]);
-  assert.match(blight.toBeText(0), /\[green\]9\[\/green\]/);
-  assert.match(blight.toBeText(1), /\[green\]11\[\/green\]/);
-
-  // Cost and keywords count: Locked In now costs 0 with Exhaust, its upgrade (cost 0, no Exhaust) is as before.
-  assert.deepEqual(pair("LOCKED_IN").levels, [0]);
-
-  // Unpainted cards read as before.
-  const strike = cards.find((card) => card.id === "STRIKE_IRONCLAD")!;
-  assert.equal(renderCardDescription(strike, { patchTones: {} }), renderCardDescription(strike));
-
-  console.log("card-patch-tones.spec.ts: ok");
+  console.log("card-patch-levels.spec.ts: ok");
 }
 
 main().catch((error) => {

@@ -16,6 +16,7 @@ import { cacheBustSts2ImageUrl } from "@/lib/sts2-image-cache";
 import type { ServiceLocale } from "@/lib/i18n";
 import { getCodexServiceMessages } from "@/lib/codex-service";
 import { CodexCard } from "@/lib/codex-types";
+import { getCardDisplayImageUrl } from "@/lib/codex-card-description";
 import {
   getCardMaxUpgradeLevel,
   hasCardUpgrade,
@@ -23,7 +24,6 @@ import {
   renderCardDescription,
   type EnchantVarMod,
 } from "./codex-description";
-import type { CardPatchTones } from "@/lib/codex-card-description";
 import {
   TITLE_OUTLINE_COLOR,
   ENERGY_OUTLINE_COLOR,
@@ -429,18 +429,6 @@ function AfflictionCardOverlay({ afflictionId }: { afflictionId: string | null |
   );
 }
 
-function getCardDisplayImageUrl(
-  card: CodexCard,
-  upgradeLevel: number,
-  showBeta: boolean,
-): string | null {
-  if (showBeta && card.betaImageUrl) return card.betaImageUrl;
-  const upgradeImages = card.specialUpgrade?.imageUrls;
-  if (upgradeLevel > 0 && upgradeImages?.length) {
-    return upgradeImages[Math.min(upgradeLevel, upgradeImages.length - 1)];
-  }
-  return card.imageUrl ?? card.betaImageUrl ?? null;
-}
 
 // =============================================================================
 // Fonts
@@ -734,8 +722,6 @@ interface CardTileProps {
   titleContent?: ReactNode;
   /** Replaces the rendered description while preserving the game card frame and keywords. */
   descriptionContent?: ReactNode;
-  /** Patch note tips: numbers this patch moved, green when buffed and red when nerfed. */
-  patchTones?: CardPatchTones;
   /**
    * Masks the plain description in place, so its layout stays the card's own.
    * `text` renders each text run by slot (`d<part index>`, `k:<keyword>`);
@@ -797,7 +783,6 @@ export const CardTile = memo(function CardTile({
   interactive = true,
   titleContent,
   descriptionContent,
-  patchTones,
   descriptionMask,
   layerFilterSuffix,
   artContent,
@@ -887,11 +872,10 @@ export const CardTile = memo(function CardTile({
     enchantStatMod &&
       (enchantStatMod.damageAdd || enchantStatMod.damageMultiplier || enchantStatMod.blockAdd)
   );
-  const descText = isUpgraded || hasEnchantStat || patchTones
+  const descText = isUpgraded || hasEnchantStat
     ? renderCardDescription(card, {
         upgradeLevel: effectiveUpgradeLevel,
         enchantMod: hasEnchantStat ? enchantStatMod : null,
-        patchTones,
       })
     : card.description;
   const descParts = parseDescription(descText);

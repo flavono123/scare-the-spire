@@ -1082,8 +1082,11 @@
   animation: version-dissolve-to-be var(--version-dissolve-cycle) linear infinite;
 }
 
+/* The spec this patch retired reads a step back, far lighter than a deprecated entry
+   (opacity 50% + full grayscale): no transparency, so the plus-lighter sum stays opaque. */
 .version-dissolve-tip > [data-version-as-is] {
   animation-name: version-dissolve-as-is;
+  filter: grayscale(0.45) brightness(0.82);
 }
 
 /* 0.7 s as-is, 0.3 s dissolve, 1.7 s to-be, 0.3 s dissolve back (of 3 s). */

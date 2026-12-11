@@ -106,8 +106,6 @@ interface RenderCardOptions {
   upgrade?: boolean;
   upgradeLevel?: number;
   enchantMod?: EnchantVarMod | null;
-  /** Patch note tips: numbers this patch moved, green when buffed and red when nerfed. */
-  patchTones?: CardPatchTones;
 }
 
 function findVarKey(vars: Record<string, number>, name: string): string | undefined {
@@ -330,8 +328,6 @@ export function renderCardDescription(
     if (!key) return match;
     const val = String(finalVars[key]);
     const lk = key.toLowerCase();
-    const patchTone = options.patchTones?.[lk];
-    if (patchTone) return patchTone === "buff" ? `[green]${val}[/green]` : `[red]${val}[/red]`;
     if (enchantChanged.has(lk)) return `[purple]${val}[/purple]`;
     if (upgradeChanged.has(lk)) return `[green]${val}[/green]`;
     return match;
@@ -343,34 +339,18 @@ export function renderCardDescription(
   );
 }
 
-export type CardPatchTone = "buff" | "nerf";
-/** Lower-case var key -> which way a patch moved it, at one upgrade level (patch note tips). */
-export type CardPatchTones = Record<string, CardPatchTone>;
-
-// Card vars where a larger number costs the player (self HP loss, Fool's own Sadness, Star cost...).
-const COSTLY_CARD_VARS = new Set(["hploss", "sadness", "playerstrengthloss", "enemystrength", "starcost"]);
-
-function patchTone(key: string, before: number | undefined, after: number | undefined): CardPatchTone | undefined {
-  if (typeof before !== "number" || typeof after !== "number" || before === after) return undefined;
-  return (after > before) !== COSTLY_CARD_VARS.has(key.toLowerCase()) ? "buff" : "nerf";
-}
-
-/** The numbers this patch moved on the card at one upgrade level, and which way. */
-export function cardPatchTones(asIs: CodexCard, toBe: CodexCard, upgradeLevel: number): CardPatchTones {
-  const rawAfter = toBe.descriptionRaw;
-  if (!rawAfter) return {};
-  const rawBefore = asIs.descriptionRaw ?? rawAfter;
-  const after = cardVarsAtLevel(toBe, rawAfter, upgradeLevel).vars;
-  const beforeVars = cardVarsAtLevel(asIs, rawBefore, upgradeLevel).vars;
-  // A var the old text did not template kept the base value (v0.114.0 Sculpting Strike always meant 1 card).
-  const untemplated = cardVarsAtLevel(toBe, rawAfter, 0).vars;
-  const tones: CardPatchTones = {};
-  for (const key of getTemplateVarKeys(rawAfter, after)) {
-    const beforeKey = findVarKey(beforeVars, key);
-    const tone = patchTone(key, beforeKey ? beforeVars[beforeKey] : untemplated[key], after[key]);
-    if (tone) tones[key.toLowerCase()] = tone;
+/** The portrait a card tile shows at an upgrade level (special upgrades swap art per level). */
+export function getCardDisplayImageUrl(
+  card: CodexCard,
+  upgradeLevel: number,
+  showBeta: boolean,
+): string | null {
+  if (showBeta && card.betaImageUrl) return card.betaImageUrl;
+  const upgradeImages = card.specialUpgrade?.imageUrls;
+  if (upgradeLevel > 0 && upgradeImages?.length) {
+    return upgradeImages[Math.min(upgradeLevel, upgradeImages.length - 1)];
   }
-  return tones;
+  return card.imageUrl ?? card.betaImageUrl ?? null;
 }
 
 /** Everything a card tile shows at one upgrade level, to tell which level a patch changed. */
@@ -384,16 +364,18 @@ function cardFaceAtLevel(card: CodexCard, upgradeLevel: number): string {
     card.isXStarCost ? "X" : upgraded && typeof starUpgrade === "number" ? starUpgrade : card.starCost,
     getCardDisplayKeywords(card, { upgradeLevel: level }),
     upgraded,
-    card.name, card.type, card.rarity, card.color, card.visualColor, card.imageUrl, card.betaImageUrl,
+    card.specialUpgrade?.titles?.filter((title) => level >= title.minLevel).at(-1)?.name ?? card.name,
+    card.type, card.rarity, card.color, card.visualColor, getCardDisplayImageUrl(card, level, false),
+    Boolean(card.deprecated),
   ]);
 }
 
 /**
  * Upgrade levels (0 base, 1 upgraded) whose card reads differently after the patch, so a patch
  * note tip plays only the pair that moved: Sculpting Strike's 1 -> 2 cards plays the upgraded pair.
+ * Empty when the tile reads the same (an English-only text fix seen in Korean, a var rename).
  */
 export function cardPatchChangedLevels(asIs: CodexCard, toBe: CodexCard): number[] {
   const levels = hasCardUpgrade(asIs) || hasCardUpgrade(toBe) ? [0, 1] : [0];
-  const changed = levels.filter((level) => cardFaceAtLevel(asIs, level) !== cardFaceAtLevel(toBe, level));
-  return changed.length ? changed : [0];
+  return levels.filter((level) => cardFaceAtLevel(asIs, level) !== cardFaceAtLevel(toBe, level));
 }

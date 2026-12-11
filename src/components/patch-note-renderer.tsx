@@ -14,7 +14,7 @@ import {
   EFFECT_CLASSES,
 } from "@/components/rich-text";
 import type { CodexCard, CodexKeyword, CodexCharacter, CodexRelic, CodexPotion, CodexPower, CodexEnchantment, CodexAffliction, CodexEvent, CodexMonster, CodexEncounter, CodexAncient, CodexEpoch, CodexModifier, CodexAscension, CodexBlitzEntry, CodexDominion, CodexPet, DamageValue, MonsterMove } from "@/lib/codex-types";
-import { cardPatchChangedLevels, cardPatchTones, type CardPatchTones } from "@/lib/codex-card-description";
+import { cardPatchChangedLevels } from "@/lib/codex-card-description";
 import { RELIC_RARITY_LABELS, POOL_LABELS, POTION_RARITY_CONFIG, MONSTER_TYPE_CONFIG, ENCOUNTER_ROOM_TYPE_CONFIG, EVENT_ACT_CONFIG, EVENT_ACT_UNKNOWN, getCharacterColor, type RelicFilterPool } from "@/lib/codex-types";
 import type { CodexGameUiLabels } from "@/lib/codex-game-ui";
 import { buildCompendiumResourceHref } from "@/lib/compendium-resource-links";
@@ -99,8 +99,6 @@ export interface EntityInfo {
   color: string; // card color or pool
   type: EntityType;
   cardPreviewUpgradeLevel?: number; // Patch-note token explicitly refers to an upgraded card, e.g. Largesse+.
-  /** Patch note tips: numbers this patch moved, painted green (buff) or red (nerf). */
-  cardPreviewPatchTones?: CardPatchTones;
   cardPreviewVariant?: string; // Mad Science variant the patch line names, e.g. attack_violence.
   /** History Course / in-run copy: enchantment painted onto the hover CardTile. */
   cardPreviewEnchantment?: {
@@ -368,7 +366,6 @@ function EntityCardHoverPreview({
       enchantRemovedKeywords={enchant?.enchantRemovedKeywords}
       descriptionSuffix={enchant?.descriptionSuffix}
       enchantStatMod={enchant?.enchantStatMod}
-      patchTones={entity.cardPreviewPatchTones}
     />
   );
 
@@ -759,7 +756,6 @@ function LocalizedEntityPreview({
                 upgradeLevel={target.cardPreviewUpgradeLevel}
                 showBeta={false}
                 interactive={false}
-                patchTones={target.cardPreviewPatchTones}
               />
             </div>
           ) : (
@@ -1155,7 +1151,7 @@ const keepContent = (content: ReactNode) => content;
 /**
  * The as-is/to-be pairs a patch note tip dissolves through, or null when the patch did not change it.
  * A plain card plays base, then upgraded, keeping only the level whose card the patch changed
- * (cost, keywords and text included), and paints the numbers it moved. An explicit upgraded token
+ * (cost, keywords and text included); a card that reads the same keeps one still tip. An explicit upgraded token
  * (Largesse+) and enchanted copies keep their single pair.
  */
 function patchDissolvePairs(asIs: EntityInfo | null, toBe: EntityInfo): Array<[EntityInfo, EntityInfo]> | null {
@@ -1163,9 +1159,11 @@ function patchDissolvePairs(asIs: EntityInfo | null, toBe: EntityInfo): Array<[E
   const plainCard = (entity: EntityInfo): entity is EntityInfo & { cardData: CodexCard } =>
     Boolean(entity.type === "card" && entity.cardData && !entity.cardPreviewUpgradeLevel && !entity.cardPreviewEnchantment);
   if (!plainCard(asIs) || !plainCard(toBe)) return [[asIs, toBe]];
-  return cardPatchChangedLevels(asIs.cardData, toBe.cardData).map((level) => [
+  const levels = cardPatchChangedLevels(asIs.cardData, toBe.cardData);
+  if (!levels.length) return null;
+  return levels.map((level) => [
     { ...asIs, cardPreviewUpgradeLevel: level },
-    { ...toBe, cardPreviewUpgradeLevel: level, cardPreviewPatchTones: cardPatchTones(asIs.cardData, toBe.cardData, level) },
+    { ...toBe, cardPreviewUpgradeLevel: level },
   ]);
 }
 
