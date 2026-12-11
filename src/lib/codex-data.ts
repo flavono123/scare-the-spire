@@ -1439,9 +1439,11 @@ function powerDescriptionText(
   fallbackRaw: string | null,
   fallbackDescription: string,
   vars: Record<string, number | string>,
+  /** The game shows English for a key the locale lacks (LocManager), e.g. v0.115.0 kor COMPOST_POWER. */
+  gamePowersEn: GameLocalizationTable = gamePowers,
 ): { raw: string; description: string } {
-  const description = gameText(gamePowers, `${l10nBase}.description`, fallbackDescription);
-  const smartDescription = gamePowers[`${l10nBase}.smartDescription`]?.replace("{OwnerName}'s[/gold]의", "{OwnerName}[/gold]의");
+  const description = gameText(gamePowers, `${l10nBase}.description`, gamePowersEn[`${l10nBase}.description`] ?? fallbackDescription);
+  const smartDescription = (gamePowers[`${l10nBase}.smartDescription`] ?? gamePowersEn[`${l10nBase}.smartDescription`])?.replace("{OwnerName}'s[/gold]의", "{OwnerName}[/gold]의");
   // The stored raw text only helps when it names the owner; one with the same {OwnerName} is just an older copy.
   if (smartDescription && (!smartDescription.includes("{OwnerName}") || vars.OwnerName || !fallbackRaw || fallbackRaw.includes("{OwnerName}"))) {
     return { raw: smartDescription, description: bakeDescription(description, vars) };
@@ -1471,6 +1473,7 @@ function mapPower(
     fallbackPower.description_raw ?? fallbackPower.description,
     fallbackPower.description,
     vars,
+    gamePowersEn,
   );
   const powerTextEn = powerDescriptionText(
     gamePowersEn,

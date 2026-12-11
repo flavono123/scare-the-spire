@@ -78,7 +78,9 @@ def card_pools(src: Path) -> dict[str, str]:
 
 
 def loc(lang: str, table: str) -> dict[str, str]:
-    return json.loads((DATA / "localization" / lang / f"{table}.json").read_text(encoding="utf-8"))
+    """A locale's table over English: the game shows English for a key the locale lacks (LocManager), e.g. v0.115.0 kor COMPOST.description."""
+    read = lambda code: json.loads((DATA / "localization" / code / f"{table}.json").read_text(encoding="utf-8"))
+    return read(lang) if lang == "eng" else {**read("eng"), **read(lang)}
 
 
 def title(cards_loc: dict, cid: str, text: str) -> str | None:

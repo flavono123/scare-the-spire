@@ -35011,12 +35011,12 @@
       {
         "field": "description",
         "before": "적이 죽을 때마다,\n모든 플레이어가\n[energy:1]를 얻습니다.",
-        "after": ""
+        "after": "Whenever ANYONE dies, ALL players gain [energy:1]."
       },
       {
         "field": "descriptionRaw",
         "before": "적이 죽을 때마다,\n모든 플레이어가\n{Energy:energyIcons()}를 얻습니다.",
-        "after": ""
+        "after": "Whenever ANYONE dies, ALL players gain {Energy:energyIcons()}."
       }
     ],
     "date": "2026-12-11",
