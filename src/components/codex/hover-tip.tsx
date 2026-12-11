@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import Image from "@/components/ui/static-image";
 import { cacheBustSts2ImageUrl } from "@/lib/sts2-image-cache";
 import { cn } from "@/lib/utils";
@@ -155,13 +155,18 @@ export { GameHoverTip as HoverTip };
 
 /**
  * Patch notes only: the tip before the patch dissolves into the tip after it, on a loop.
- * Both layers share one grid cell so the tip keeps the larger size; timing lives in globals.css.
+ * Cards may pass two pairs (base, then upgraded), played one after the other.
+ * Every layer shares one grid cell so the tip keeps the largest size; timing lives in globals.css.
  */
-export function VersionDissolveHoverTip({ asIs, toBe }: { asIs: ReactNode; toBe: ReactNode }) {
+export function VersionDissolveHoverTip({ pairs }: { pairs: Array<{ asIs: ReactNode; toBe: ReactNode }> }) {
   return (
-    <span className="version-dissolve-tip">
-      <span data-version-as-is aria-hidden>{asIs}</span>
-      <span data-version-to-be>{toBe}</span>
+    <span className="version-dissolve-tip" data-version-pairs={pairs.length}>
+      {pairs.map((pair, index) => (
+        <Fragment key={index}>
+          <span data-version-as-is data-version-pair={index} aria-hidden>{pair.asIs}</span>
+          <span data-version-to-be data-version-pair={index} aria-hidden={index > 0 || undefined}>{pair.toBe}</span>
+        </Fragment>
+      ))}
     </span>
   );
 }

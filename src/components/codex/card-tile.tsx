@@ -23,7 +23,7 @@ import {
   renderCardDescription,
   type EnchantVarMod,
 } from "./codex-description";
-import { renderCardPatchNotation, type CardPatchNotationTones } from "@/lib/codex-card-description";
+import type { CardPatchTones } from "@/lib/codex-card-description";
 import {
   TITLE_OUTLINE_COLOR,
   ENERGY_OUTLINE_COLOR,
@@ -734,8 +734,8 @@ interface CardTileProps {
   titleContent?: ReactNode;
   /** Replaces the rendered description while preserving the game card frame and keywords. */
   descriptionContent?: ReactNode;
-  /** Patch note tips: the base card's numbers as base(upgraded), painted where the patch moved them. */
-  patchNotation?: CardPatchNotationTones;
+  /** Patch note tips: numbers this patch moved, green when buffed and red when nerfed. */
+  patchTones?: CardPatchTones;
   /**
    * Masks the plain description in place, so its layout stays the card's own.
    * `text` renders each text run by slot (`d<part index>`, `k:<keyword>`);
@@ -797,7 +797,7 @@ export const CardTile = memo(function CardTile({
   interactive = true,
   titleContent,
   descriptionContent,
-  patchNotation,
+  patchTones,
   descriptionMask,
   layerFilterSuffix,
   artContent,
@@ -887,14 +887,13 @@ export const CardTile = memo(function CardTile({
     enchantStatMod &&
       (enchantStatMod.damageAdd || enchantStatMod.damageMultiplier || enchantStatMod.blockAdd)
   );
-  const descText = isUpgraded || hasEnchantStat
+  const descText = isUpgraded || hasEnchantStat || patchTones
     ? renderCardDescription(card, {
         upgradeLevel: effectiveUpgradeLevel,
         enchantMod: hasEnchantStat ? enchantStatMod : null,
+        patchTones,
       })
-    : patchNotation
-      ? renderCardPatchNotation(card, patchNotation)
-      : card.description;
+    : card.description;
   const descParts = parseDescription(descText);
   // 인챈트 추가 텍스트 — 분홍 baseline + 안의 모든 색을 분홍 통일.
   const suffixParts = descriptionSuffix

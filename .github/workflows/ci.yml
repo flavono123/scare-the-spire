@@ -54,7 +54,7 @@ jobs:
 
       - run: npx tsx scripts/nav-visits.spec.ts
 
-      - run: npx tsx scripts/card-patch-notation.spec.ts
+      - run: npx tsx scripts/card-patch-tones.spec.ts
 
       - run: pnpm test:api
 

@@ -14,7 +14,7 @@ import {
   EFFECT_CLASSES,
 } from "@/components/rich-text";
 import type { CodexCard, CodexKeyword, CodexCharacter, CodexRelic, CodexPotion, CodexPower, CodexEnchantment, CodexAffliction, CodexEvent, CodexMonster, CodexEncounter, CodexAncient, CodexEpoch, CodexModifier, CodexAscension, CodexBlitzEntry, CodexDominion, CodexPet, DamageValue, MonsterMove } from "@/lib/codex-types";
-import { cardPatchNotationTones, type CardPatchNotationTones } from "@/lib/codex-card-description";
+import { cardPatchChangedLevels, cardPatchTones, type CardPatchTones } from "@/lib/codex-card-description";
 import { RELIC_RARITY_LABELS, POOL_LABELS, POTION_RARITY_CONFIG, MONSTER_TYPE_CONFIG, ENCOUNTER_ROOM_TYPE_CONFIG, EVENT_ACT_CONFIG, EVENT_ACT_UNKNOWN, getCharacterColor, type RelicFilterPool } from "@/lib/codex-types";
 import type { CodexGameUiLabels } from "@/lib/codex-game-ui";
 import { buildCompendiumResourceHref } from "@/lib/compendium-resource-links";
@@ -99,8 +99,8 @@ export interface EntityInfo {
   color: string; // card color or pool
   type: EntityType;
   cardPreviewUpgradeLevel?: number; // Patch-note token explicitly refers to an upgraded card, e.g. Largesse+.
-  /** Patch note tips: numbers as base(upgraded), painted where the patch moved them. */
-  cardPreviewPatchNotation?: CardPatchNotationTones;
+  /** Patch note tips: numbers this patch moved, painted green (buff) or red (nerf). */
+  cardPreviewPatchTones?: CardPatchTones;
   cardPreviewVariant?: string; // Mad Science variant the patch line names, e.g. attack_violence.
   /** History Course / in-run copy: enchantment painted onto the hover CardTile. */
   cardPreviewEnchantment?: {
@@ -368,7 +368,7 @@ function EntityCardHoverPreview({
       enchantRemovedKeywords={enchant?.enchantRemovedKeywords}
       descriptionSuffix={enchant?.descriptionSuffix}
       enchantStatMod={enchant?.enchantStatMod}
-      patchNotation={entity.cardPreviewPatchNotation}
+      patchTones={entity.cardPreviewPatchTones}
     />
   );
 
@@ -603,9 +603,9 @@ function LocalizedEntityPreview({
     () => patchAsIsEntity(entity, patchVersion, currentVersion, versionDiffs, patches),
     [currentVersion, entity, patchVersion, patches, versionDiffs],
   );
-  const [asIsEntity, previewTipEntity] = useMemo(
-    () => withCardPatchNotation(asIsVersionEntity, previewEntity, Boolean(patchVersion)),
-    [asIsVersionEntity, patchVersion, previewEntity],
+  const dissolvePairs = useMemo(
+    () => patchDissolvePairs(asIsVersionEntity, previewEntity),
+    [asIsVersionEntity, previewEntity],
   );
   const isPendingCompendium = previewEntity.availability === "pending-compendium";
   const staticPreview = staticHoverPreviews && !useTapPreview && !forceShow;
@@ -759,7 +759,7 @@ function LocalizedEntityPreview({
                 upgradeLevel={target.cardPreviewUpgradeLevel}
                 showBeta={false}
                 interactive={false}
-                patchNotation={target.cardPreviewPatchNotation}
+                patchTones={target.cardPreviewPatchTones}
               />
             </div>
           ) : (
@@ -1135,15 +1135,17 @@ function LocalizedEntityPreview({
           </GameResourcePreview>,
         )
       )}
-      {showResolvedPreview && (asIsEntity
+      {showResolvedPreview && (dissolvePairs
         ? renderTooltip(
           <VersionDissolveHoverTip
-            asIs={tipBodies(asIsEntity, keepContent)}
-            toBe={tipBodies(previewTipEntity, keepContent)}
+            pairs={dissolvePairs.map(([asIs, toBe]) => ({
+              asIs: tipBodies(asIs, keepContent),
+              toBe: tipBodies(toBe, keepContent),
+            }))}
           />,
           previewEntity.type === "card" ? "card" : "box",
         )
-        : tipBodies(previewTipEntity, renderTooltip))}
+        : tipBodies(previewEntity, renderTooltip))}
     </span>
   );
 }
@@ -1151,23 +1153,20 @@ function LocalizedEntityPreview({
 const keepContent = (content: ReactNode) => content;
 
 /**
- * A patch note's base-card tip writes base(upgraded) like the notes, so a change that only moves the
- * upgrade (Sculpting Strike 1 -> 2 cards) shows; the to-be layer paints what this patch moved.
- * An explicit upgraded token (Largesse+) and enchanted copies keep their own text.
+ * The as-is/to-be pairs a patch note tip dissolves through, or null when the patch did not change it.
+ * A plain card plays base, then upgraded, keeping only the level whose card the patch changed
+ * (cost, keywords and text included), and paints the numbers it moved. An explicit upgraded token
+ * (Largesse+) and enchanted copies keep their single pair.
  */
-function withCardPatchNotation(
-  asIs: EntityInfo | null,
-  toBe: EntityInfo,
-  inPatchNotes: boolean,
-): [EntityInfo | null, EntityInfo] {
-  const plainCard = (entity: EntityInfo | null): entity is EntityInfo & { cardData: CodexCard } =>
-    Boolean(entity?.type === "card" && entity.cardData && !entity.cardPreviewUpgradeLevel && !entity.cardPreviewEnchantment);
-  if (!inPatchNotes || !plainCard(toBe)) return [asIs, toBe];
-  const asIsCard = plainCard(asIs) ? asIs : null;
-  return [
-    asIsCard ? { ...asIsCard, cardPreviewPatchNotation: {} } : asIs,
-    { ...toBe, cardPreviewPatchNotation: asIsCard ? cardPatchNotationTones(asIsCard.cardData, toBe.cardData) : {} },
-  ];
+function patchDissolvePairs(asIs: EntityInfo | null, toBe: EntityInfo): Array<[EntityInfo, EntityInfo]> | null {
+  if (!asIs) return null;
+  const plainCard = (entity: EntityInfo): entity is EntityInfo & { cardData: CodexCard } =>
+    Boolean(entity.type === "card" && entity.cardData && !entity.cardPreviewUpgradeLevel && !entity.cardPreviewEnchantment);
+  if (!plainCard(asIs) || !plainCard(toBe)) return [[asIs, toBe]];
+  return cardPatchChangedLevels(asIs.cardData, toBe.cardData).map((level) => [
+    { ...asIs, cardPreviewUpgradeLevel: level },
+    { ...toBe, cardPreviewUpgradeLevel: level, cardPreviewPatchTones: cardPatchTones(asIs.cardData, toBe.cardData, level) },
+  ]);
 }
 
 // Tips drawn from versioned data; the others render current data, so both layers would match.

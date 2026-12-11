@@ -3,6 +3,7 @@
 
 import { bakeDescription, withLibraryCalculatedVars } from "@/lib/codex-bake";
 import type { CodexCard } from "@/lib/codex-types";
+import { getCardDisplayKeywords } from "@/lib/sts2-card-keywords";
 
 // =============================================================================
 // Description parsing (BBCode -> structured parts)
@@ -105,6 +106,8 @@ interface RenderCardOptions {
   upgrade?: boolean;
   upgradeLevel?: number;
   enchantMod?: EnchantVarMod | null;
+  /** Patch note tips: numbers this patch moved, green when buffed and red when nerfed. */
+  patchTones?: CardPatchTones;
 }
 
 function findVarKey(vars: Record<string, number>, name: string): string | undefined {
@@ -327,6 +330,8 @@ export function renderCardDescription(
     if (!key) return match;
     const val = String(finalVars[key]);
     const lk = key.toLowerCase();
+    const patchTone = options.patchTones?.[lk];
+    if (patchTone) return patchTone === "buff" ? `[green]${val}[/green]` : `[red]${val}[/red]`;
     if (enchantChanged.has(lk)) return `[purple]${val}[/purple]`;
     if (upgradeChanged.has(lk)) return `[green]${val}[/green]`;
     return match;
@@ -339,8 +344,8 @@ export function renderCardDescription(
 }
 
 export type CardPatchTone = "buff" | "nerf";
-/** Lower-case var key -> which half of base(upgraded) a patch moved, and which way. */
-export type CardPatchNotationTones = Record<string, { base?: CardPatchTone; upgraded?: CardPatchTone }>;
+/** Lower-case var key -> which way a patch moved it, at one upgrade level (patch note tips). */
+export type CardPatchTones = Record<string, CardPatchTone>;
 
 // Card vars where a larger number costs the player (self HP loss, Fool's own Sadness, Star cost...).
 const COSTLY_CARD_VARS = new Set(["hploss", "sadness", "playerstrengthloss", "enemystrength", "starcost"]);
@@ -350,52 +355,45 @@ function patchTone(key: string, before: number | undefined, after: number | unde
   return (after > before) !== COSTLY_CARD_VARS.has(key.toLowerCase()) ? "buff" : "nerf";
 }
 
-/** Base and upgraded values this patch moved between two versions of a card (patch note tips). */
-export function cardPatchNotationTones(asIs: CodexCard, toBe: CodexCard): CardPatchNotationTones {
+/** The numbers this patch moved on the card at one upgrade level, and which way. */
+export function cardPatchTones(asIs: CodexCard, toBe: CodexCard, upgradeLevel: number): CardPatchTones {
   const rawAfter = toBe.descriptionRaw;
   if (!rawAfter) return {};
   const rawBefore = asIs.descriptionRaw ?? rawAfter;
-  const baseAfter = cardVarsAtLevel(toBe, rawAfter, 0).vars;
-  const upAfter = cardVarsAtLevel(toBe, rawAfter, 1).vars;
-  const baseBefore = cardVarsAtLevel(asIs, rawBefore, 0).vars;
-  const upBefore = cardVarsAtLevel(asIs, rawBefore, 1).vars;
-  const tones: CardPatchNotationTones = {};
-  for (const key of getTemplateVarKeys(rawAfter, baseAfter)) {
-    const beforeKey = findVarKey(baseBefore, key);
-    // A var the old text did not template kept the value the new base shows (v0.114.0 Sculpting Strike always meant 1 card).
-    const before = beforeKey ? baseBefore[beforeKey] : baseAfter[key];
-    const beforeUp = beforeKey ? upBefore[beforeKey] : before;
-    const base = patchTone(key, before, baseAfter[key]);
-    const upgraded = patchTone(key, beforeUp, upAfter[key]);
-    if (base || upgraded) tones[key.toLowerCase()] = { base, upgraded };
+  const after = cardVarsAtLevel(toBe, rawAfter, upgradeLevel).vars;
+  const beforeVars = cardVarsAtLevel(asIs, rawBefore, upgradeLevel).vars;
+  // A var the old text did not template kept the base value (v0.114.0 Sculpting Strike always meant 1 card).
+  const untemplated = cardVarsAtLevel(toBe, rawAfter, 0).vars;
+  const tones: CardPatchTones = {};
+  for (const key of getTemplateVarKeys(rawAfter, after)) {
+    const beforeKey = findVarKey(beforeVars, key);
+    const tone = patchTone(key, beforeKey ? beforeVars[beforeKey] : untemplated[key], after[key]);
+    if (tone) tones[key.toLowerCase()] = tone;
   }
   return tones;
 }
 
+/** Everything a card tile shows at one upgrade level, to tell which level a patch changed. */
+function cardFaceAtLevel(card: CodexCard, upgradeLevel: number): string {
+  const level = hasCardUpgrade(card) ? upgradeLevel : 0;
+  const upgraded = level > 0;
+  const starUpgrade = card.upgrade?.starCost ?? card.upgrade?.StarCost;
+  return JSON.stringify([
+    renderCardDescription(card, { upgradeLevel: level }),
+    card.isXCost ? "X" : upgraded && card.upgrade?.cost !== undefined ? card.upgrade.cost : card.cost,
+    card.isXStarCost ? "X" : upgraded && typeof starUpgrade === "number" ? starUpgrade : card.starCost,
+    getCardDisplayKeywords(card, { upgradeLevel: level }),
+    upgraded,
+    card.name, card.type, card.rarity, card.color, card.visualColor, card.imageUrl, card.betaImageUrl,
+  ]);
+}
+
 /**
- * Patch note tips: every templated number as base(upgraded), the notation of the patch notes
- * themselves, so a change that only touches the upgrade shows on the base card. `tones` paints
- * the half a patch moved green (buff) or red (nerf). Text branches stay the base card's.
+ * Upgrade levels (0 base, 1 upgraded) whose card reads differently after the patch, so a patch
+ * note tip plays only the pair that moved: Sculpting Strike's 1 -> 2 cards plays the upgraded pair.
  */
-export function renderCardPatchNotation(card: CodexCard, tones: CardPatchNotationTones = {}): string {
-  const raw = card.descriptionRaw;
-  if (!raw) return card.description;
-  const base = cardVarsAtLevel(card, raw, 0).vars;
-  const upgraded = hasCardUpgrade(card) ? cardVarsAtLevel(card, raw, 1).vars : base;
-  const paint = (text: string, tone?: CardPatchTone) => {
-    if (!tone) return text;
-    const color = tone === "buff" ? "green" : "red";
-    return `[${color}]${text}[/${color}]`;
-  };
-  const notated = raw.replace(/\{(\w+)(?::diff\(\))?\}/g, (match, name: string) => {
-    const key = findVarKey(base, name);
-    if (!key) return match;
-    const tone = tones[key.toLowerCase()];
-    const value = base[key];
-    const upgradedValue = upgraded[key] ?? value;
-    return value === upgradedValue
-      ? paint(String(value), tone?.base ?? tone?.upgraded)
-      : `${paint(String(value), tone?.base)}${paint(`(${upgradedValue})`, tone?.upgraded)}`;
-  });
-  return bakeDescription(notated, { ...base, IfUpgraded: 0 });
+export function cardPatchChangedLevels(asIs: CodexCard, toBe: CodexCard): number[] {
+  const levels = hasCardUpgrade(asIs) || hasCardUpgrade(toBe) ? [0, 1] : [0];
+  const changed = levels.filter((level) => cardFaceAtLevel(asIs, level) !== cardFaceAtLevel(toBe, level));
+  return changed.length ? changed : [0];
 }
