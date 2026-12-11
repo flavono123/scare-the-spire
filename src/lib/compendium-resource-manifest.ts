@@ -159,27 +159,32 @@ function liveCompendiumManifestUrl(): string | null {
   return new URL(PUBLIC_MANIFEST_PATH, origin.endsWith("/") ? origin : `${origin}/`).toString();
 }
 
+/** Outside CI a dead manifest only disables links; a deploy must not ship every patch link as pending. */
+function liveManifestUnavailable(message: string, error?: unknown): CompendiumResourceManifest {
+  if (process.env.CI) throw new Error(`${message}; refusing to build patch pages with every Compendium link pending.`, { cause: error });
+  console.warn(`${message}; disabling patch compendium links.`, ...(error ? [error] : []));
+  return emptyCompendiumResourceManifest();
+}
+
 export async function loadLiveCompendiumResourceManifest(): Promise<CompendiumResourceManifest> {
   const url = liveCompendiumManifestUrl();
   if (!url) {
-    console.warn("PATCH_COMPENDIUM_MANIFEST_SOURCE=live set without NEXT_PUBLIC_SITE_ORIGIN or PATCH_COMPENDIUM_MANIFEST_URL; disabling patch compendium links.");
-    return emptyCompendiumResourceManifest();
+    return liveManifestUnavailable("PATCH_COMPENDIUM_MANIFEST_SOURCE=live set without NEXT_PUBLIC_SITE_ORIGIN or PATCH_COMPENDIUM_MANIFEST_URL");
   }
 
+  // GitHub runners sit on networks the zone's rules challenge (HTTP 403); the deploy smoke secret skips them (infra/cloudflare/waf.tf).
+  const bypass = process.env.CF_SMOKE_BYPASS;
+  let response: Response;
   try {
-    const response = await fetch(url, {
-      headers: { accept: "application/json" },
+    response = await fetch(url, {
+      headers: { accept: "application/json", ...(bypass ? { "x-slseoun-smoke": bypass } : {}) },
       cache: "no-store",
     });
-    if (!response.ok) {
-      console.warn(`Live compendium manifest returned HTTP ${response.status}; disabling patch compendium links.`);
-      return emptyCompendiumResourceManifest();
-    }
-    return await response.json() as CompendiumResourceManifest;
   } catch (error) {
-    console.warn("Failed to read live compendium manifest; disabling patch compendium links.", error);
-    return emptyCompendiumResourceManifest();
+    return liveManifestUnavailable("Failed to read live compendium manifest", error);
   }
+  if (!response.ok) return liveManifestUnavailable(`Live compendium manifest returned HTTP ${response.status}`);
+  return await response.json() as CompendiumResourceManifest;
 }
 
 export async function loadPatchBuildCompendiumResourceManifest(): Promise<CompendiumResourceManifest> {
