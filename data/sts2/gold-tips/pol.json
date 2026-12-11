@@ -238,9 +238,9 @@
   "Bloku": "keyword:BLOCK"
  },
  "card:BLOSSOM_SHOT": {
-  "Koncentrację": "power:STRETCH",
   "Strzałę": "keyword:ARROW",
-  "Wystrzel": null
+  "Wystrzel": null,
+  "Zwinność": "power:STRETCH"
  },
  "card:BLOT_OUT_THE_SKY": {
   "Strzałę": null,
@@ -275,7 +275,7 @@
   "Bloku": "keyword:BLOCK"
  },
  "card:BOUNCE": {
-  "Koncentracji": "power:STRETCH",
+  "Zwinności": "power:STRETCH",
   "ręki": null
  },
  "card:BOUNCING_FLASK": {
@@ -295,7 +295,7 @@
   "Wrażliwości": "power:VULNERABLE"
  },
  "card:BRIGHTEN_UP": {
-  "Radość": "card:JOY",
+  "Radości": "card:JOY",
   "Smutki": "card:SADNESS",
   "ręki": null
  },
@@ -376,7 +376,7 @@
  },
  "card:CHO_CHORUS": {
   "Bloku": "keyword:BLOCK",
-  "ręcę": null
+  "ręce": null
  },
  "card:CHO_FIRM": {
   "Blok": "keyword:BLOCK",
@@ -385,12 +385,14 @@
  },
  "card:CHO_KI": {
   "Bloku": "keyword:BLOCK",
-  "Koncentracji": "power:STRETCH"
+  "Zwinności": "power:STRETCH"
  },
  "card:CHO_LIMBS": {
   "Bloku": "keyword:BLOCK",
-  "Melodię Ki": "keyword:KI_MELODY",
-  "Melodię Wah": "keyword:WAH_MELODY"
+  "Melodię": [
+   "keyword:WAH_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:CHO_READY": {
   "Bloku": "keyword:BLOCK",
@@ -492,6 +494,7 @@
  },
  "card:COVERING_FIRE": {
   "Bloku": "keyword:BLOCK",
+  "Strzałę": null,
   "Wystrzelisz": null
  },
  "card:CRASH_LANDING": {
@@ -556,7 +559,7 @@
   "ręce": null
  },
  "card:DEEP_STRETCH": {
-  "Koncentracji": "power:STRETCH"
+  "Zwinności": "power:STRETCH"
  },
  "card:DEFEND_DEFECT": {
   "Bloku": "keyword:BLOCK"
@@ -618,7 +621,7 @@
   "ręki": null
  },
  "card:DISLIKE_YOU": {
-  "Strzał": "keyword:ARROW"
+  "Strzały": "keyword:ARROW"
  },
  "card:DISMANTLE": {
   "Wrażliwy": "power:VULNERABLE"
@@ -689,8 +692,8 @@
   "ręki": null
  },
  "card:ENRAPTURE": {
-  "Koncentracji": "power:STRETCH",
-  "Wigoru": "power:VIGOR"
+  "Wigoru": "power:VIGOR",
+  "Zwinności": "power:STRETCH"
  },
  "card:ENTHRALLED": {
   "ręce": null
@@ -706,8 +709,8 @@
   "Trucizny": "power:POISON"
  },
  "card:EPIC_RETRIEVAL": {
-  "Strzałę": "keyword:ARROW",
-  "Wyjmie": null
+  "Odzyska": null,
+  "Strzałę": "keyword:ARROW"
  },
  "card:EQUILIBRIUM": {
   "Bloku": "keyword:BLOCK",
@@ -726,7 +729,7 @@
  },
  "card:EXPECT_A_FIGHT": {
   "Bloku": "keyword:BLOCK",
-  "ręcę": null
+  "ręce": null
  },
  "card:EXPERTISE": {
   "Zachowaj": "keyword:RETAIN",
@@ -900,7 +903,7 @@
   "Bloku": "keyword:BLOCK",
   "Smutek": "card:SADNESS",
   "Zmień": null,
-  "ręcę": null
+  "ręce": null
  },
  "card:GUARDS": {
   "Poświęcenie służby": "card:MINION_SACRIFICE",
@@ -934,6 +937,7 @@
   "ręce": null
  },
  "card:HARMONIC_SHIELD": {
+  "Blok": "keyword:BLOCK",
   "Bloku": "keyword:BLOCK",
   "Melodię": [
    "keyword:WAH_MELODY",
@@ -982,7 +986,7 @@
   "stosu rozgrywającego": null
  },
  "card:HIDDEN_ROOTS": {
-  "Koncentracji": "power:STRETCH"
+  "Zwinności": "power:STRETCH"
  },
  "card:HIGH_FIVE": {
   "Kostek": null,
@@ -1086,8 +1090,10 @@
   "Przebity": "power:IMPALED"
  },
  "card:KI_REST": {
-  "Melodię Cho": "keyword:CHO_MELODY",
-  "Melodię Wah": "keyword:WAH_MELODY",
+  "Melodię": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY"
+  ],
   "Zachowaj": "keyword:RETAIN",
   "rękę": null
  },
@@ -1256,7 +1262,7 @@
   "ręki": null
  },
  "card:MY_SHINIES": {
-  "Gold": null
+  "Złota": null
  },
  "card:NAIL": {
   "Przebity": "power:IMPALED",
@@ -1408,7 +1414,7 @@
   "Radość": "card:JOY",
   "Smutek": "card:SADNESS",
   "Zmień": null,
-  "ręcę": null
+  "ręce": null
  },
  "card:PURITY": {
   "Wyczerpania": "keyword:EXHAUST",
@@ -1469,9 +1475,9 @@
   "stosu rozgrywającego": null
  },
  "card:RECALL": {
+  "Odzyskaj": null,
   "Przebity": "power:IMPALED",
-  "Strzałę": null,
-  "Wyjmij": null
+  "Strzałę": null
  },
  "card:REFINE_BLADE": {
   "Wykuj": "keyword:FORGE"
@@ -1570,10 +1576,12 @@
   "Wykuj": "keyword:FORGE"
  },
  "card:SELF_DEPRECATE": {
-  "Hand": null,
-  "Hands": null,
-  "Joy": null,
-  "Sadness": null
+  "Radości": "card:JOY",
+  "Radość": "card:JOY",
+  "Smutek": "card:SADNESS",
+  "Smutki": "card:SADNESS",
+  "Smutków": "card:SADNESS",
+  "ręki": null
  },
  "card:SENTRY_MODE": {
   "Ogarniające spojrzenie": "card:SWEEPING_GAZE",
@@ -1625,7 +1633,8 @@
  },
  "card:SHOW_OFF": {
   "Celności": "power:AIM",
-  "Celność": "power:AIM"
+  "Celność": "power:AIM",
+  "Strzał": null
  },
  "card:SHROUD": {
   "Bloku": "keyword:BLOCK",
@@ -1639,7 +1648,7 @@
   "Przywołaj": "keyword:SUMMON_STATIC"
  },
  "card:SIMPLETON": {
-  "ręcę": null
+  "ręce": null
  },
  "card:SKY_SHOT": {
   "Strzałę": "keyword:ARROW",
@@ -1659,7 +1668,7 @@
  },
  "card:SONG_PATH": {
   "Bloku": "keyword:BLOCK",
-  "Melodię Cho": "keyword:CHO_MELODY"
+  "Melodię": "keyword:CHO_MELODY"
  },
  "card:SORROWFUL_STRIKE": {
   "Smutek": "card:SADNESS",
@@ -1721,6 +1730,18 @@
  },
  "card:STAR_SHIELD": {
   "Bloku": null
+ },
+ "card:STEADY_CADENCE": {
+  "Melodie": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ],
+  "Melodię": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:STOKE": {
   "Wyczerp": null,
@@ -1895,9 +1916,8 @@
   "Wyczerp": null
  },
  "card:TUNE": {
-  "Melodię Ki": "keyword:KI_MELODY",
-  "Ulepsz": null,
-  "ręcę": null
+  "Celności": "power:AIM",
+  "Melodię": "keyword:KI_MELODY"
  },
  "card:TURBO": {
   "Pustkę": "card:VOID",
@@ -1944,10 +1964,10 @@
   "stosu rozgrywającego": null
  },
  "card:UPROOT": {
+  "Odzyskaj": null,
   "Przebity": "power:IMPALED",
   "Strzałę": null,
-  "Wrażliwości": "power:VULNERABLE",
-  "Wyjmij": null
+  "Wrażliwości": "power:VULNERABLE"
  },
  "card:UP_MY_SLEEVE": {
   "ręki": null
@@ -1963,10 +1983,10 @@
   "Wrażliwość": "power:VULNERABLE"
  },
  "card:VIOLENT_CHORD": {
-  "Melodię Wah": "keyword:WAH_MELODY"
+  "Melodię": "keyword:WAH_MELODY"
  },
  "card:VITRIOL": {
-  "Smutek": "card:SADNESS",
+  "Smutki": "card:SADNESS",
   "Słabości": "power:WEAK",
   "ręki": null
  },
@@ -1976,8 +1996,10 @@
   "Załaduj Sferę Gromu": null
  },
  "card:WAH_BLAST": {
-  "Melodię Cho": "keyword:CHO_MELODY",
-  "Melodię Ki": "keyword:KI_MELODY"
+  "Melodię": [
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:WAH_CHO": {
   "Bloku": "keyword:BLOCK"
@@ -1989,6 +2011,7 @@
   "Przebitym": "power:IMPALED"
  },
  "card:WAH_KI": {
+  "stosu kart odrzuconych": null,
   "stosu rozgrywającego": null
  },
  "card:WAH_TOUCH": {
@@ -2027,19 +2050,19 @@
   "Zręczności": "power:DEXTERITY"
  },
  "card:WREST": {
+  "Odzyskaj": null,
   "Przebity": "power:IMPALED",
-  "Strzałę": null,
-  "Wyjmij": null
+  "Strzałę": null
  },
  "card:WROUGHT_IN_WAR": {
   "Wykuj": "keyword:FORGE"
  },
  "card:YAH": {
-  "Strzałę": "keyword:ARROW",
-  "Wyjmiesz": null
+  "Odzyskasz": null,
+  "Strzałę": "keyword:ARROW"
  },
  "card:YOGA": {
-  "Koncentracji": "power:STRETCH"
+  "Zwinności": "power:STRETCH"
  },
  "card:ZAP": {
   "Sferę Gromu": null,
@@ -2515,7 +2538,7 @@
  "event:DOORS_OF_LIGHT_AND_DARK": {
   "Idziesz w stronę ciemności...": null,
   "Idziesz w stronę światła...": null,
-  "Upgrade": null,
+  "Ulepsz": null,
   "elegancko ubrany stróż": null,
   "talii": null,
   "wzmacnia": null
@@ -2618,8 +2641,8 @@
   "Zaklęcie": null
  },
  "event:SHRINE_OF_THE_WARLORD": {
-  "Deck": null,
-  "distinct artifacts": null
+  "różnymi artefaktami": null,
+  "talii": null
  },
  "event:SLIPPERY_BRIDGE": {
   "NIEEEEEeee": null,
@@ -2681,8 +2704,9 @@
   "wysoką cenę": null
  },
  "event:THERMAE_NONUPEIPE": {
-  "Deck": null,
-  "Gold": null
+  "Złota": null,
+  "Złoto": null,
+  "talii": null
  },
  "event:THE_FUTURE_OF_POTIONS": {
   "Ulepszoną": null
@@ -2752,11 +2776,11 @@
   "skrzynię": null
  },
  "event:WATERFALL_OF_OBVIOUS_SECRETS": {
-  "Deck": null,
-  "Dingy Dagger": null,
-  "Gold": null,
-  "Rare": null,
-  "gold": null
+  "Brudny sztylet": null,
+  "Rzadką": null,
+  "Złota": null,
+  "talii": null,
+  "złoto": null
  },
  "event:WATERLOGGED_SCRIPTORIUM": {
   "Zaklęcie": null,
@@ -2790,13 +2814,11 @@
   "Zmień": null
  },
  "event:WUPPY_IN_TROUBLE": {
-  "Deck": null,
-  "Wuppy": null
+  "Glutka": null,
+  "talii": null
  },
  "event:ZEN_WEAVER": {
-  "Deck": null,
-  "Enlightenment": null,
-  "Gold": null,
+  "Oświecenie": "card:ENLIGHTENMENT",
   "Złota": null,
   "talii": null,
   "złota": null
@@ -2835,9 +2857,9 @@
   "nieznane": null
  },
  "keyword:ARROW": {
+  "Odzyskać": null,
   "Przebić": null,
-  "Przebiła": null,
-  "Wyjąć": null
+  "Przebiła": null
  },
  "keyword:CARD_REWARD": {
   "talii": null
@@ -3190,7 +3212,7 @@
   "Wrażliwych": "power:VULNERABLE"
  },
  "power:COMPOST": {
-  "Energię": "keyword:ENERGY"
+  "Energy": "keyword:ENERGY"
  },
  "power:CONCOCT": {
   "Trucizny": "power:POISON"
@@ -3283,7 +3305,7 @@
   "Kostek": null
  },
  "power:DISLIKE_YOU": {
-  "Strzał": null
+  "Strzały": null
  },
  "power:ECSTASY": {
   "Radość": "card:JOY",
@@ -3303,8 +3325,7 @@
  },
  "power:ENTROPY": {
   "Zmień": null,
-  "ręce": null,
-  "ręcę": null
+  "ręce": null
  },
  "power:ENVENOM": {
   "Trucizny": "power:POISON"
@@ -3385,7 +3406,7 @@
   "Sfer Mrozu": null
  },
  "power:HIDDEN_ROOTS": {
-  "Koncentracji": "power:STRETCH"
+  "Zwinności": "power:STRETCH"
  },
  "power:HIGH_VOLTAGE": {
   "Siły": "power:STRENGTH"
@@ -3398,11 +3419,10 @@
   "Ogłuszenie": null
  },
  "power:IMPALED": {
+  "Odzyska": null,
+  "Odzyskasz": null,
   "Przebity": "power:IMPALED",
-  "Strzała": null,
-  "Strzałę": null,
-  "Wyjmie": null,
-  "Wyjęta": null
+  "Strzałę": null
  },
  "power:IMPROVEMENT": {
   "Ulepsz": null
@@ -3634,7 +3654,8 @@
  },
  "power:SHOW_OFF": {
   "Celność": null,
-  "Pokazówy": "power:SHOW_OFF"
+  "Pokazówy": "power:SHOW_OFF",
+  "Strzał": null
  },
  "power:SHRIEK": {
   "Ogłuszenie": "keyword:STUN"
@@ -3648,7 +3669,7 @@
   "Przywołaj": "keyword:SUMMON_STATIC"
  },
  "power:SIMPLETON": {
-  "ręcę": null
+  "ręce": null
  },
  "power:SKITTISH": {
   "Bloku": "keyword:BLOCK"
@@ -3662,7 +3683,7 @@
  },
  "power:SONG_PATH": {
   "Bloku": "keyword:BLOCK",
-  "Melodię Cho": "keyword:CHO_MELODY"
+  "Melodię": "keyword:CHO_MELODY"
  },
  "power:SOULBOUND": {
   "Duszę": "card:SOUL",
@@ -3670,7 +3691,7 @@
  },
  "power:SOW": {
   "Zachowaj": null,
-  "ręcę": null
+  "ręce": null
  },
  "power:SPECTRUM_SHIFT": {
   "ręki": null
@@ -3684,7 +3705,7 @@
   "Eteryczną": "keyword:ETHEREAL"
  },
  "power:STAMPEDE": {
-  "ręcę": null
+  "ręce": null
  },
  "power:STORM": {
   "Sferę Gromu": null,
@@ -3769,12 +3790,8 @@
   "Załaduj": null
  },
  "power:TUNE": {
-  "Hand": null,
-  "Ki Melody": null,
-  "Melodię Ki": "keyword:KI_MELODY",
-  "Ulepsz": null,
-  "Upgrade": null,
-  "ręcę": null
+  "Celności": "power:AIM",
+  "Melodię": "keyword:KI_MELODY"
  },
  "power:TYRANNY": {
   "Wyczerp": null,
@@ -3800,7 +3817,7 @@
   "Wrażliwość": "power:VULNERABLE"
  },
  "power:VIOLENT_CHORD": {
-  "Melodię Wah": "keyword:WAH_MELODY"
+  "Melodię": "keyword:WAH_MELODY"
  },
  "power:VITAL_SPARK": {
   "Skażenia": [
@@ -3829,8 +3846,8 @@
   "Glutek": null
  },
  "power:YAH": {
-  "Strzałę": null,
-  "Wyjmiesz": null
+  "Odzyskasz": null,
+  "Strzałę": null
  },
  "power:YOU_ARE_MINE": {
   "Kruchości": "power:FRAIL",
@@ -4063,7 +4080,7 @@
   "talii": null
  },
  "relic:EXERCISE_MAT": {
-  "Koncentracji": "power:STRETCH"
+  "Zwinności": "power:STRETCH"
  },
  "relic:FAKE_ANCHOR": {
   "Bloku": "keyword:BLOCK"
@@ -4247,7 +4264,7 @@
   "talii": null
  },
  "relic:MUMMIFIED_HAND": {
-  "ręcę": null
+  "ręce": null
  },
  "relic:MUSIC_BOX": {
   "Eteryczną": "keyword:ETHEREAL"
@@ -4287,7 +4304,7 @@
   "talii": null
  },
  "relic:OBSIDIAN_VICE": {
-  "ręcę": null
+  "ręce": null
  },
  "relic:OCARINA": {
   "ręki": null
@@ -4434,7 +4451,7 @@
   "Siłę": "power:STRENGTH"
  },
  "relic:RUNIC_CAPACITOR": {
-  "miejscami na Sferę": null
+  "miejsca na Sferę": null
  },
  "relic:RUNIC_PYRAMID": {
   "ręki": null
@@ -4579,8 +4596,8 @@
  },
  "relic:TWINE": {
   "Bloku": "keyword:BLOCK",
-  "Strzałę": "keyword:ARROW",
-  "Wyjmiesz": null
+  "Odzyskasz": null,
+  "Strzałę": "keyword:ARROW"
  },
  "relic:TWISTED_FUNNEL": {
   "Trucizny": "power:POISON"

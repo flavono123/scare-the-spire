@@ -588,8 +588,8 @@
       "ExtraDamage": 6
     },
     "upgrade": {
-      "calculationbase": "+1",
-      "extradamage": "+1"
+      "calculationbase": "+2",
+      "extradamage": "+2"
     },
     "introducedInPatch": "v0.113.0",
     "image_url": null,
@@ -811,7 +811,7 @@
   {
     "id": "ARROW_STAB",
     "name": "화살 찌르기",
-    "description": "피해를 13 줍니다.\n[gold]조준[/gold]을 6 얻습니다.",
+    "description": "피해를 14 줍니다.\n[gold]조준[/gold]을 6 얻습니다.",
     "description_raw": "피해를 {Damage:diff()} 줍니다.\n[gold]조준[/gold]을 {AimPower:diff()} 얻습니다.",
     "cost": 2,
     "is_x_cost": null,
@@ -821,7 +821,7 @@
     "rarity": "일반",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 13,
+    "damage": 14,
     "block": null,
     "hit_count": null,
     "powers_applied": [
@@ -837,12 +837,12 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Damage": 13,
+      "Damage": 14,
       "AimPower": 6,
       "Aim": 6
     },
     "upgrade": {
-      "damage": "+2",
+      "damage": "+3",
       "aimpower": "+2"
     },
     "introducedInPatch": "v0.113.0",
@@ -1862,7 +1862,7 @@
   {
     "id": "BLIGHT_STRIKE",
     "name": "역병 타격",
-    "description": "피해를 8 줍니다.\n가한 피해량만큼\n[gold]종말[/gold]을 부여합니다.",
+    "description": "피해를 9 줍니다.\n가한 피해량만큼\n[gold]종말[/gold]을 부여합니다.",
     "description_raw": "피해를 {Damage:diff()} 줍니다.\n가한 피해량만큼\n[gold]종말[/gold]을 부여합니다.",
     "cost": 1,
     "is_x_cost": null,
@@ -1872,7 +1872,7 @@
     "rarity": "일반",
     "target": "AnyEnemy",
     "color": "necrobinder",
-    "damage": 8,
+    "damage": 9,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -1885,7 +1885,7 @@
     ],
     "spawns_cards": null,
     "vars": {
-      "Damage": 8
+      "Damage": 9
     },
     "upgrade": {
       "damage": "+2"
@@ -1962,7 +1962,7 @@
   {
     "id": "BLOSSOM_SHOT",
     "name": "만개하는 사격",
-    "description": "피해를 11 주는\n화살을 [gold]발사[/gold]하고\n가한 피해량만큼\n[gold]스트레칭[/gold]을 얻습니다.",
+    "description": "피해를 14 주는\n화살을 [gold]발사[/gold]하고\n가한 피해량만큼\n[gold]스트레칭[/gold]을 얻습니다.",
     "description_raw": "피해를 {Damage:diff()} 주는\n화살을 [gold]발사[/gold]하고\n가한 피해량만큼\n[gold]스트레칭[/gold]을 얻습니다.",
     "cost": 2,
     "is_x_cost": null,
@@ -1972,7 +1972,7 @@
     "rarity": "고급",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 11,
+    "damage": 14,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -1985,10 +1985,10 @@
     ],
     "spawns_cards": null,
     "vars": {
-      "Damage": 11
+      "Damage": 14
     },
     "upgrade": {
-      "damage": "+3"
+      "damage": "+4"
     },
     "introducedInPatch": "v0.113.0",
     "image_url": null,
@@ -3712,9 +3712,9 @@
   {
     "id": "CHO_CHORUS",
     "name": "초 코러스",
-    "description": "[gold]방어도[/gold]를 14 얻습니다.\n[gold]손[/gold]에 있는 모든 “와”, “키”\n카드를 사용합니다.",
-    "description_raw": "[gold]방어도[/gold]를 {Block:diff()} 얻습니다.\n[gold]손[/gold]에 있는 모든 “와”, “키”\n카드를 사용합니다.",
-    "cost": 3,
+    "description": "[gold]방어도[/gold]를 10 얻습니다.\n[gold]손[/gold]에 있는 모든\n\"와\"와 \"키\" 카드를 사용합니다.",
+    "description_raw": "[gold]방어도[/gold]를 {Block:diff()} 얻습니다.\n[gold]손[/gold]에 있는 모든\n\"와\"와 \"키\" 카드를 사용합니다.",
+    "cost": 2,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
@@ -3723,7 +3723,7 @@
     "target": "Self",
     "color": "fool",
     "damage": null,
-    "block": 14,
+    "block": 10,
     "hit_count": null,
     "powers_applied": null,
     "cards_draw": null,
@@ -3735,7 +3735,7 @@
     ],
     "spawns_cards": null,
     "vars": {
-      "Block": 14
+      "Block": 10
     },
     "upgrade": {
       "block": "+4"
@@ -3818,8 +3818,8 @@
   {
     "id": "CHO_LIMBS",
     "name": "초 가지",
-    "description": "[gold]방어도[/gold]를 5만큼 2번\n얻습니다. [gold]와 선율[/gold]이나\n[gold]키 선율[/gold]을 보유했다면,\n비용이 2 [energy:1] 감소합니다.",
-    "description_raw": "[gold]방어도[/gold]를 {Block:diff()}만큼 2번\n얻습니다. [gold]와 선율[/gold]이나\n[gold]키 선율[/gold]을 보유했다면,\n비용이 2 {energyPrefix:energyIcons(1)} 감소합니다.",
+    "description": "[gold]방어도[/gold]를 5만큼 2번\n얻습니다.\n\"와\"나 \"키\" [gold]선율[/gold]을\n보유했다면, 비용이 2 [energy:1]\n감소합니다.",
+    "description_raw": "[gold]방어도[/gold]를 {Block:diff()}만큼 2번\n얻습니다.\n\"와\"나 \"키\" [gold]선율[/gold]을\n보유했다면, 비용이 2 {energyPrefix:energyIcons(1)}\n감소합니다.",
     "cost": 2,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -4126,7 +4126,7 @@
   {
     "id": "CODA",
     "name": "코다",
-    "description": "피해를 40 줍니다.\n보유한 [gold]선율[/gold]마다\n비용이 2 [energy:1] 감소합니다.",
+    "description": "피해를 45 줍니다.\n보유한 [gold]선율[/gold]마다\n비용이 2 [energy:1] 감소합니다.",
     "description_raw": "피해를 {Damage:diff()} 줍니다.\n보유한 [gold]선율[/gold]마다\n비용이 2 {energyPrefix:energyIcons(1)} 감소합니다.",
     "cost": 6,
     "is_x_cost": null,
@@ -4136,7 +4136,7 @@
     "rarity": "희귀",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 40,
+    "damage": 45,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -4147,7 +4147,7 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Damage": 40
+      "Damage": 45
     },
     "upgrade": {
       "damage": "+15"
@@ -4372,8 +4372,8 @@
   {
     "id": "COMPOST",
     "name": "퇴비 제작",
-    "description": "적이 죽을 때마다,\n모든 플레이어가\n[energy:1]를 얻습니다.",
-    "description_raw": "적이 죽을 때마다,\n모든 플레이어가\n{Energy:energyIcons()}를 얻습니다.",
+    "description": "",
+    "description_raw": "",
     "cost": 0,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -5479,9 +5479,9 @@
   {
     "id": "DEATH_MARCH",
     "name": "죽음의 행진",
-    "description": "피해를 8 줍니다.\n내 턴 동안 뽑은 카드\n1장당 피해량이\n4 증가합니다.",
+    "description": "피해를 4 줍니다.\n내 턴 동안 뽑은 카드\n1장당 피해량이\n4 증가합니다.",
     "description_raw": "피해를 {CalculatedDamage:diff()} 줍니다.\n내 턴 동안 뽑은 카드\n1장당 피해량이\n{ExtraDamage:diff()} 증가합니다.",
-    "cost": 1,
+    "cost": 0,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
@@ -5500,13 +5500,11 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "CalculationBase": 8,
-      "ExtraDamage": 4,
-      "CalculatedDamage": 8
+      "CalculationBase": 4,
+      "ExtraDamage": 4
     },
     "upgrade": {
-      "calculateddamage": "+1",
-      "calculationbase": "+1",
+      "calculationbase": "+2",
       "extradamage": "+2"
     },
     "image_url": "/static/images/cards/death_march.png",
@@ -6505,8 +6503,8 @@
   {
     "id": "DISLIKE_YOU",
     "name": "너 싫어",
-    "description": "피해를 8 줍니다.\n이번 턴 동안 대상 적이\n[gold]사격[/gold]으로 받는 피해가\n50% 증가합니다.",
-    "description_raw": "피해를 {Damage:diff()} 줍니다.\n이번 턴 동안 대상 적이\n[gold]사격[/gold]으로 받는 피해가\n{DislikeYouPower:diff()}% 증가합니다.",
+    "description": "피해를 8 줍니다.\n대상 적이 다음 [gold]사격[/gold]으로\n받는 피해가 50%\n증가합니다.",
+    "description_raw": "피해를 {Damage:diff()} 줍니다.\n대상 적이 다음 [gold]사격[/gold]으로\n받는 피해가 {DislikeYouPower:diff()}%\n증가합니다.",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -7612,7 +7610,7 @@
   {
     "id": "EPIC_RETRIEVAL",
     "name": "영웅적인 확보",
-    "description": "피해를 15 줍니다.\n이 카드가 [gold]화살[/gold]을\n[gold]회수[/gold]했다면,\n[energy:3]를 얻습니다.",
+    "description": "피해를 16 줍니다.\n이 카드가 [gold]화살[/gold]을\n[gold]회수[/gold]했다면,\n[energy:3]를 얻습니다.",
     "description_raw": "피해를 {Damage:diff()} 줍니다.\n이 카드가 [gold]화살[/gold]을\n[gold]회수[/gold]했다면,\n{Energy:energyIcons()}를 얻습니다.",
     "cost": 2,
     "is_x_cost": null,
@@ -7622,7 +7620,7 @@
     "rarity": "고급",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 15,
+    "damage": 16,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -7633,7 +7631,7 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Damage": 15,
+      "Damage": 16,
       "Energy": 3
     },
     "upgrade": {
@@ -8142,23 +8140,23 @@
   {
     "id": "FEAR",
     "name": "두려움",
-    "description": "피해를 7 줍니다.\n[gold]취약[/gold]을 1 부여합니다.",
-    "description_raw": "피해를 {Damage:diff()} 줍니다.\n[gold]취약[/gold]을 {VulnerablePower:diff()} 부여합니다.",
+    "description": "[gold]취약[/gold]을 2 부여합니다.",
+    "description_raw": "[gold]취약[/gold]을 {VulnerablePower:diff()} 부여합니다.",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
-    "type": "공격",
+    "type": "스킬",
     "rarity": "일반",
     "target": "AnyEnemy",
     "color": "necrobinder",
-    "damage": 7,
+    "damage": null,
     "block": null,
     "hit_count": null,
     "powers_applied": [
       {
         "power": "취약",
-        "amount": 1
+        "amount": 2
       }
     ],
     "cards_draw": null,
@@ -8170,12 +8168,10 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Damage": 7,
-      "VulnerablePower": 1,
-      "Vulnerable": 1
+      "VulnerablePower": 2,
+      "Vulnerable": 2
     },
     "upgrade": {
-      "damage": "+1",
       "vulnerable": "+1"
     },
     "image_url": "/static/images/cards/fear.png",
@@ -10017,7 +10013,7 @@
   {
     "id": "GROWTH",
     "name": "성장",
-    "description": "[gold]방어도[/gold]를 8 얻습니다.\n[gold]손[/gold]에 있는 무작위\n[gold]슬픔[/gold] 1장을 이 카드의\n복사본으로\n[gold]변화[/gold]시킵니다.",
+    "description": "[gold]방어도[/gold]를 9 얻습니다.\n[gold]손[/gold]에 있는 무작위\n[gold]슬픔[/gold] 1장을 이 카드의\n복사본으로\n[gold]변화[/gold]시킵니다.",
     "description_raw": "[gold]방어도[/gold]를 {Block:diff()} 얻습니다.\n[gold]손[/gold]에 있는 무작위\n[gold]슬픔[/gold] 1장을 이 카드의\n복사본으로\n[gold]변화[/gold]시킵니다.",
     "cost": 1,
     "is_x_cost": null,
@@ -10028,7 +10024,7 @@
     "target": "Self",
     "color": "fool",
     "damage": null,
-    "block": 8,
+    "block": 9,
     "hit_count": null,
     "powers_applied": null,
     "cards_draw": null,
@@ -10038,7 +10034,7 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Block": 8
+      "Block": 9
     },
     "upgrade": {
       "block": "+3"
@@ -10350,8 +10346,8 @@
   {
     "id": "HARMONIC_SHIELD",
     "name": "화음 방패",
-    "description": "[gold]방어도[/gold]를 4 얻습니다.\n보유한 [gold]선율[/gold]마다\n[gold]방어도[/gold]를 추가로\n4 얻습니다.",
-    "description_raw": "[gold]방어도[/gold]를 {CalculatedBlock:diff()} 얻습니다.\n보유한 [gold]선율[/gold]마다\n[gold]방어도[/gold]를 추가로\n{CalculationExtra:diff()} 얻습니다.",
+    "description": "[gold]방어도[/gold]를 5 얻습니다.\n보유한 [gold]선율[/gold]마다\n[gold]방어도[/gold]를 추가로\n얻습니다.",
+    "description_raw": "[gold]방어도[/gold]를 {Block:diff()} 얻습니다.\n보유한 [gold]선율[/gold]마다\n[gold]방어도[/gold]를 추가로\n얻습니다.{InCombat:\n([gold]방어도[/gold]를 {CalculatedBlockGains:diff()}번 얻습니다)|}",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -10361,7 +10357,7 @@
     "target": "Self",
     "color": "fool",
     "damage": null,
-    "block": null,
+    "block": 5,
     "hit_count": null,
     "powers_applied": null,
     "cards_draw": null,
@@ -10371,12 +10367,12 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "CalculationBase": 4,
-      "CalculationExtra": 4
+      "Block": 5,
+      "CalculationBase": 1,
+      "CalculationExtra": 1
     },
     "upgrade": {
-      "calculationbase": "+2",
-      "calculationextra": "+2"
+      "block": "+2"
     },
     "introducedInPatch": "v0.113.0",
     "image_url": null,
@@ -11009,7 +11005,7 @@
   {
     "id": "HOBBLING_SHOT",
     "name": "발목 사격",
-    "description": "피해를 13 주는\n[gold]화살[/gold]을 [gold]발사[/gold]하고 [gold]약화[/gold]와\n[gold]취약[/gold]을 1 부여합니다.",
+    "description": "피해를 12 주는\n[gold]화살[/gold]을 [gold]발사[/gold]하고 [gold]약화[/gold]와\n[gold]취약[/gold]을 1 부여합니다.",
     "description_raw": "피해를 {Damage:diff()} 주는\n[gold]화살[/gold]을 [gold]발사[/gold]하고 [gold]약화[/gold]와\n[gold]취약[/gold]을 {Power:diff()} 부여합니다.",
     "cost": 1,
     "is_x_cost": null,
@@ -11019,7 +11015,7 @@
     "rarity": "고급",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 13,
+    "damage": 12,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -11032,11 +11028,11 @@
     ],
     "spawns_cards": null,
     "vars": {
-      "Damage": 13,
+      "Damage": 12,
       "Power": 1
     },
     "upgrade": {
-      "damage": "+1",
+      "damage": "+2",
       "power": "+1"
     },
     "introducedInPatch": "v0.113.0",
@@ -12156,8 +12152,8 @@
   {
     "id": "KI_REST",
     "name": "키 휴식",
-    "description": "다음 턴에,\n[energy:4]를 얻습니다.\n[gold]와 선율[/gold]이나 [gold]초 선율[/gold]을\n보유했다면,\n이번 턴에 [gold]손[/gold]에 있는\n카드를 [gold]보존[/gold]합니다.",
-    "description_raw": "다음 턴에,\n{Energy:energyIcons()}를 얻습니다.\n[gold]와 선율[/gold]이나 [gold]초 선율[/gold]을\n보유했다면,\n이번 턴에 [gold]손[/gold]에 있는\n카드를 [gold]보존[/gold]합니다.",
+    "description": "다음 턴에,\n[energy:4]를 얻습니다.\n\"와\"나 \"초\" [gold]선율[/gold]을\n보유했다면, 이번 턴에\n[gold]손[/gold]에 있는 카드를\n[gold]보존[/gold]합니다.",
+    "description_raw": "다음 턴에,\n{Energy:energyIcons()}를 얻습니다.\n\"와\"나 \"초\" [gold]선율[/gold]을\n보유했다면, 이번 턴에\n[gold]손[/gold]에 있는 카드를\n[gold]보존[/gold]합니다.",
     "cost": 2,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -12191,8 +12187,8 @@
   {
     "id": "KI_VERSE",
     "name": "키 절",
-    "description": "이번 턴 동안 다음에\n사용하는 “와”, “초”\n카드가 1번 추가로\n사용됩니다.",
-    "description_raw": "이번 턴 동안 다음에\n사용하는 “와”, “초”\n{KiVersePower:choose(1):카드가|카드 {:diff()}장이} 1번 추가로\n사용됩니다.",
+    "description": "다음에 사용하는\n\"와\"나 \"초\" 카드가\n1번 추가로 사용됩니다.",
+    "description_raw": "다음에 사용하는\n\"와\"나 \"초\" {KiVersePower:choose(1):카드가|카드 {:diff()}장이}\n1번 추가로 사용됩니다.",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -12801,7 +12797,7 @@
     "name": "목표 고정",
     "description": "[gold]뽑을 카드 더미[/gold]에서\n[gold]발사[/gold]할 수 있는 카드를\n1장 [gold]손[/gold]으로 가져옵니다.",
     "description_raw": "[gold]뽑을 카드 더미[/gold]에서\n[gold]발사[/gold]할 수 있는 카드를\n1장 [gold]손[/gold]으로 가져옵니다.",
-    "cost": 1,
+    "cost": 0,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
@@ -12816,12 +12812,14 @@
     "cards_draw": null,
     "energy_gain": null,
     "hp_loss": null,
-    "keywords": null,
+    "keywords": [
+      "소멸"
+    ],
     "tags": null,
     "spawns_cards": null,
     "vars": null,
     "upgrade": {
-      "cost": 0
+      "remove_exhaust": 1
     },
     "introducedInPatch": "v0.113.0",
     "image_url": null,
@@ -12901,7 +12899,7 @@
   {
     "id": "LULLABY",
     "name": "자장가",
-    "description": "모든 [gold]선율[/gold]을 얻을 시,\n[gold]방어도[/gold]를 12 얻습니다.",
+    "description": "모든 [gold]선율[/gold]을 얻을 시,\n[gold]방어도[/gold]를 16 얻습니다.",
     "description_raw": "모든 [gold]선율[/gold]을 얻을 시,\n[gold]방어도[/gold]를 {LullabyPower:diff()} 얻습니다.",
     "cost": 1,
     "is_x_cost": null,
@@ -12917,7 +12915,7 @@
     "powers_applied": [
       {
         "power": "자장가",
-        "amount": 12
+        "amount": 16
       }
     ],
     "cards_draw": null,
@@ -12927,8 +12925,8 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "LullabyPower": 12,
-      "Lullaby": 12
+      "LullabyPower": 16,
+      "Lullaby": 16
     },
     "upgrade": {
       "lullabypower": "+4"
@@ -14308,7 +14306,7 @@
   {
     "id": "NAIL",
     "name": "못질",
-    "description": "대상 적이 [gold]꿰뚫린[/gold] 상태라면,\n피해를 20 주고 [gold]약화[/gold]와\n[gold]취약[/gold]을 2 부여합니다.",
+    "description": "대상 적이 [gold]꿰뚫린[/gold] 상태라면,\n피해를 25 주고 [gold]약화[/gold]와\n[gold]취약[/gold]을 2 부여합니다.",
     "description_raw": "대상 적이 [gold]꿰뚫린[/gold] 상태라면,\n피해를 {Damage:diff()} 주고 [gold]약화[/gold]와\n[gold]취약[/gold]을 {Power:diff()} 부여합니다.",
     "cost": 2,
     "is_x_cost": null,
@@ -14318,7 +14316,7 @@
     "rarity": "희귀",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 20,
+    "damage": 25,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -14329,7 +14327,7 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Damage": 20,
+      "Damage": 25,
       "Power": 2
     },
     "upgrade": {
@@ -14989,7 +14987,7 @@
     "id": "OPTIMISM",
     "name": "낙관",
     "description": "[gold]손[/gold]에 있는 모든 [gold]슬픔[/gold]을\n[gold]소멸[/gold]시킵니다.\n[gold]소멸[/gold]시킨 카드 1장당\n카드를 1장 뽑습니다.",
-    "description_raw": "[gold]손[/gold]에 있는 모든 [gold]슬픔[/gold]을\n[gold]소멸[/gold]시킵니다.\n[gold]소멸[/gold]시킨 카드 1장당\n카드를 1장 뽑습니다.",
+    "description_raw": "[gold]손[/gold]에 있는 모든 [gold]슬픔[/gold]을\n[gold]소멸[/gold]시킵니다.\n[gold]소멸[/gold]시킨 카드 1장당\n카드를 {Cards:diff()}장 뽑습니다.",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -15002,17 +15000,17 @@
     "block": null,
     "hit_count": null,
     "powers_applied": null,
-    "cards_draw": null,
+    "cards_draw": 1,
     "energy_gain": null,
     "hp_loss": null,
-    "keywords": [
-      "소멸"
-    ],
+    "keywords": null,
     "tags": null,
     "spawns_cards": null,
-    "vars": null,
+    "vars": {
+      "Cards": 1
+    },
     "upgrade": {
-      "remove_exhaust": 1
+      "cards": "+1"
     },
     "introducedInPatch": "v0.114.0",
     "image_url": null,
@@ -18187,7 +18185,7 @@
     "id": "SCULPTING_STRIKE",
     "name": "조각 타격",
     "description": "피해를 9 줍니다.\n[gold]손[/gold]에 있는 카드 1장에\n[gold]휘발성[/gold]을 추가합니다.",
-    "description_raw": "피해를 {Damage:diff()} 줍니다.\n[gold]손[/gold]에 있는 카드 1장에\n[gold]휘발성[/gold]을 추가합니다.",
+    "description_raw": "피해를 {Damage:diff()} 줍니다.\n[gold]손[/gold]에 있는 카드 {Cards:diff()}장에\n[gold]휘발성[/gold]을 추가합니다.",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -18200,7 +18198,7 @@
     "block": null,
     "hit_count": null,
     "powers_applied": null,
-    "cards_draw": null,
+    "cards_draw": 1,
     "energy_gain": null,
     "hp_loss": null,
     "keywords": null,
@@ -18209,10 +18207,12 @@
     ],
     "spawns_cards": null,
     "vars": {
-      "Damage": 9
+      "Damage": 9,
+      "Cards": 1
     },
     "upgrade": {
-      "damage": "+3"
+      "damage": "+3",
+      "cards": "+1"
     },
     "image_url": "/static/images/cards/sculpting_strike.png",
     "beta_image_url": "/static/images/cards/beta/sculpting_strike.png"
@@ -18984,8 +18984,8 @@
   {
     "id": "SHOW_OFF",
     "name": "으스대기",
-    "description": "[gold]조준[/gold]을 5 얻습니다.\n이번 턴 동안 하수인이 아닌\n적이 죽을 시, 이 카드로 얻는\n[gold]조준[/gold]이 영구적으로\n2 증가합니다.",
-    "description_raw": "[gold]조준[/gold]을 {AimPower:diff()} 얻습니다.\n이번 턴 동안 하수인이 아닌\n적이 죽을 시, 이 카드로 얻는\n[gold]조준[/gold]이 영구적으로\n{ShowOffPower:diff()} 증가합니다.",
+    "description": "[gold]조준[/gold]을 5 얻습니다.\n다음 [gold]사격[/gold]이 적을 처치할 시,\n이 카드로 얻는 [gold]조준[/gold]이\n영구적으로 3 증가합니다.",
+    "description_raw": "[gold]조준[/gold]을 {AimPower:diff()} 얻습니다.\n다음 [gold]사격[/gold]이 적을 처치할 시,\n이 카드로 얻는 [gold]조준[/gold]이\n영구적으로 {ShowOffPower:diff()} 증가합니다.",
     "cost": 0,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -19004,7 +19004,7 @@
       },
       {
         "power": "으스대기",
-        "amount": 2
+        "amount": 3
       }
     ],
     "cards_draw": null,
@@ -19019,8 +19019,8 @@
       "BaseAim": 5,
       "AimPower": 5,
       "Aim": 5,
-      "ShowOffPower": 2,
-      "ShowOff": 2
+      "ShowOffPower": 3,
+      "ShowOff": 3
     },
     "upgrade": {
       "showoffpower": "+1"
@@ -19215,7 +19215,7 @@
     "name": "얼간이",
     "description": "내 턴 종료 시, [gold]손[/gold]에 있는\n가장 비용이 낮은\n카드를 사용합니다.",
     "description_raw": "내 턴 종료 시, [gold]손[/gold]에 있는\n가장 비용이 낮은\n{SimpletonPower:choose(1):카드를|카드를 {:diff()}장} 사용합니다.",
-    "cost": 2,
+    "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
@@ -19681,8 +19681,8 @@
   {
     "id": "SONG_PATH",
     "name": "노래의 길",
-    "description": "[gold]초 선율[/gold]을 얻을 때마다,\n[gold]방어도[/gold]를 4 얻습니다.",
-    "description_raw": "[gold]초 선율[/gold]을 얻을 때마다,\n[gold]방어도[/gold]를 {SongPathPower:diff()} 얻습니다.",
+    "description": "\"초\" [gold]선율[/gold]을 얻을 때마다,\n[gold]방어도[/gold]를 4 얻습니다.",
+    "description_raw": "\"초\" [gold]선율[/gold]을 얻을 때마다,\n[gold]방어도[/gold]를 {SongPathPower:diff()} 얻습니다.",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -19926,9 +19926,9 @@
   {
     "id": "SOW",
     "name": "파종",
-    "description": "모든 적에게\n피해를 8 줍니다.",
+    "description": "모든 적에게\n피해를 12 줍니다.",
     "description_raw": "모든 적에게\n피해를 {Damage:diff()} 줍니다.",
-    "cost": 1,
+    "cost": 2,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
@@ -19936,7 +19936,7 @@
     "rarity": "일반",
     "target": "AllEnemies",
     "color": "necrobinder",
-    "damage": 8,
+    "damage": 12,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -19949,10 +19949,10 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Damage": 8
+      "Damage": 12
     },
     "upgrade": {
-      "damage": "+3"
+      "damage": "+4"
     },
     "image_url": "/static/images/cards/sow.png",
     "beta_image_url": "/static/images/cards/beta/sow.png"
@@ -20464,33 +20464,34 @@
   {
     "id": "STEADY_CADENCE",
     "name": "안정된 마침",
-    "description": "피해를 10 줍니다.\n보유한 [gold]선율[/gold]마다\n카드를 1장 뽑습니다.",
-    "description_raw": "피해를 {Damage:diff()} 줍니다.\n보유한 [gold]선율[/gold]마다\n카드를 1장 뽑습니다.{InCombat:\n(카드를 {CalculatedCards:diff()}장 뽑습니다)|}",
-    "cost": 1,
+    "description": "보유한 [gold]선율[/gold]마다\n카드를 1장 뽑습니다.\n모든 [gold]선율[/gold]을 잃습니다.",
+    "description_raw": "보유한 [gold]선율[/gold]마다\n카드를 1장 뽑습니다.\n모든 [gold]선율[/gold]을 잃습니다.{InCombat:\n(카드를 {CalculatedCards:diff()}장 뽑습니다)|}",
+    "cost": 0,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
-    "type": "공격",
+    "type": "스킬",
     "rarity": "고급",
-    "target": "AnyEnemy",
+    "target": "Self",
     "color": "fool",
-    "damage": 10,
+    "damage": null,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
     "cards_draw": null,
     "energy_gain": null,
     "hp_loss": null,
-    "keywords": null,
+    "keywords": [
+      "소멸"
+    ],
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Damage": 10,
       "CalculationBase": 0,
       "CalculationExtra": 1
     },
     "upgrade": {
-      "damage": "+3"
+      "remove_exhaust": 1
     },
     "introducedInPatch": "v0.113.0",
     "image_url": null,
@@ -22777,7 +22778,7 @@
   {
     "id": "TIMBER",
     "name": "넘어간다",
-    "description": "피해를 20 줍니다.\n이 카드가 적을 처치 시,\n모든 적에게\n피해를 30 줍니다.",
+    "description": "피해를 22 줍니다.\n이 카드가 적을 처치 시,\n모든 적에게\n피해를 30 줍니다.",
     "description_raw": "피해를 {Damage:diff()} 줍니다.\n이 카드가 적을 처치 시,\n모든 적에게\n피해를 {OnKillDamage:diff()} 줍니다.",
     "cost": 3,
     "is_x_cost": null,
@@ -22787,7 +22788,7 @@
     "rarity": "고급",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 20,
+    "damage": 22,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -22798,7 +22799,7 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Damage": 20,
+      "Damage": 22,
       "OnKillDamage": 30
     },
     "upgrade": {
@@ -23075,7 +23076,7 @@
   {
     "id": "TRICK_SHOT",
     "name": "묘기 사격",
-    "description": "피해를 12 주는\n[gold]화살[/gold]을 [gold]발사[/gold]하고\n카드를 2장 뽑습니다.",
+    "description": "피해를 13 주는\n[gold]화살[/gold]을 [gold]발사[/gold]하고\n카드를 2장 뽑습니다.",
     "description_raw": "피해를 {Damage:diff()} 주는\n[gold]화살[/gold]을 [gold]발사[/gold]하고\n카드를 {Cards:diff()}장 뽑습니다.",
     "cost": 1,
     "is_x_cost": null,
@@ -23085,7 +23086,7 @@
     "rarity": "고급",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 12,
+    "damage": 13,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -23098,7 +23099,7 @@
     ],
     "spawns_cards": null,
     "vars": {
-      "Damage": 12,
+      "Damage": 13,
       "Cards": 2
     },
     "upgrade": {
@@ -23144,9 +23145,9 @@
   {
     "id": "TUNE",
     "name": "조율",
-    "description": "[gold]키 선율[/gold]을 얻을 때마다,\n[gold]손[/gold]에 있는 무작위 카드를\n1장 [gold]강화[/gold]합니다.",
-    "description_raw": "[gold]키 선율[/gold]을 얻을 때마다,\n[gold]손[/gold]에 있는 무작위 카드를\n{Cards:choose(1):1장|{:diff()}장} [gold]강화[/gold]합니다.",
-    "cost": 1,
+    "description": "\"키\" [gold]선율[/gold]을 얻을 때마다,\n[gold]조준[/gold]을 8 얻습니다.",
+    "description_raw": "\"키\" [gold]선율[/gold]을 얻을 때마다,\n[gold]조준[/gold]을 {TunePower:diff()} 얻습니다.",
+    "cost": 2,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
@@ -23157,18 +23158,24 @@
     "damage": null,
     "block": null,
     "hit_count": null,
-    "powers_applied": null,
-    "cards_draw": 1,
+    "powers_applied": [
+      {
+        "power": "조율",
+        "amount": 8
+      }
+    ],
+    "cards_draw": null,
     "energy_gain": null,
     "hp_loss": null,
     "keywords": null,
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Cards": 1
+      "TunePower": 8,
+      "Tune": 8
     },
     "upgrade": {
-      "cards": "+1"
+      "tunepower": "+3"
     },
     "introducedInPatch": "v0.113.0",
     "image_url": null,
@@ -23242,7 +23249,7 @@
   {
     "id": "TWIN_SHOT",
     "name": "이중 사격",
-    "description": "피해를 7만큼 2번 주는\n[gold]화살[/gold]을 [gold]발사[/gold]합니다.",
+    "description": "피해를 8만큼 2번 주는\n[gold]화살[/gold]을 [gold]발사[/gold]합니다.",
     "description_raw": "피해를 {Damage:diff()}만큼 2번 주는\n[gold]화살[/gold]을 [gold]발사[/gold]합니다.",
     "cost": 1,
     "is_x_cost": null,
@@ -23252,7 +23259,7 @@
     "rarity": "일반",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 7,
+    "damage": 8,
     "block": null,
     "hit_count": 2,
     "powers_applied": null,
@@ -23265,7 +23272,7 @@
     ],
     "spawns_cards": null,
     "vars": {
-      "Damage": 7,
+      "Damage": 8,
       "HitCount": 2
     },
     "upgrade": {
@@ -23848,9 +23855,9 @@
   {
     "id": "VIOLENT_CHORD",
     "name": "격렬한 화음",
-    "description": "[gold]와 선율[/gold]을 얻을 때마다,\n모든 적에게\n피해를 7 줍니다.",
-    "description_raw": "[gold]와 선율[/gold]을 얻을 때마다,\n모든 적에게\n피해를 {ViolentChordPower:diff()} 줍니다.",
-    "cost": 1,
+    "description": "\"와\" [gold]선율[/gold]을 얻을 때마다,\n무작위 적에게\n피해를 7 줍니다.",
+    "description_raw": "\"와\" [gold]선율[/gold]을 얻을 때마다,\n무작위 적에게\n피해를 {ViolentChordPower:diff()} 줍니다.",
+    "cost": 0,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
@@ -24067,8 +24074,8 @@
   {
     "id": "WAH_BLAST",
     "name": "와 세례",
-    "description": "모든 적에게\n피해를 14 줍니다.\n[gold]초 선율[/gold]이나 [gold]키 선율[/gold]을\n보유했다면,\n2번 적중합니다.",
-    "description_raw": "모든 적에게\n피해를 {Damage:diff()} 줍니다.\n[gold]초 선율[/gold]이나 [gold]키 선율[/gold]을\n보유했다면,\n2번 적중합니다.",
+    "description": "모든 적에게\n피해를 14 줍니다.\n\"초\"나 \"키\" [gold]선율[/gold]을\n보유했다면, 2번\n적중합니다.",
+    "description_raw": "모든 적에게\n피해를 {Damage:diff()} 줍니다.\n\"초\"나 \"키\" [gold]선율[/gold]을\n보유했다면, 2번\n적중합니다.",
     "cost": 2,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -24288,8 +24295,8 @@
   {
     "id": "WAH_SYMPHONY",
     "name": "와 교향곡",
-    "description": "모든 적에게\n피해를 6 줍니다.\n보유한 카드 중 이름에 “초”,\n“키”가 포함된 카드 1장당\n피해량이 4 증가합니다.",
-    "description_raw": "모든 적에게\n피해를 {CalculatedDamage:diff()} 줍니다.\n보유한 카드 중 이름에 “초”,\n“키”가 포함된 카드 1장당\n피해량이 {ExtraDamage:diff()} 증가합니다.",
+    "description": "모든 적에게\n피해를 6 줍니다.\n보유한 카드 중 \"초\"나 \"키\"\n카드 1장당 피해량이\n4 증가합니다.",
+    "description_raw": "모든 적에게\n피해를 {CalculatedDamage:diff()} 줍니다.\n보유한 카드 중 \"초\"나 \"키\"\n카드 1장당 피해량이\n{ExtraDamage:diff()} 증가합니다.",
     "cost": 2,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -24871,8 +24878,8 @@
   {
     "id": "YAH",
     "name": "야!",
-    "description": "매 턴마다 처음으로\n[gold]화살[/gold]을 [gold]회수[/gold]할 시,\n[energy:1]를 얻습니다.",
-    "description_raw": "매 턴마다 처음으로\n[gold]화살[/gold]을 [gold]회수[/gold]할 시,\n{Energy:energyIcons()}를 얻습니다.",
+    "description": "[gold]화살[/gold]을 [gold]회수[/gold]할 때마다,\n[energy:1]를 얻습니다.",
+    "description_raw": "[gold]화살[/gold]을 [gold]회수[/gold]할 때마다,\n{Energy:energyIcons()}를 얻습니다.",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -24895,7 +24902,7 @@
       "Energy": 1
     },
     "upgrade": {
-      "energy": "+1"
+      "cost": 0
     },
     "introducedInPatch": "v0.113.0",
     "image_url": null,

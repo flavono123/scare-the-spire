@@ -16,7 +16,7 @@
   ]
  },
  "ancient:NEOW": {
-  "“Ки...!”": null
+  "«Ки!»": null
  },
  "ancient:VAKUU": {
   "Вакуу": null
@@ -291,8 +291,12 @@
   "уязвимости": "power:VULNERABLE"
  },
  "card:BRIGHTEN_UP": {
+  "«Печалей»": "card:SADNESS",
   "«Печали»": "card:SADNESS",
+  "«Печаль»": "card:SADNESS",
+  "«Радостей»": "card:JOY",
   "«Радости»": "card:JOY",
+  "«Радость»": "card:JOY",
   "руку": null
  },
  "card:BUBBLE_BUBBLE": {
@@ -381,8 +385,10 @@
  },
  "card:CHO_LIMBS": {
   "защиты": "keyword:BLOCK",
-  "мелодия Ва": "keyword:WAH_MELODY",
-  "мелодия Ки": "keyword:KI_MELODY"
+  "мелодия": [
+   "keyword:WAH_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:CHO_READY": {
   "защиты": "keyword:BLOCK",
@@ -660,8 +666,8 @@
   "силы": "power:STRENGTH"
  },
  "card:ECSTASY": {
-  "«Отраду»": null,
   "«Печаль»": "card:SADNESS",
+  "«Радость»": "card:JOY",
   "Преобразует": null,
   "руке": null
  },
@@ -1076,8 +1082,10 @@
   "пронзен": null
  },
  "card:KI_REST": {
-  "мелодия Ва": "keyword:WAH_MELODY",
-  "мелодия Чу": "keyword:CHO_MELODY",
+  "мелодия": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY"
+  ],
   "оставляете": "keyword:RETAIN",
   "руке": null
  },
@@ -1304,7 +1312,7 @@
   "руке": null
  },
  "card:OPTIMISM": {
-  "\"Печаль\"": "card:SADNESS",
+  "«Печали»": "card:SADNESS",
   "Сжигает": "keyword:EXHAUST",
   "руке": null,
   "сожженную": null
@@ -1399,11 +1407,12 @@
   "эфирную": "keyword:ETHEREAL"
  },
  "card:PUNCH_OF_JOY": {
-  "«Отраду»": null,
-  "«Отрады»": null,
   "«Печалей»": "card:SADNESS",
   "«Печали»": "card:SADNESS",
   "«Печаль»": "card:SADNESS",
+  "«Радостей»": "card:JOY",
+  "«Радости»": "card:JOY",
+  "«Радость»": "card:JOY",
   "Преобразует": null,
   "руке": null
  },
@@ -1544,7 +1553,8 @@
  },
  "card:SCULPTING_STRIKE": {
   "руке": null,
-  "эфирной": "keyword:ETHEREAL"
+  "эфирной": "keyword:ETHEREAL",
+  "эфирными": "keyword:ETHEREAL"
  },
  "card:SEANCE": {
   "«Душу»": "card:SOUL",
@@ -1570,12 +1580,12 @@
   "Клинок монарха": "card:SOVEREIGN_BLADE"
  },
  "card:SELF_DEPRECATE": {
-  "«Отрад»": null,
-  "«Отраду»": null,
-  "«Отрады»": null,
   "«Печалей»": "card:SADNESS",
   "«Печали»": "card:SADNESS",
   "«Печаль»": "card:SADNESS",
+  "«Радостей»": "card:JOY",
+  "«Радости»": "card:JOY",
+  "«Радость»": "card:JOY",
   "руку": null
  },
  "card:SENTRY_MODE": {
@@ -1623,6 +1633,7 @@
   "уязвимости": "power:VULNERABLE"
  },
  "card:SHOW_OFF": {
+  "стрела": null,
   "тяги": "power:AIM",
   "тягу": "power:AIM"
  },
@@ -1658,11 +1669,13 @@
  },
  "card:SONG_PATH": {
   "защиты": "keyword:BLOCK",
-  "мелодию Чу": "keyword:CHO_MELODY"
+  "мелодию": "keyword:CHO_MELODY"
  },
  "card:SORROWFUL_STRIKE": {
-  "Hand": null,
-  "Sadness": null
+  "«Печалей»": "card:SADNESS",
+  "«Печали»": "card:SADNESS",
+  "«Печаль»": "card:SADNESS",
+  "руку": null
  },
  "card:SOULBOUND": {
   "«Душу»": "card:SOUL",
@@ -1722,6 +1735,11 @@
   "защиты": null
  },
  "card:STEADY_CADENCE": {
+  "мелодии": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ],
   "мелодию": [
    "keyword:WAH_MELODY",
    "keyword:CHO_MELODY",
@@ -1897,9 +1915,8 @@
   "защиты": "keyword:BLOCK"
  },
  "card:TUNE": {
-  "мелодию Ки": "keyword:KI_MELODY",
-  "руке": null,
-  "улучшает": null
+  "мелодию": "keyword:KI_MELODY",
+  "тяги": "power:AIM"
  },
  "card:TURBO": {
   "«Бездну»": "card:VOID",
@@ -1964,7 +1981,7 @@
   "уязвимость": "power:VULNERABLE"
  },
  "card:VIOLENT_CHORD": {
-  "мелодию Ва": "keyword:WAH_MELODY"
+  "мелодию": "keyword:WAH_MELODY"
  },
  "card:VITRIOL": {
   "«Печалей»": "card:SADNESS",
@@ -1978,8 +1995,10 @@
   "сфер молнии": "keyword:LIGHTNING_ORB"
  },
  "card:WAH_BLAST": {
-  "мелодия Ки": "keyword:KI_MELODY",
-  "мелодия Чу": "keyword:CHO_MELODY"
+  "мелодия": [
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:WAH_CHO": {
   "защиты": "keyword:BLOCK"
@@ -2775,10 +2794,10 @@
   "улучшенных": null
  },
  "potion:CRYSTALLINE_EUPHORIA": {
-  "«Отрад»": null,
-  "«Отраду»": null,
-  "«Отрады»": null,
   "«Печалями»": "card:SADNESS",
+  "«Радостей»": "card:JOY",
+  "«Радости»": "card:JOY",
+  "«Радость»": "card:JOY",
   "руку": null
  },
  "potion:CUNNING_POTION": {
@@ -2976,7 +2995,7 @@
   "уязвимых": "power:VULNERABLE"
  },
  "power:COMPOST": {
-  "энергию": "keyword:ENERGY"
+  "Energy": null
  },
  "power:CONCOCT": {
   "яда": "power:POISON"
@@ -3070,14 +3089,15 @@
   "Костя": null
  },
  "power:DISLIKE_YOU": {
-  "стрел": null
+  "стрелы": null
  },
  "power:ECSTASY": {
-  "«Отраду»": null,
-  "«Отрады»": null,
   "«Печалей»": "card:SADNESS",
   "«Печали»": "card:SADNESS",
   "«Печаль»": "card:SADNESS",
+  "«Радостей»": "card:JOY",
+  "«Радости»": "card:JOY",
+  "«Радость»": "card:JOY",
   "Преобразует": null,
   "руке": null
  },
@@ -3424,7 +3444,8 @@
  },
  "power:SHOW_OFF": {
   "«Хвастовством»": "power:SHOW_OFF",
-  "Тяга": null
+  "Тяга": null,
+  "стрела": null
  },
  "power:SHRIEK": {
   "Оглушается": null,
@@ -3455,7 +3476,7 @@
  },
  "power:SONG_PATH": {
   "защиты": "keyword:BLOCK",
-  "мелодию Чу": "keyword:CHO_MELODY"
+  "мелодию": "keyword:CHO_MELODY"
  },
  "power:SOULBOUND": {
   "«Душу»": "card:SOUL",
@@ -3565,9 +3586,8 @@
   "Заряжает": null
  },
  "power:TUNE": {
-  "мелодию Ки": "keyword:KI_MELODY",
-  "руке": null,
-  "улучшает": null
+  "мелодию": "keyword:KI_MELODY",
+  "тяги": "power:AIM"
  },
  "power:TYRANNY": {
   "руке": null,
@@ -3591,7 +3611,7 @@
   "уязвимость": "power:VULNERABLE"
  },
  "power:VIOLENT_CHORD": {
-  "мелодию Ва": "keyword:WAH_MELODY"
+  "мелодию": "keyword:WAH_MELODY"
  },
  "power:VITAL_SPARK": {
   "навыки": null,

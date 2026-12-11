@@ -372,8 +372,8 @@
   "Espinas": "power:THORNS"
  },
  "card:CHO_CHORUS": {
-  "Bloqueo": "keyword:BLOCK",
-  "Mano": null
+  "Block": null,
+  "Hand": null
  },
  "card:CHO_FIRM": {
   "Bloqueo": "keyword:BLOCK",
@@ -384,9 +384,11 @@
   "Flexibilidad": "power:STRETCH"
  },
  "card:CHO_LIMBS": {
-  "Bloqueo": "keyword:BLOCK",
-  "Melodía Ki": "keyword:KI_MELODY",
-  "Melodía Wah": "keyword:WAH_MELODY"
+  "Block": null,
+  "Melody": [
+   "keyword:WAH_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:CHO_READY": {
   "Bloqueo": "keyword:BLOCK",
@@ -613,7 +615,7 @@
   "Mano": null
  },
  "card:DISLIKE_YOU": {
-  "Disparos": null
+  "Shot": null
  },
  "card:DISMANTLE": {
   "Vulnerable": "power:VULNERABLE"
@@ -750,7 +752,7 @@
   "Bloqueo": "keyword:BLOCK"
  },
  "card:FEAR": {
-  "Vulnerabilidad": "power:VULNERABLE"
+  "Vulnerable": "power:VULNERABLE"
  },
  "card:FEED": {
   "Letal": "keyword:FATAL"
@@ -929,8 +931,8 @@
   "Mano": null
  },
  "card:HARMONIC_SHIELD": {
-  "Bloqueo": "keyword:BLOCK",
-  "Melodía": [
+  "Block": null,
+  "Melody": [
    "keyword:WAH_MELODY",
    "keyword:CHO_MELODY",
    "keyword:KI_MELODY"
@@ -1076,10 +1078,12 @@
   "Ensartado": "power:IMPALED"
  },
  "card:KI_REST": {
-  "Mano": null,
-  "Melodía Cho": "keyword:CHO_MELODY",
-  "Melodía Wah": "keyword:WAH_MELODY",
-  "Retén": null
+  "Hand": null,
+  "Melody": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY"
+  ],
+  "Retain": null
  },
  "card:KNIFE_TRAP": {
   "Mejora": null,
@@ -1300,10 +1304,10 @@
   "Mano": null
  },
  "card:OPTIMISM": {
-  "Agota": null,
-  "Agotada": "keyword:EXHAUST",
-  "Mano": null,
-  "Tristeza": "card:SADNESS"
+  "Exhaust": null,
+  "Exhausted": null,
+  "Hand": null,
+  "Sadness": null
  },
  "card:OUTBREAK": {
   "Veneno": "power:POISON"
@@ -1528,8 +1532,8 @@
   "Mano": null
  },
  "card:SCULPTING_STRIKE": {
-  "Etérea": "keyword:ETHEREAL",
-  "Mano": null
+  "Ethereal": null,
+  "Hand": null
  },
  "card:SEANCE": {
   "Alma": "card:SOUL",
@@ -1612,7 +1616,8 @@
   "Vulnerabilidad": "power:VULNERABLE"
  },
  "card:SHOW_OFF": {
-  "Puntería": "power:AIM"
+  "Aim": null,
+  "Shot": null
  },
  "card:SHROUD": {
   "Bloqueo": "keyword:BLOCK",
@@ -1644,8 +1649,8 @@
   "Bloqueo": "keyword:BLOCK"
  },
  "card:SONG_PATH": {
-  "Bloqueo": "keyword:BLOCK",
-  "Melodía Cho": "keyword:CHO_MELODY"
+  "Block": null,
+  "Melody": "keyword:CHO_MELODY"
  },
  "card:SORROWFUL_STRIKE": {
   "Hand": null,
@@ -1707,7 +1712,12 @@
   "Bloqueo": null
  },
  "card:STEADY_CADENCE": {
-  "Melodía": [
+  "Melodies": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ],
+  "Melody": [
    "keyword:WAH_MELODY",
    "keyword:CHO_MELODY",
    "keyword:KI_MELODY"
@@ -1886,9 +1896,8 @@
   "Bloqueo": "keyword:BLOCK"
  },
  "card:TUNE": {
-  "Mano": null,
-  "Mejora": null,
-  "Melodía Ki": "keyword:KI_MELODY"
+  "Aim": null,
+  "Melody": "keyword:KI_MELODY"
  },
  "card:TURBO": {
   "Pila de descarte": null,
@@ -1954,7 +1963,7 @@
   "Vulnerabilidad": "power:VULNERABLE"
  },
  "card:VIOLENT_CHORD": {
-  "Melodía Wah": "keyword:WAH_MELODY"
+  "Melody": "keyword:WAH_MELODY"
  },
  "card:VITRIOL": {
   "Debilidad": "power:WEAK",
@@ -1968,8 +1977,10 @@
   "Relámpago": "keyword:LIGHTNING_ORB"
  },
  "card:WAH_BLAST": {
-  "Melodía Cho": "keyword:CHO_MELODY",
-  "Melodía Ki": "keyword:KI_MELODY"
+  "Melody": [
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:WAH_CHO": {
   "Bloqueo": "keyword:BLOCK"
@@ -2029,8 +2040,8 @@
   "Forja": "keyword:FORGE"
  },
  "card:YAH": {
-  "Extraigas": null,
-  "Flecha": "keyword:ARROW"
+  "Arrow": null,
+  "Dislodge": null
  },
  "card:YOGA": {
   "Flexibilidad": "power:STRETCH"
@@ -2976,7 +2987,7 @@
   "Vulnerables": "power:VULNERABLE"
  },
  "power:COMPOST": {
-  "Energía": "keyword:ENERGY"
+  "Energy": "keyword:ENERGY"
  },
  "power:CONCOCT": {
   "Veneno": "power:POISON"
@@ -3064,7 +3075,7 @@
   "Nudillos": null
  },
  "power:DISLIKE_YOU": {
-  "Disparos": null
+  "Shot": null
  },
  "power:ECSTASY": {
   "Felicidad": "card:JOY",
@@ -3211,7 +3222,13 @@
   "Pila de robo": null
  },
  "power:LULLABY": {
+  "Block": null,
   "Bloqueo": "keyword:BLOCK",
+  "Melody": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ],
   "Melodías": [
    "keyword:WAH_MELODY",
    "keyword:CHO_MELODY",
@@ -3403,8 +3420,9 @@
   "Navaja": null
  },
  "power:SHOW_OFF": {
-  "Alardear": "power:SHOW_OFF",
-  "Puntería": null
+  "Aim": null,
+  "Shot": null,
+  "Show Off": null
  },
  "power:SHRIEK": {
   "Aturde": "keyword:STUN",
@@ -3431,8 +3449,8 @@
   "50 %": null
  },
  "power:SONG_PATH": {
-  "Bloqueo": "keyword:BLOCK",
-  "Melodía Cho": "keyword:CHO_MELODY"
+  "Block": null,
+  "Melody": "keyword:CHO_MELODY"
  },
  "power:SOULBOUND": {
   "Alma": "card:SOUL",
@@ -3470,8 +3488,7 @@
   "Bloqueo": "keyword:BLOCK"
  },
  "power:SUCK": {
-  "Fuerza": "power:STRENGTH",
-  "fuerza": "power:STRENGTH"
+  "Strength": null
  },
  "power:SUMMON_NEXT_TURN": {
   "Vincula": "keyword:SUMMON_STATIC"
@@ -3533,9 +3550,8 @@
   "Invoca": null
  },
  "power:TUNE": {
-  "Mano": null,
-  "Mejora": null,
-  "Melodía Ki": "keyword:KI_MELODY"
+  "Aim": null,
+  "Melody": "keyword:KI_MELODY"
  },
  "power:TYRANNY": {
   "Agota": null,
@@ -3558,7 +3574,7 @@
   "Vulnerabilidad": "power:VULNERABLE"
  },
  "power:VIOLENT_CHORD": {
-  "Melodía Wah": "keyword:WAH_MELODY"
+  "Melody": "keyword:WAH_MELODY"
  },
  "power:VITAL_SPARK": {
   "Habilidades": null,
@@ -3584,8 +3600,8 @@
   "Wuppy": null
  },
  "power:YAH": {
-  "Extraigas": null,
-  "Flecha": null
+  "Arrow": null,
+  "Dislodge": null
  },
  "power:YOU_ARE_MINE": {
   "Debilidad": "power:WEAK",

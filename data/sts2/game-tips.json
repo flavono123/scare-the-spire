@@ -117,6 +117,12 @@
      "id": "SHIV"
     }
    ],
+   "ADAPTIVE_STRIKE": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
+    }
+   ],
    "ADRENALINE": [
     {
      "kind": "static",
@@ -165,6 +171,12 @@
      "id": "ENERGY"
     }
    ],
+   "ALL_FOR_ONE": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
+    }
+   ],
    "ALL_IS_WELL": [
     {
      "kind": "card",
@@ -173,6 +185,12 @@
     {
      "kind": "static",
      "id": "BLOCK"
+    }
+   ],
+   "AMNESIA": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "ANGUISH": [
@@ -333,6 +351,10 @@
     {
      "kind": "keyword",
      "id": "ETHEREAL"
+    },
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "BARRAGE": [
@@ -394,11 +416,11 @@
    ],
    "BIG_BANG": [
     {
-     "kind": "static",
-     "id": "ENERGY"
+     "kind": "forge"
     },
     {
-     "kind": "forge"
+     "kind": "static",
+     "id": "ENERGY"
     },
     {
      "kind": "keyword",
@@ -741,6 +763,14 @@
    "CHO_CHORUS": [
     {
      "kind": "static",
+     "id": "WAH_MELODY"
+    },
+    {
+     "kind": "static",
+     "id": "KI_MELODY"
+    },
+    {
+     "kind": "static",
      "id": "BLOCK"
     }
    ],
@@ -772,6 +802,10 @@
     {
      "kind": "static",
      "id": "KI_MELODY"
+    },
+    {
+     "kind": "static",
+     "id": "ENERGY"
     },
     {
      "kind": "static",
@@ -846,6 +880,10 @@
     {
      "kind": "static",
      "id": "KI_MELODY"
+    },
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "COLD_SNAP": [
@@ -945,12 +983,12 @@
    ],
    "CONVERGENCE": [
     {
-     "kind": "static",
-     "id": "ENERGY"
-    },
-    {
      "kind": "keyword",
      "id": "RETAIN"
+    },
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "COOLANT": [
@@ -985,6 +1023,10 @@
     {
      "kind": "keyword",
      "id": "EXHAUST"
+    },
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "COSMIC_INDIFFERENCE": [
@@ -1421,6 +1463,10 @@
     {
      "kind": "keyword",
      "id": "EXHAUST"
+    },
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "DUALCAST": [
@@ -1527,6 +1573,10 @@
    ],
    "ENSEMBLE": [
     {
+     "kind": "static",
+     "id": "ENERGY"
+    },
+    {
      "kind": "keyword",
      "id": "EXHAUST"
     }
@@ -1612,6 +1662,10 @@
     }
    ],
    "EXPECT_A_FIGHT": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
+    },
     {
      "kind": "static",
      "id": "BLOCK"
@@ -1723,6 +1777,12 @@
      "id": "BLOCK"
     }
    ],
+   "FERAL": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
+    }
+   ],
    "FIEND_FIRE": [
     {
      "kind": "keyword",
@@ -1767,6 +1827,12 @@
     {
      "kind": "static",
      "id": "BLOCK"
+    }
+   ],
+   "FLATTEN": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "FLICK_FLACK": [
@@ -1829,12 +1895,12 @@
    ],
    "FORGOTTEN_RITUAL": [
     {
-     "kind": "static",
-     "id": "ENERGY"
-    },
-    {
      "kind": "keyword",
      "id": "EXHAUST"
+    },
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "FRANTIC_ESCAPE": [
@@ -2317,6 +2383,12 @@
      "id": "EXHAUST"
     }
    ],
+   "JACKPOT": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
+    }
+   ],
    "JEST": [
     {
      "kind": "card",
@@ -2370,10 +2442,6 @@
    "KI_REST": [
     {
      "kind": "static",
-     "id": "ENERGY"
-    },
-    {
-     "kind": "static",
      "id": "WAH_MELODY"
     },
     {
@@ -2383,6 +2451,20 @@
     {
      "kind": "keyword",
      "id": "RETAIN"
+    },
+    {
+     "kind": "static",
+     "id": "ENERGY"
+    }
+   ],
+   "KI_VERSE": [
+    {
+     "kind": "static",
+     "id": "WAH_MELODY"
+    },
+    {
+     "kind": "static",
+     "id": "CHO_MELODY"
     }
    ],
    "KI_WHIP": [
@@ -2473,6 +2555,12 @@
     {
      "kind": "static",
      "id": "BLOCK"
+    }
+   ],
+   "LOCKED_IN": [
+    {
+     "kind": "keyword",
+     "id": "EXHAUST"
     }
    ],
    "LOST_LUTE": [
@@ -2625,6 +2713,12 @@
      "id": "PLASMA_ORB"
     }
    ],
+   "MIDNIGHT": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
+    }
+   ],
    "MIGHTY_SHIELD": [
     {
      "kind": "card",
@@ -2707,6 +2801,12 @@
     {
      "kind": "keyword",
      "id": "EXHAUST"
+    }
+   ],
+   "MOMENTUM_STRIKE": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "MONARCHS_GAZE": [
@@ -2889,6 +2989,12 @@
      "id": "EXHAUST"
     }
    ],
+   "ONE_FOR_ALL": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
+    }
+   ],
    "OPTIMISM": [
     {
      "kind": "card",
@@ -3001,6 +3107,12 @@
      "id": "BLOCK"
     }
    ],
+   "PINPOINT": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
+    }
+   ],
    "POISONED_STAB": [
     {
      "kind": "power",
@@ -3015,6 +3127,12 @@
     {
      "kind": "keyword",
      "id": "RETAIN"
+    }
+   ],
+   "POUNCE": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "PREP_TIME": [
@@ -3242,6 +3360,10 @@
    "REFINE_BLADE": [
     {
      "kind": "forge"
+    },
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "REFLECT": [
@@ -3334,6 +3456,12 @@
      "id": "ENERGY"
     }
    ],
+   "ROCKET_PUNCH": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
+    }
+   ],
    "ROYAL_GAMBLE": [
     {
      "kind": "keyword",
@@ -3384,18 +3512,24 @@
    ],
    "SCAVENGE": [
     {
-     "kind": "static",
-     "id": "ENERGY"
-    },
-    {
      "kind": "keyword",
      "id": "EXHAUST"
+    },
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "SCOURGE": [
     {
      "kind": "power",
      "id": "DOOM"
+    }
+   ],
+   "SCRAPE": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "SCRAWL": [
@@ -3782,6 +3916,16 @@
     {
      "kind": "static",
      "id": "KI_MELODY"
+    },
+    {
+     "kind": "keyword",
+     "id": "EXHAUST"
+    }
+   ],
+   "STOMP": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "STONE_ARMOR": [
@@ -3818,6 +3962,12 @@
     {
      "kind": "keyword",
      "id": "EXHAUST"
+    }
+   ],
+   "SUBROUTINE": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "SUCKER_PUNCH": [
@@ -3891,6 +4041,12 @@
     {
      "kind": "power",
      "id": "FOCUS"
+    }
+   ],
+   "SYNTHESIS": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "TACTICIAN": [
@@ -4173,11 +4329,11 @@
    "TRANSFIGURE": [
     {
      "kind": "static",
-     "id": "ENERGY"
+     "id": "REPLAY_STATIC"
     },
     {
      "kind": "static",
-     "id": "REPLAY_STATIC"
+     "id": "ENERGY"
     },
     {
      "kind": "keyword",
@@ -4220,16 +4376,20 @@
     {
      "kind": "static",
      "id": "KI_MELODY"
+    },
+    {
+     "kind": "power",
+     "id": "AIM"
     }
    ],
    "TURBO": [
     {
-     "kind": "static",
-     "id": "ENERGY"
-    },
-    {
      "kind": "card",
      "id": "VOID"
+    },
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "TWIN_SHOT": [
@@ -4276,6 +4436,12 @@
      "id": "BLOCK"
     }
    ],
+   "UNRELENTING": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
+    }
+   ],
    "UNTOUCHABLE": [
     {
      "kind": "static",
@@ -4316,6 +4482,10 @@
     {
      "kind": "keyword",
      "id": "ETHEREAL"
+    },
+    {
+     "kind": "static",
+     "id": "ENERGY"
     }
    ],
    "VICIOUS": [
@@ -4341,6 +4511,10 @@
     }
    ],
    "VOID": [
+    {
+     "kind": "static",
+     "id": "ENERGY"
+    },
     {
      "kind": "keyword",
      "id": "UNPLAYABLE"
@@ -5506,6 +5680,20 @@
      "id": "SUMMON_DYNAMIC"
     }
    ],
+   "BOTTLED_SONG": [
+    {
+     "kind": "static",
+     "id": "WAH_MELODY"
+    },
+    {
+     "kind": "static",
+     "id": "CHO_MELODY"
+    },
+    {
+     "kind": "static",
+     "id": "KI_MELODY"
+    }
+   ],
    "CRYSTALLINE_EUPHORIA": [
     {
      "kind": "card",
@@ -6062,6 +6250,16 @@
      "id": "SHIV"
     }
    ],
+   "KI_VERSE": [
+    {
+     "kind": "static",
+     "id": "WAH_MELODY"
+    },
+    {
+     "kind": "static",
+     "id": "CHO_MELODY"
+    }
+   ],
    "LAGAVULIN_MATRIARCH_DOMINION": [
     {
      "kind": "power",
@@ -6475,6 +6673,10 @@
     {
      "kind": "static",
      "id": "KI_MELODY"
+    },
+    {
+     "kind": "power",
+     "id": "AIM"
     }
    ],
    "TYRANNY": [

@@ -588,8 +588,8 @@
       "ExtraDamage": 6
     },
     "upgrade": {
-      "calculationbase": "+1",
-      "extradamage": "+1"
+      "calculationbase": "+2",
+      "extradamage": "+2"
     },
     "introducedInPatch": "v0.113.0",
     "image_url": null,
@@ -811,7 +811,7 @@
   {
     "id": "ARROW_STAB",
     "name": "Arrow Stab",
-    "description": "Deal 13 damage.\nGain 6 [gold]Aim[/gold].",
+    "description": "Deal 14 damage.\nGain 6 [gold]Aim[/gold].",
     "description_raw": "Deal {Damage:diff()} damage.\nGain {AimPower:diff()} [gold]Aim[/gold].",
     "cost": 2,
     "is_x_cost": null,
@@ -821,7 +821,7 @@
     "rarity": "Common",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 13,
+    "damage": 14,
     "block": null,
     "hit_count": null,
     "powers_applied": [
@@ -837,12 +837,12 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Damage": 13,
+      "Damage": 14,
       "AimPower": 6,
       "Aim": 6
     },
     "upgrade": {
-      "damage": "+2",
+      "damage": "+3",
       "aimpower": "+2"
     },
     "introducedInPatch": "v0.113.0",
@@ -1862,7 +1862,7 @@
   {
     "id": "BLIGHT_STRIKE",
     "name": "Blight Strike",
-    "description": "Deal 8 damage.\nApply [gold]Doom[/gold] equal to damage dealt.",
+    "description": "Deal 9 damage.\nApply [gold]Doom[/gold] equal to damage dealt.",
     "description_raw": "Deal {Damage:diff()} damage.\nApply [gold]Doom[/gold] equal to damage dealt.",
     "cost": 1,
     "is_x_cost": null,
@@ -1872,7 +1872,7 @@
     "rarity": "Common",
     "target": "AnyEnemy",
     "color": "necrobinder",
-    "damage": 8,
+    "damage": 9,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -1885,7 +1885,7 @@
     ],
     "spawns_cards": null,
     "vars": {
-      "Damage": 8
+      "Damage": 9
     },
     "upgrade": {
       "damage": "+2"
@@ -1962,7 +1962,7 @@
   {
     "id": "BLOSSOM_SHOT",
     "name": "Blossom Shot",
-    "description": "[gold]Shoot[/gold] an Arrow to deal 11 damage and gain [gold]Stretch[/gold] equal to the damage dealt.",
+    "description": "[gold]Shoot[/gold] an Arrow to deal 14 damage and gain [gold]Stretch[/gold] equal to the damage dealt.",
     "description_raw": "[gold]Shoot[/gold] an Arrow to deal {Damage:diff()} damage and gain [gold]Stretch[/gold] equal to the damage dealt.",
     "cost": 2,
     "is_x_cost": null,
@@ -1972,7 +1972,7 @@
     "rarity": "Uncommon",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 11,
+    "damage": 14,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -1985,10 +1985,10 @@
     ],
     "spawns_cards": null,
     "vars": {
-      "Damage": 11
+      "Damage": 14
     },
     "upgrade": {
-      "damage": "+3"
+      "damage": "+4"
     },
     "introducedInPatch": "v0.113.0",
     "image_url": null,
@@ -3712,9 +3712,9 @@
   {
     "id": "CHO_CHORUS",
     "name": "Cho Chorus",
-    "description": "Gain 14 [gold]Block[/gold].\nPlay ALL “Wah” and “Ki” cards in your [gold]Hand[/gold].",
+    "description": "Gain 10 [gold]Block[/gold].\nPlay ALL “Wah” and “Ki” cards in your [gold]Hand[/gold].",
     "description_raw": "Gain {Block:diff()} [gold]Block[/gold].\nPlay ALL “Wah” and “Ki” cards in your [gold]Hand[/gold].",
-    "cost": 3,
+    "cost": 2,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
@@ -3723,7 +3723,7 @@
     "target": "Self",
     "color": "fool",
     "damage": null,
-    "block": 14,
+    "block": 10,
     "hit_count": null,
     "powers_applied": null,
     "cards_draw": null,
@@ -3735,7 +3735,7 @@
     ],
     "spawns_cards": null,
     "vars": {
-      "Block": 14
+      "Block": 10
     },
     "upgrade": {
       "block": "+4"
@@ -3818,8 +3818,8 @@
   {
     "id": "CHO_LIMBS",
     "name": "Cho Limbs",
-    "description": "Gain 5 [gold]Block[/gold] twice.\nCosts 2 less [energy:1] if you have a [gold]Wah Melody[/gold] or [gold]Ki Melody[/gold].",
-    "description_raw": "Gain {Block:diff()} [gold]Block[/gold] twice.\nCosts 2 less {energyPrefix:energyIcons(1)} if you have a [gold]Wah Melody[/gold] or [gold]Ki Melody[/gold].",
+    "description": "Gain 5 [gold]Block[/gold] twice.\nCosts 2 less [energy:1] if you have a “Wah” or “Ki” [gold]Melody[/gold].",
+    "description_raw": "Gain {Block:diff()} [gold]Block[/gold] twice.\nCosts 2 less {energyPrefix:energyIcons(1)} if you have a “Wah” or “Ki” [gold]Melody[/gold].",
     "cost": 2,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -4126,7 +4126,7 @@
   {
     "id": "CODA",
     "name": "Coda",
-    "description": "Deal 40 damage.\nCosts 2 less [energy:1] for each [gold]Melody[/gold] you have.",
+    "description": "Deal 45 damage.\nCosts 2 less [energy:1] for each [gold]Melody[/gold] you have.",
     "description_raw": "Deal {Damage:diff()} damage.\nCosts 2 less {energyPrefix:energyIcons(1)} for each [gold]Melody[/gold] you have.",
     "cost": 6,
     "is_x_cost": null,
@@ -4136,7 +4136,7 @@
     "rarity": "Rare",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 40,
+    "damage": 45,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -4147,7 +4147,7 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Damage": 40
+      "Damage": 45
     },
     "upgrade": {
       "damage": "+15"
@@ -4372,8 +4372,8 @@
   {
     "id": "COMPOST",
     "name": "Compost",
-    "description": "Whenever an enemy dies, ALL players gain [energy:1].",
-    "description_raw": "Whenever an enemy dies, ALL players gain {Energy:energyIcons()}.",
+    "description": "Whenever ANYONE dies, ALL players gain [energy:1].",
+    "description_raw": "Whenever ANYONE dies, ALL players gain {Energy:energyIcons()}.",
     "cost": 0,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -5479,9 +5479,9 @@
   {
     "id": "DEATH_MARCH",
     "name": "Death March",
-    "description": "Deal 8 damage.\nDeals 4 additional damage for each card drawn during your turn.",
+    "description": "Deal 4 damage.\nDeals 4 additional damage for each card drawn during your turn.",
     "description_raw": "Deal {CalculatedDamage:diff()} damage.\nDeals {ExtraDamage:diff()} additional damage for each card drawn during your turn.",
-    "cost": 1,
+    "cost": 0,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
@@ -5500,13 +5500,11 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "CalculationBase": 8,
-      "ExtraDamage": 4,
-      "CalculatedDamage": 8
+      "CalculationBase": 4,
+      "ExtraDamage": 4
     },
     "upgrade": {
-      "calculateddamage": "+1",
-      "calculationbase": "+1",
+      "calculationbase": "+2",
       "extradamage": "+2"
     },
     "image_url": "/static/images/cards/death_march.png",
@@ -6505,8 +6503,8 @@
   {
     "id": "DISLIKE_YOU",
     "name": "Dislike You",
-    "description": "Deal 8 damage.\nThe enemy takes 50% additional damage from [gold]Shots[/gold] this turn.",
-    "description_raw": "Deal {Damage:diff()} damage.\nThe enemy takes {DislikeYouPower:diff()}% additional damage from [gold]Shots[/gold] this turn.",
+    "description": "Deal 8 damage.\nThe enemy takes 50% additional damage from the next [gold]Shot[/gold].",
+    "description_raw": "Deal {Damage:diff()} damage.\nThe enemy takes {DislikeYouPower:diff()}% additional damage from the next [gold]Shot[/gold].",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -7612,7 +7610,7 @@
   {
     "id": "EPIC_RETRIEVAL",
     "name": "Epic Retrieval",
-    "description": "Deal 15 damage.\nIf this [gold]Dislodges[/gold] an [gold]Arrow[/gold], gain [energy:3].",
+    "description": "Deal 16 damage.\nIf this [gold]Dislodges[/gold] an [gold]Arrow[/gold], gain [energy:3].",
     "description_raw": "Deal {Damage:diff()} damage.\nIf this [gold]Dislodges[/gold] an [gold]Arrow[/gold], gain {Energy:energyIcons()}.",
     "cost": 2,
     "is_x_cost": null,
@@ -7622,7 +7620,7 @@
     "rarity": "Uncommon",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 15,
+    "damage": 16,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -7633,7 +7631,7 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Damage": 15,
+      "Damage": 16,
       "Energy": 3
     },
     "upgrade": {
@@ -8142,23 +8140,23 @@
   {
     "id": "FEAR",
     "name": "Fear",
-    "description": "Deal 7 damage.\nApply 1 [gold]Vulnerable[/gold].",
-    "description_raw": "Deal {Damage:diff()} damage.\nApply {VulnerablePower:diff()} [gold]Vulnerable[/gold].",
+    "description": "Apply 2 [gold]Vulnerable[/gold].",
+    "description_raw": "Apply {VulnerablePower:diff()} [gold]Vulnerable[/gold].",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
-    "type": "Attack",
+    "type": "Skill",
     "rarity": "Common",
     "target": "AnyEnemy",
     "color": "necrobinder",
-    "damage": 7,
+    "damage": null,
     "block": null,
     "hit_count": null,
     "powers_applied": [
       {
         "power": "Vulnerable",
-        "amount": 1
+        "amount": 2
       }
     ],
     "cards_draw": null,
@@ -8170,12 +8168,10 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Damage": 7,
-      "VulnerablePower": 1,
-      "Vulnerable": 1
+      "VulnerablePower": 2,
+      "Vulnerable": 2
     },
     "upgrade": {
-      "damage": "+1",
       "vulnerable": "+1"
     },
     "image_url": "/static/images/cards/fear.png",
@@ -10017,7 +10013,7 @@
   {
     "id": "GROWTH",
     "name": "Growth",
-    "description": "Gain 8 [gold]Block[/gold].\n[gold]Transform[/gold] 1 random [gold]Sadness[/gold] in your [gold]Hand[/gold] into a copy of this card.",
+    "description": "Gain 9 [gold]Block[/gold].\n[gold]Transform[/gold] 1 random [gold]Sadness[/gold] in your [gold]Hand[/gold] into a copy of this card.",
     "description_raw": "Gain {Block:diff()} [gold]Block[/gold].\n[gold]Transform[/gold] 1 random [gold]Sadness[/gold] in your [gold]Hand[/gold] into a copy of this card.",
     "cost": 1,
     "is_x_cost": null,
@@ -10028,7 +10024,7 @@
     "target": "Self",
     "color": "fool",
     "damage": null,
-    "block": 8,
+    "block": 9,
     "hit_count": null,
     "powers_applied": null,
     "cards_draw": null,
@@ -10038,7 +10034,7 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Block": 8
+      "Block": 9
     },
     "upgrade": {
       "block": "+3"
@@ -10350,8 +10346,8 @@
   {
     "id": "HARMONIC_SHIELD",
     "name": "Harmonic Shield",
-    "description": "Gain 4 [gold]Block[/gold].\nGain 4 additional [gold]Block[/gold] for each [gold]Melody[/gold] you have.",
-    "description_raw": "Gain {CalculatedBlock:diff()} [gold]Block[/gold].\nGain {CalculationExtra:diff()} additional [gold]Block[/gold] for each [gold]Melody[/gold] you have.",
+    "description": "Gain 5 [gold]Block[/gold].\nGain [gold]Block[/gold] an additional time for each [gold]Melody[/gold] you have.",
+    "description_raw": "Gain {Block:diff()} [gold]Block[/gold].\nGain [gold]Block[/gold] an additional time for each [gold]Melody[/gold] you have.{InCombat:\n(Gain [gold]Block[/gold] {CalculatedBlockGains:diff()} {CalculatedBlockGains:plural:time|times})|}",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -10361,7 +10357,7 @@
     "target": "Self",
     "color": "fool",
     "damage": null,
-    "block": null,
+    "block": 5,
     "hit_count": null,
     "powers_applied": null,
     "cards_draw": null,
@@ -10371,12 +10367,12 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "CalculationBase": 4,
-      "CalculationExtra": 4
+      "Block": 5,
+      "CalculationBase": 1,
+      "CalculationExtra": 1
     },
     "upgrade": {
-      "calculationbase": "+2",
-      "calculationextra": "+2"
+      "block": "+2"
     },
     "introducedInPatch": "v0.113.0",
     "image_url": null,
@@ -11009,7 +11005,7 @@
   {
     "id": "HOBBLING_SHOT",
     "name": "Hobbling Shot",
-    "description": "[gold]Shoot[/gold] an [gold]Arrow[/gold] to deal 13 damage and apply 1 [gold]Weak[/gold] and [gold]Vulnerable[/gold].",
+    "description": "[gold]Shoot[/gold] an [gold]Arrow[/gold] to deal 12 damage and apply 1 [gold]Weak[/gold] and [gold]Vulnerable[/gold].",
     "description_raw": "[gold]Shoot[/gold] an [gold]Arrow[/gold] to deal {Damage:diff()} damage and apply {Power:diff()} [gold]Weak[/gold] and [gold]Vulnerable[/gold].",
     "cost": 1,
     "is_x_cost": null,
@@ -11019,7 +11015,7 @@
     "rarity": "Uncommon",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 13,
+    "damage": 12,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -11032,11 +11028,11 @@
     ],
     "spawns_cards": null,
     "vars": {
-      "Damage": 13,
+      "Damage": 12,
       "Power": 1
     },
     "upgrade": {
-      "damage": "+1",
+      "damage": "+2",
       "power": "+1"
     },
     "introducedInPatch": "v0.113.0",
@@ -12156,8 +12152,8 @@
   {
     "id": "KI_REST",
     "name": "Ki Rest",
-    "description": "Next turn, gain [energy:4].\nIf you have a [gold]Wah Melody[/gold] or [gold]Cho Melody[/gold], [gold]Retain[/gold] your [gold]Hand[/gold] this turn.",
-    "description_raw": "Next turn, gain {Energy:energyIcons()}.\nIf you have a [gold]Wah Melody[/gold] or [gold]Cho Melody[/gold], [gold]Retain[/gold] your [gold]Hand[/gold] this turn.",
+    "description": "Next turn, gain [energy:4].\nIf you have a “Wah” or “Cho” [gold]Melody[/gold], [gold]Retain[/gold] your [gold]Hand[/gold] this turn.",
+    "description_raw": "Next turn, gain {Energy:energyIcons()}.\nIf you have a “Wah” or “Cho” [gold]Melody[/gold], [gold]Retain[/gold] your [gold]Hand[/gold] this turn.",
     "cost": 2,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -12191,8 +12187,8 @@
   {
     "id": "KI_VERSE",
     "name": "Ki Verse",
-    "description": "The next “Wah” or “Cho” card you play this turn is played an additional time.",
-    "description_raw": "The next{KiVersePower:plural:| {:diff()}} “Wah” or “Cho” {KiVersePower:plural:card|cards} you play this turn {KiVersePower:plural:is|are} played an additional time.",
+    "description": "The next “Wah” or “Cho” card you play is played an additional time.",
+    "description_raw": "The next{KiVersePower:plural:| {:diff()}} “Wah” or “Cho” {KiVersePower:plural:card|cards} you play {KiVersePower:plural:is|are} played an additional time.",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -12801,7 +12797,7 @@
     "name": "Locked In",
     "description": "Put a card that can [gold]Shoot[/gold] from your [gold]Draw Pile[/gold] into your [gold]Hand[/gold].",
     "description_raw": "Put a card that can [gold]Shoot[/gold] from your [gold]Draw Pile[/gold] into your [gold]Hand[/gold].",
-    "cost": 1,
+    "cost": 0,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
@@ -12816,12 +12812,14 @@
     "cards_draw": null,
     "energy_gain": null,
     "hp_loss": null,
-    "keywords": null,
+    "keywords": [
+      "Exhaust"
+    ],
     "tags": null,
     "spawns_cards": null,
     "vars": null,
     "upgrade": {
-      "cost": 0
+      "remove_exhaust": 1
     },
     "introducedInPatch": "v0.113.0",
     "image_url": null,
@@ -12901,7 +12899,7 @@
   {
     "id": "LULLABY",
     "name": "Lullaby",
-    "description": "When you gain every [gold]Melody[/gold], gain 12 [gold]Block[/gold].",
+    "description": "When you gain every [gold]Melody[/gold], gain 16 [gold]Block[/gold].",
     "description_raw": "When you gain every [gold]Melody[/gold], gain {LullabyPower:diff()} [gold]Block[/gold].",
     "cost": 1,
     "is_x_cost": null,
@@ -12917,7 +12915,7 @@
     "powers_applied": [
       {
         "power": "Lullaby",
-        "amount": 12
+        "amount": 16
       }
     ],
     "cards_draw": null,
@@ -12927,8 +12925,8 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "LullabyPower": 12,
-      "Lullaby": 12
+      "LullabyPower": 16,
+      "Lullaby": 16
     },
     "upgrade": {
       "lullabypower": "+4"
@@ -14308,7 +14306,7 @@
   {
     "id": "NAIL",
     "name": "Nail",
-    "description": "If the enemy is [gold]Impaled[/gold], deal 20 damage and apply 2 [gold]Weak[/gold] and [gold]Vulnerable[/gold].",
+    "description": "If the enemy is [gold]Impaled[/gold], deal 25 damage and apply 2 [gold]Weak[/gold] and [gold]Vulnerable[/gold].",
     "description_raw": "If the enemy is [gold]Impaled[/gold], deal {Damage:diff()} damage and apply {Power:diff()} [gold]Weak[/gold] and [gold]Vulnerable[/gold].",
     "cost": 2,
     "is_x_cost": null,
@@ -14318,7 +14316,7 @@
     "rarity": "Rare",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 20,
+    "damage": 25,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -14329,7 +14327,7 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Damage": 20,
+      "Damage": 25,
       "Power": 2
     },
     "upgrade": {
@@ -14989,7 +14987,7 @@
     "id": "OPTIMISM",
     "name": "Optimism",
     "description": "[gold]Exhaust[/gold] ALL [gold]Sadness[/gold] in your [gold]Hand[/gold].\nDraw 1 card for each card [gold]Exhausted[/gold].",
-    "description_raw": "[gold]Exhaust[/gold] ALL [gold]Sadness[/gold] in your [gold]Hand[/gold].\nDraw 1 card for each card [gold]Exhausted[/gold].",
+    "description_raw": "[gold]Exhaust[/gold] ALL [gold]Sadness[/gold] in your [gold]Hand[/gold].\nDraw {Cards:diff()} {Cards:plural:card|cards} for each card [gold]Exhausted[/gold].",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -15002,17 +15000,17 @@
     "block": null,
     "hit_count": null,
     "powers_applied": null,
-    "cards_draw": null,
+    "cards_draw": 1,
     "energy_gain": null,
     "hp_loss": null,
-    "keywords": [
-      "Exhaust"
-    ],
+    "keywords": null,
     "tags": null,
     "spawns_cards": null,
-    "vars": null,
+    "vars": {
+      "Cards": 1
+    },
     "upgrade": {
-      "remove_exhaust": 1
+      "cards": "+1"
     },
     "introducedInPatch": "v0.114.0",
     "image_url": null,
@@ -18186,8 +18184,8 @@
   {
     "id": "SCULPTING_STRIKE",
     "name": "Sculpting Strike",
-    "description": "Deal 9 damage.\nAdd [gold]Ethereal[/gold] to a card in your [gold]Hand[/gold].",
-    "description_raw": "Deal {Damage:diff()} damage.\nAdd [gold]Ethereal[/gold] to a card in your [gold]Hand[/gold].",
+    "description": "Deal 9 damage.\nAdd [gold]Ethereal[/gold] to 1 card in your [gold]Hand[/gold].",
+    "description_raw": "Deal {Damage:diff()} damage.\nAdd [gold]Ethereal[/gold] to {Cards:diff()} {Cards:plural:card|cards} in your [gold]Hand[/gold].",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -18200,7 +18198,7 @@
     "block": null,
     "hit_count": null,
     "powers_applied": null,
-    "cards_draw": null,
+    "cards_draw": 1,
     "energy_gain": null,
     "hp_loss": null,
     "keywords": null,
@@ -18209,10 +18207,12 @@
     ],
     "spawns_cards": null,
     "vars": {
-      "Damage": 9
+      "Damage": 9,
+      "Cards": 1
     },
     "upgrade": {
-      "damage": "+3"
+      "damage": "+3",
+      "cards": "+1"
     },
     "image_url": "/static/images/cards/sculpting_strike.png",
     "beta_image_url": "/static/images/cards/beta/sculpting_strike.png"
@@ -18984,8 +18984,8 @@
   {
     "id": "SHOW_OFF",
     "name": "Show Off",
-    "description": "Gain 5 [gold]Aim[/gold].\nIf a non-minion enemy dies this turn, permanently increase this card's [gold]Aim[/gold] by 2.",
-    "description_raw": "Gain {AimPower:diff()} [gold]Aim[/gold].\nIf a non-minion enemy dies this turn, permanently increase this card's [gold]Aim[/gold] by {ShowOffPower:diff()}.",
+    "description": "Gain 5 [gold]Aim[/gold].\nIf your next [gold]Shot[/gold] kills an enemy, permanently increase this card's [gold]Aim[/gold] by 3.",
+    "description_raw": "Gain {AimPower:diff()} [gold]Aim[/gold].\nIf your next [gold]Shot[/gold] kills an enemy, permanently increase this card's [gold]Aim[/gold] by {ShowOffPower:diff()}.",
     "cost": 0,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -19004,7 +19004,7 @@
       },
       {
         "power": "Show Off",
-        "amount": 2
+        "amount": 3
       }
     ],
     "cards_draw": null,
@@ -19019,8 +19019,8 @@
       "BaseAim": 5,
       "AimPower": 5,
       "Aim": 5,
-      "ShowOffPower": 2,
-      "ShowOff": 2
+      "ShowOffPower": 3,
+      "ShowOff": 3
     },
     "upgrade": {
       "showoffpower": "+1"
@@ -19215,7 +19215,7 @@
     "name": "Simpleton",
     "description": "At the end of your turn, play the least expensive card in your [gold]Hand[/gold].",
     "description_raw": "At the end of your turn, play the{SimpletonPower:plural:| {:diff()}} least expensive {SimpletonPower:plural:card|cards} in your [gold]Hand[/gold].",
-    "cost": 2,
+    "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
@@ -19681,8 +19681,8 @@
   {
     "id": "SONG_PATH",
     "name": "Song Path",
-    "description": "Whenever you gain a [gold]Cho Melody[/gold], gain 4 [gold]Block[/gold].",
-    "description_raw": "Whenever you gain a [gold]Cho Melody[/gold], gain {SongPathPower:diff()} [gold]Block[/gold].",
+    "description": "Whenever you gain a “Cho” [gold]Melody[/gold], gain 4 [gold]Block[/gold].",
+    "description_raw": "Whenever you gain a “Cho” [gold]Melody[/gold], gain {SongPathPower:diff()} [gold]Block[/gold].",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -19926,9 +19926,9 @@
   {
     "id": "SOW",
     "name": "Sow",
-    "description": "Deal 8 damage to ALL enemies.",
+    "description": "Deal 12 damage to ALL enemies.",
     "description_raw": "Deal {Damage:diff()} damage to ALL enemies.",
-    "cost": 1,
+    "cost": 2,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
@@ -19936,7 +19936,7 @@
     "rarity": "Common",
     "target": "AllEnemies",
     "color": "necrobinder",
-    "damage": 8,
+    "damage": 12,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -19949,10 +19949,10 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Damage": 8
+      "Damage": 12
     },
     "upgrade": {
-      "damage": "+3"
+      "damage": "+4"
     },
     "image_url": "/static/images/cards/sow.png",
     "beta_image_url": "/static/images/cards/beta/sow.png"
@@ -20464,33 +20464,34 @@
   {
     "id": "STEADY_CADENCE",
     "name": "Steady Cadence",
-    "description": "Deal 10 damage.\nDraw 1 card for each [gold]Melody[/gold] you have.",
-    "description_raw": "Deal {Damage:diff()} damage.\nDraw 1 card for each [gold]Melody[/gold] you have.{InCombat:\n(Draw {CalculatedCards:diff()} {CalculatedCards:plural:card|cards})|}",
-    "cost": 1,
+    "description": "Draw 1 card for each [gold]Melody[/gold] you have.\nLose all [gold]Melodies[/gold].",
+    "description_raw": "Draw 1 card for each [gold]Melody[/gold] you have.\nLose all [gold]Melodies[/gold].{InCombat:\n(Draw {CalculatedCards:diff()} {CalculatedCards:plural:card|cards})|}",
+    "cost": 0,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
-    "type": "Attack",
+    "type": "Skill",
     "rarity": "Uncommon",
-    "target": "AnyEnemy",
+    "target": "Self",
     "color": "fool",
-    "damage": 10,
+    "damage": null,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
     "cards_draw": null,
     "energy_gain": null,
     "hp_loss": null,
-    "keywords": null,
+    "keywords": [
+      "Exhaust"
+    ],
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Damage": 10,
       "CalculationBase": 0,
       "CalculationExtra": 1
     },
     "upgrade": {
-      "damage": "+3"
+      "remove_exhaust": 1
     },
     "introducedInPatch": "v0.113.0",
     "image_url": null,
@@ -22777,7 +22778,7 @@
   {
     "id": "TIMBER",
     "name": "Timber",
-    "description": "Deal 20 damage.\nIf this kills an enemy, deal 30 damage to ALL enemies.",
+    "description": "Deal 22 damage.\nIf this kills an enemy, deal 30 damage to ALL enemies.",
     "description_raw": "Deal {Damage:diff()} damage.\nIf this kills an enemy, deal {OnKillDamage:diff()} damage to ALL enemies.",
     "cost": 3,
     "is_x_cost": null,
@@ -22787,7 +22788,7 @@
     "rarity": "Uncommon",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 20,
+    "damage": 22,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -22798,7 +22799,7 @@
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Damage": 20,
+      "Damage": 22,
       "OnKillDamage": 30
     },
     "upgrade": {
@@ -23075,7 +23076,7 @@
   {
     "id": "TRICK_SHOT",
     "name": "Trick Shot",
-    "description": "[gold]Shoot[/gold] an [gold]Arrow[/gold] to deal 12 damage and draw 2 cards.",
+    "description": "[gold]Shoot[/gold] an [gold]Arrow[/gold] to deal 13 damage and draw 2 cards.",
     "description_raw": "[gold]Shoot[/gold] an [gold]Arrow[/gold] to deal {Damage:diff()} damage and draw {Cards:diff()} {Cards:plural:card|cards}.",
     "cost": 1,
     "is_x_cost": null,
@@ -23085,7 +23086,7 @@
     "rarity": "Uncommon",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 12,
+    "damage": 13,
     "block": null,
     "hit_count": null,
     "powers_applied": null,
@@ -23098,7 +23099,7 @@
     ],
     "spawns_cards": null,
     "vars": {
-      "Damage": 12,
+      "Damage": 13,
       "Cards": 2
     },
     "upgrade": {
@@ -23144,9 +23145,9 @@
   {
     "id": "TUNE",
     "name": "Tune",
-    "description": "Whenever you gain a [gold]Ki Melody[/gold], [gold]Upgrade[/gold] a random card in your [gold]Hand[/gold].",
-    "description_raw": "Whenever you gain a [gold]Ki Melody[/gold], [gold]Upgrade[/gold] {Cards:choose(1):a|{:diff()}} random {Cards:plural:card|cards} in your [gold]Hand[/gold].",
-    "cost": 1,
+    "description": "Whenever you gain a “Ki” [gold]Melody[/gold], gain 8 [gold]Aim[/gold].",
+    "description_raw": "Whenever you gain a “Ki” [gold]Melody[/gold], gain {TunePower:diff()} [gold]Aim[/gold].",
+    "cost": 2,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
@@ -23157,18 +23158,24 @@
     "damage": null,
     "block": null,
     "hit_count": null,
-    "powers_applied": null,
-    "cards_draw": 1,
+    "powers_applied": [
+      {
+        "power": "Tune",
+        "amount": 8
+      }
+    ],
+    "cards_draw": null,
     "energy_gain": null,
     "hp_loss": null,
     "keywords": null,
     "tags": null,
     "spawns_cards": null,
     "vars": {
-      "Cards": 1
+      "TunePower": 8,
+      "Tune": 8
     },
     "upgrade": {
-      "cards": "+1"
+      "tunepower": "+3"
     },
     "introducedInPatch": "v0.113.0",
     "image_url": null,
@@ -23242,7 +23249,7 @@
   {
     "id": "TWIN_SHOT",
     "name": "Twin Shot",
-    "description": "[gold]Shoot[/gold] an [gold]Arrow[/gold] to deal 7 damage twice.",
+    "description": "[gold]Shoot[/gold] an [gold]Arrow[/gold] to deal 8 damage twice.",
     "description_raw": "[gold]Shoot[/gold] an [gold]Arrow[/gold] to deal {Damage:diff()} damage twice.",
     "cost": 1,
     "is_x_cost": null,
@@ -23252,7 +23259,7 @@
     "rarity": "Common",
     "target": "AnyEnemy",
     "color": "fool",
-    "damage": 7,
+    "damage": 8,
     "block": null,
     "hit_count": 2,
     "powers_applied": null,
@@ -23265,7 +23272,7 @@
     ],
     "spawns_cards": null,
     "vars": {
-      "Damage": 7,
+      "Damage": 8,
       "HitCount": 2
     },
     "upgrade": {
@@ -23848,9 +23855,9 @@
   {
     "id": "VIOLENT_CHORD",
     "name": "Violent Chord",
-    "description": "Whenever you gain a [gold]Wah Melody[/gold], deal 7 damage to ALL enemies.",
-    "description_raw": "Whenever you gain a [gold]Wah Melody[/gold], deal {ViolentChordPower:diff()} damage to ALL enemies.",
-    "cost": 1,
+    "description": "Whenever you gain a “Wah” [gold]Melody[/gold], deal 7 damage to a random enemy.",
+    "description_raw": "Whenever you gain a “Wah” [gold]Melody[/gold], deal {ViolentChordPower:diff()} damage to a random enemy.",
+    "cost": 0,
     "is_x_cost": null,
     "is_x_star_cost": null,
     "star_cost": null,
@@ -24067,8 +24074,8 @@
   {
     "id": "WAH_BLAST",
     "name": "Wah Blast",
-    "description": "Deal 14 damage to ALL enemies.\nIf you have a [gold]Cho Melody[/gold] or [gold]Ki Melody[/gold], hits twice.",
-    "description_raw": "Deal {Damage:diff()} damage to ALL enemies.\nIf you have a [gold]Cho Melody[/gold] or [gold]Ki Melody[/gold], hits twice.",
+    "description": "Deal 14 damage to ALL enemies.\nIf you have a “Cho” or “Ki” [gold]Melody[/gold], hits twice.",
+    "description_raw": "Deal {Damage:diff()} damage to ALL enemies.\nIf you have a “Cho” or “Ki” [gold]Melody[/gold], hits twice.",
     "cost": 2,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -24288,8 +24295,8 @@
   {
     "id": "WAH_SYMPHONY",
     "name": "Wah Symphony",
-    "description": "Deal 6 damage to ALL enemies.\nDeals 4 additional damage for ALL your cards containing “Cho” or “Ki”.",
-    "description_raw": "Deal {CalculatedDamage:diff()} damage to ALL enemies.\nDeals {ExtraDamage:diff()} additional damage for ALL your cards containing “Cho” or “Ki”.",
+    "description": "Deal 6 damage to ALL enemies.\nDeals 4 additional damage for ALL your “Cho” or “Ki” cards.",
+    "description_raw": "Deal {CalculatedDamage:diff()} damage to ALL enemies.\nDeals {ExtraDamage:diff()} additional damage for ALL your “Cho” or “Ki” cards.",
     "cost": 2,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -24871,8 +24878,8 @@
   {
     "id": "YAH",
     "name": "Yah!",
-    "description": "The first time you [gold]Dislodge[/gold] an [gold]Arrow[/gold] each turn, gain [energy:1].",
-    "description_raw": "The first time you [gold]Dislodge[/gold] an [gold]Arrow[/gold] each turn, gain {Energy:energyIcons()}.",
+    "description": "Whenever you [gold]Dislodge[/gold] an [gold]Arrow[/gold], gain [energy:1].",
+    "description_raw": "Whenever you [gold]Dislodge[/gold] an [gold]Arrow[/gold], gain {Energy:energyIcons()}.",
     "cost": 1,
     "is_x_cost": null,
     "is_x_star_cost": null,
@@ -24895,7 +24902,7 @@
       "Energy": 1
     },
     "upgrade": {
-      "energy": "+1"
+      "cost": 0
     },
     "introducedInPatch": "v0.113.0",
     "image_url": null,

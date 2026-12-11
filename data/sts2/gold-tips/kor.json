@@ -379,8 +379,10 @@
  },
  "card:CHO_LIMBS": {
   "방어도": "keyword:BLOCK",
-  "와 선율": "keyword:WAH_MELODY",
-  "키 선율": "keyword:KI_MELODY"
+  "선율": [
+   "keyword:WAH_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:CHO_READY": {
   "방어도": "keyword:BLOCK",
@@ -794,8 +796,8 @@
  "card:FLORESCENCE": {
   "변화": null,
   "손": null,
-  "최후의 한 발": "card:THE_SHOT",
-  "최후의 한 발+": "card:THE_SHOT"
+  "회심의 사격": "card:THE_SHOT",
+  "회심의 사격+": "card:THE_SHOT"
  },
  "card:FOCUSED_STRIKE": {
   "밀집": "power:FOCUS"
@@ -1067,9 +1069,11 @@
  },
  "card:KI_REST": {
   "보존": "keyword:RETAIN",
-  "손": null,
-  "와 선율": "keyword:WAH_MELODY",
-  "초 선율": "keyword:CHO_MELODY"
+  "선율": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY"
+  ],
+  "손": null
  },
  "card:KNIFE_TRAP": {
   "강화": null,
@@ -1595,6 +1599,7 @@
   "취약": "power:VULNERABLE"
  },
  "card:SHOW_OFF": {
+  "사격": null,
   "조준": "power:AIM"
  },
  "card:SHROUD": {
@@ -1628,11 +1633,11 @@
  },
  "card:SONG_PATH": {
   "방어도": "keyword:BLOCK",
-  "초 선율": "keyword:CHO_MELODY"
+  "선율": null
  },
  "card:SORROWFUL_STRIKE": {
-  "Hand": null,
-  "Sadness": null
+  "손": null,
+  "슬픔": "card:SADNESS"
  },
  "card:SOULBOUND": {
   "뽑을 카드 더미": null,
@@ -1868,9 +1873,8 @@
   "소멸": "keyword:EXHAUST"
  },
  "card:TUNE": {
-  "강화": null,
-  "손": null,
-  "키 선율": "keyword:KI_MELODY"
+  "선율": null,
+  "조준": "power:AIM"
  },
  "card:TURBO": {
   "공허": "card:VOID",
@@ -1934,7 +1938,7 @@
   "취약": "power:VULNERABLE"
  },
  "card:VIOLENT_CHORD": {
-  "와 선율": "keyword:WAH_MELODY"
+  "선율": null
  },
  "card:VITRIOL": {
   "손": null,
@@ -1946,8 +1950,10 @@
   "전기": "keyword:LIGHTNING_ORB"
  },
  "card:WAH_BLAST": {
-  "초 선율": "keyword:CHO_MELODY",
-  "키 선율": "keyword:KI_MELODY"
+  "선율": [
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:WAH_CHO": {
   "방어도": "keyword:BLOCK"
@@ -2929,7 +2935,7 @@
   "취약": "power:VULNERABLE"
  },
  "power:COMPOST": {
-  "에너지": "keyword:ENERGY"
+  "Energy": null
  },
  "power:CONCOCT": {
   "중독": "power:POISON"
@@ -3345,6 +3351,7 @@
   "단도": null
  },
  "power:SHOW_OFF": {
+  "사격": null,
   "으스대기": "power:SHOW_OFF",
   "조준": null
  },
@@ -3373,7 +3380,7 @@
  },
  "power:SONG_PATH": {
   "방어도": "keyword:BLOCK",
-  "초 선율": "keyword:CHO_MELODY"
+  "선율": null
  },
  "power:SOULBOUND": {
   "뽑을 카드 더미": null,
@@ -3472,9 +3479,8 @@
   "영창": null
  },
  "power:TUNE": {
-  "강화": null,
-  "손": null,
-  "키 선율": "keyword:KI_MELODY"
+  "선율": null,
+  "조준": "power:AIM"
  },
  "power:TYRANNY": {
   "소멸": "keyword:EXHAUST",
@@ -3497,7 +3503,7 @@
   "취약": "power:VULNERABLE"
  },
  "power:VIOLENT_CHORD": {
-  "와 선율": "keyword:WAH_MELODY"
+  "선율": null
  },
  "power:VITAL_SPARK": {
   "스킬": null,

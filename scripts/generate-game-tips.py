@@ -191,6 +191,7 @@ def loc_id(type_: str, key: str) -> str:
 def model_tips(src: Path) -> dict[str, dict[str, list[dict]]]:
     tips: dict[str, dict[str, list[dict]]] = {}
     keywords = card_keywords.parse_source(src)
+    card_text = loc_table("eng", "cards")
     for type_, (namespace, _table, member) in MODEL_TYPES.items():
         out: dict[str, list[dict]] = {}
         for path in sorted((src / f"MegaCrit.Sts2.Core.Models.{namespace}").glob("*.cs")):
@@ -198,7 +199,9 @@ def model_tips(src: Path) -> dict[str, dict[str, list[dict]]]:
             id_ = power_id(path.stem) if type_ == "power" else snake(path.stem)
             specs = tip_specs(member_body(text, member), src)
             if type_ == "card":
-                # CardModel.HoverTips: ExtraHoverTips, Evoke, Block, then each keyword (Ethereal adds Exhaust).
+                # CardModel.HoverTips: ExtraHoverTips, Energy (v0.115.0+: any description with energy icons), Evoke, Block, then each keyword (Ethereal adds Exhaust).
+                if ":energyIcons(" in (card_text.get(f"{id_}.description") or ""):
+                    specs.append({"kind": "static", "id": "ENERGY"})
                 if re.search(r"override OrbEvokeType OrbEvokeType\s*=>\s*OrbEvokeType\.(?!None\b)", text):
                     specs.append({"kind": "static", "id": "EVOKE"})
                 if re.search(r"override bool GainsBlock\s*=>\s*true", text):

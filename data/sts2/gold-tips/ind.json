@@ -383,8 +383,10 @@
  },
  "card:CHO_LIMBS": {
   "Blok": "keyword:BLOCK",
-  "Melodi Ki": "keyword:KI_MELODY",
-  "Melodi Wah": "keyword:WAH_MELODY"
+  "Melodi": [
+   "keyword:WAH_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:CHO_READY": {
   "Bidik": "power:AIM",
@@ -803,7 +805,8 @@
  "card:FLORESCENCE": {
   "Ditransformasikan": null,
   "Panah Pamungkas": "card:THE_SHOT",
-  "Panah Pamungkas+": "card:THE_SHOT"
+  "Panah Pamungkas+": "card:THE_SHOT",
+  "Tanganmu": null
  },
  "card:FOCUSED_STRIKE": {
   "Fokus": "power:FOCUS"
@@ -1075,8 +1078,10 @@
   "Tertusuk": "power:IMPALED"
  },
  "card:KI_REST": {
-  "Melodi Cho": "keyword:CHO_MELODY",
-  "Melodi Wah": "keyword:WAH_MELODY",
+  "Melodi": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY"
+  ],
   "Pertahankan": "keyword:RETAIN",
   "Tanganmu": null
  },
@@ -1609,7 +1614,8 @@
   "Rentan": "power:VULNERABLE"
  },
  "card:SHOW_OFF": {
-  "Bidik": "power:AIM"
+  "Bidik": "power:AIM",
+  "Tembakanmu": null
  },
  "card:SHROUD": {
   "Blok": "keyword:BLOCK",
@@ -1642,11 +1648,11 @@
  },
  "card:SONG_PATH": {
   "Blok": "keyword:BLOCK",
-  "Melodi Cho": "keyword:CHO_MELODY"
+  "Melodi": "keyword:CHO_MELODY"
  },
  "card:SORROWFUL_STRIKE": {
-  "Hand": null,
-  "Sadness": null
+  "Murung": "card:SADNESS",
+  "Tanganmu": null
  },
  "card:SOULBOUND": {
   "Jiwa": "card:SOUL",
@@ -1883,9 +1889,8 @@
   "Hanguskan": "keyword:EXHAUST"
  },
  "card:TUNE": {
-  "Melodi Ki": "keyword:KI_MELODY",
-  "Tanganmu": null,
-  "Tingkatkan": null
+  "Bidik": "power:AIM",
+  "Melodi": "keyword:KI_MELODY"
  },
  "card:TURBO": {
   "Hampa": "card:VOID",
@@ -1950,7 +1955,7 @@
   "Rentan": "power:VULNERABLE"
  },
  "card:VIOLENT_CHORD": {
-  "Melodi Wah": "keyword:WAH_MELODY"
+  "Melodi": "keyword:WAH_MELODY"
  },
  "card:VITRIOL": {
   "Lemah": "power:WEAK",
@@ -1964,8 +1969,10 @@
   "Tersalurkan": null
  },
  "card:WAH_BLAST": {
-  "Melodi Cho": "keyword:CHO_MELODY",
-  "Melodi Ki": "keyword:KI_MELODY"
+  "Melodi": [
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:WAH_CHO": {
   "Blok": "keyword:BLOCK"
@@ -2963,7 +2970,7 @@
   "Rentan": "power:VULNERABLE"
  },
  "power:COMPOST": {
-  "Energi": "keyword:ENERGY"
+  "Energy": "keyword:ENERGY"
  },
  "power:CONCOCT": {
   "Racun": "power:POISON"
@@ -3383,7 +3390,8 @@
  },
  "power:SHOW_OFF": {
   "Bidik": null,
-  "Pamer": "power:SHOW_OFF"
+  "Pamer": "power:SHOW_OFF",
+  "Tembakanmu": null
  },
  "power:SHRIEK": {
   "Linglung": "keyword:STUN"
@@ -3410,7 +3418,7 @@
  },
  "power:SONG_PATH": {
   "Blok": "keyword:BLOCK",
-  "Melodi Cho": "keyword:CHO_MELODY"
+  "Melodi": "keyword:CHO_MELODY"
  },
  "power:SOULBOUND": {
   "Jiwa": "card:SOUL",
@@ -3509,9 +3517,8 @@
   "Salurkan": null
  },
  "power:TUNE": {
-  "Melodi Ki": "keyword:KI_MELODY",
-  "Tanganmu": null,
-  "Tingkatkan": null
+  "Bidik": "power:AIM",
+  "Melodi": "keyword:KI_MELODY"
  },
  "power:TYRANNY": {
   "Hanguskan": "keyword:EXHAUST",
@@ -3533,7 +3540,7 @@
   "Rentan": "power:VULNERABLE"
  },
  "power:VIOLENT_CHORD": {
-  "Melodi Wah": "keyword:WAH_MELODY"
+  "Melodi": "keyword:WAH_MELODY"
  },
  "power:VITAL_SPARK": {
   "Noda": "affliction:TAINTED",

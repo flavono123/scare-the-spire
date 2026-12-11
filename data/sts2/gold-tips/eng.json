@@ -383,8 +383,10 @@
  },
  "card:CHO_LIMBS": {
   "Block": "keyword:BLOCK",
-  "Ki Melody": "keyword:KI_MELODY",
-  "Wah Melody": "keyword:WAH_MELODY"
+  "Melody": [
+   "keyword:WAH_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:CHO_READY": {
   "Aim": "power:AIM",
@@ -611,7 +613,7 @@
   "Hand": null
  },
  "card:DISLIKE_YOU": {
-  "Shots": null
+  "Shot": null
  },
  "card:DISMANTLE": {
   "Vulnerable": "power:VULNERABLE"
@@ -1072,10 +1074,12 @@
   "Impaled": "power:IMPALED"
  },
  "card:KI_REST": {
-  "Cho Melody": "keyword:CHO_MELODY",
   "Hand": null,
-  "Retain": "keyword:RETAIN",
-  "Wah Melody": "keyword:WAH_MELODY"
+  "Melody": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY"
+  ],
+  "Retain": "keyword:RETAIN"
  },
  "card:KNIFE_TRAP": {
   "Exhaust Pile": null,
@@ -1609,7 +1613,8 @@
   "Weak": "power:WEAK"
  },
  "card:SHOW_OFF": {
-  "Aim": "power:AIM"
+  "Aim": "power:AIM",
+  "Shot": null
  },
  "card:SHROUD": {
   "Block": "keyword:BLOCK",
@@ -1642,7 +1647,7 @@
  },
  "card:SONG_PATH": {
   "Block": "keyword:BLOCK",
-  "Cho Melody": "keyword:CHO_MELODY"
+  "Melody": null
  },
  "card:SORROWFUL_STRIKE": {
   "Hand": null,
@@ -1704,6 +1709,7 @@
   "Block": null
  },
  "card:STEADY_CADENCE": {
+  "Melodies": null,
   "Melody": [
    "keyword:WAH_MELODY",
    "keyword:CHO_MELODY",
@@ -1883,9 +1889,8 @@
   "Exhaust": "keyword:EXHAUST"
  },
  "card:TUNE": {
-  "Hand": null,
-  "Ki Melody": "keyword:KI_MELODY",
-  "Upgrade": null
+  "Aim": "power:AIM",
+  "Melody": null
  },
  "card:TURBO": {
   "Discard Pile": null,
@@ -1951,7 +1956,7 @@
   "Vulnerable": "power:VULNERABLE"
  },
  "card:VIOLENT_CHORD": {
-  "Wah Melody": "keyword:WAH_MELODY"
+  "Melody": null
  },
  "card:VITRIOL": {
   "Hand": null,
@@ -1965,8 +1970,10 @@
   "Lightning": "keyword:LIGHTNING_ORB"
  },
  "card:WAH_BLAST": {
-  "Cho Melody": "keyword:CHO_MELODY",
-  "Ki Melody": "keyword:KI_MELODY"
+  "Melody": [
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:WAH_CHO": {
   "Block": "keyword:BLOCK"
@@ -3050,7 +3057,7 @@
   "Osty": null
  },
  "power:DISLIKE_YOU": {
-  "Shots": null
+  "Shot": null
  },
  "power:ECSTASY": {
   "Hand": null,
@@ -3389,6 +3396,7 @@
  },
  "power:SHOW_OFF": {
   "Aim": null,
+  "Shot": null,
   "Show Off": "power:SHOW_OFF"
  },
  "power:SHRIEK": {
@@ -3416,7 +3424,7 @@
  },
  "power:SONG_PATH": {
   "Block": "keyword:BLOCK",
-  "Cho Melody": "keyword:CHO_MELODY"
+  "Melody": null
  },
  "power:SOULBOUND": {
   "Draw Pile": null,
@@ -3516,9 +3524,8 @@
   "Channel": null
  },
  "power:TUNE": {
-  "Hand": null,
-  "Ki Melody": "keyword:KI_MELODY",
-  "Upgrade": null
+  "Aim": "power:AIM",
+  "Melody": null
  },
  "power:TYRANNY": {
   "Exhaust": "keyword:EXHAUST",
@@ -3541,7 +3548,7 @@
   "Vulnerable": "power:VULNERABLE"
  },
  "power:VIOLENT_CHORD": {
-  "Wah Melody": "keyword:WAH_MELODY"
+  "Melody": null
  },
  "power:VITAL_SPARK": {
   "Skills": null,

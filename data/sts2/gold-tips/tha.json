@@ -380,8 +380,10 @@
  },
  "card:CHO_LIMBS": {
   "Block": null,
-  "Ki Melody": "keyword:KI_MELODY",
-  "Wah Melody": "keyword:WAH_MELODY"
+  "Melody": [
+   "keyword:WAH_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:CHO_READY": {
   "Aim": "power:AIM",
@@ -607,7 +609,7 @@
   "มือ": null
  },
  "card:DISLIKE_YOU": {
-  "Shots": null
+  "Shot": null
  },
  "card:DISMANTLE": {
   "Vulnerable": null
@@ -744,7 +746,7 @@
   "บล็อก": "keyword:BLOCK"
  },
  "card:FEAR": {
-  "จุดอ่อน": "power:VULNERABLE"
+  "Vulnerable": null
  },
  "card:FEED": {
   "สังหาร": "keyword:FATAL"
@@ -1069,10 +1071,12 @@
   "Impaled": "power:IMPALED"
  },
  "card:KI_REST": {
-  "Cho Melody": "keyword:CHO_MELODY",
   "Hand": null,
-  "Retain": null,
-  "Wah Melody": "keyword:WAH_MELODY"
+  "Melody": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY"
+  ],
+  "Retain": null
  },
  "card:KNIFE_TRAP": {
   "กองสลาย": null,
@@ -1517,8 +1521,8 @@
   "มือ": null
  },
  "card:SCULPTING_STRIKE": {
-  "กึ่งสลาย": "keyword:ETHEREAL",
-  "มือ": null
+  "Ethereal": null,
+  "Hand": null
  },
  "card:SEANCE": {
   "กองจั่ว": null,
@@ -1601,7 +1605,8 @@
   "จุดอ่อน": "power:VULNERABLE"
  },
  "card:SHOW_OFF": {
-  "Aim": "power:AIM"
+  "Aim": "power:AIM",
+  "Shot": null
  },
  "card:SHROUD": {
   "บล็อก": "keyword:BLOCK",
@@ -1634,7 +1639,7 @@
  },
  "card:SONG_PATH": {
   "Block": null,
-  "Cho Melody": "keyword:CHO_MELODY"
+  "Melody": null
  },
  "card:SORROWFUL_STRIKE": {
   "Hand": null,
@@ -1696,6 +1701,7 @@
   "บล็อก": null
  },
  "card:STEADY_CADENCE": {
+  "Melodies": null,
   "Melody": [
    "keyword:WAH_MELODY",
    "keyword:CHO_MELODY",
@@ -1874,9 +1880,8 @@
   "สลาย": "keyword:EXHAUST"
  },
  "card:TUNE": {
-  "Hand": null,
-  "Ki Melody": "keyword:KI_MELODY",
-  "Upgrade": null
+  "Aim": "power:AIM",
+  "Melody": null
  },
  "card:TURBO": {
   "กองทิ้ง": null,
@@ -1940,7 +1945,7 @@
   "จุดอ่อน": "power:VULNERABLE"
  },
  "card:VIOLENT_CHORD": {
-  "Wah Melody": "keyword:WAH_MELODY"
+  "Melody": null
  },
  "card:VITRIOL": {
   "Hand": null,
@@ -1953,8 +1958,10 @@
   "สายฟ้า": "keyword:LIGHTNING_ORB"
  },
  "card:WAH_BLAST": {
-  "Cho Melody": "keyword:CHO_MELODY",
-  "Ki Melody": "keyword:KI_MELODY"
+  "Melody": [
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:WAH_CHO": {
   "Block": null
@@ -3021,7 +3028,7 @@
   "น้าผี": null
  },
  "power:DISLIKE_YOU": {
-  "Shots": null
+  "Shot": null
  },
  "power:ECSTASY": {
   "Hand": null,
@@ -3353,6 +3360,7 @@
  },
  "power:SHOW_OFF": {
   "Aim": null,
+  "Shot": null,
   "Show Off": "power:SHOW_OFF"
  },
  "power:SHRIEK": {
@@ -3382,7 +3390,7 @@
  },
  "power:SONG_PATH": {
   "Block": null,
-  "Cho Melody": "keyword:CHO_MELODY"
+  "Melody": null
  },
  "power:SOULBOUND": {
   "กองจั่ว": null,
@@ -3418,7 +3426,7 @@
   "Block": null
  },
  "power:SUCK": {
-  "ความแข็งแรง": "power:STRENGTH"
+  "Strength": null
  },
  "power:SUMMON_NEXT_TURN": {
   "อัญเชิญ": "keyword:SUMMON_STATIC"
@@ -3480,9 +3488,8 @@
   "ปลุกเสก": null
  },
  "power:TUNE": {
-  "Hand": null,
-  "Ki Melody": "keyword:KI_MELODY",
-  "Upgrade": null
+  "Aim": "power:AIM",
+  "Melody": null
  },
  "power:TYRANNY": {
   "มือ": null,
@@ -3504,7 +3511,7 @@
   "จุดอ่อน": "power:VULNERABLE"
  },
  "power:VIOLENT_CHORD": {
-  "Wah Melody": "keyword:WAH_MELODY"
+  "Melody": null
  },
  "power:VITAL_SPARK": {
   "ทักษะ": null,

@@ -381,8 +381,10 @@
  },
  "card:CHO_LIMBS": {
   "Block": "keyword:BLOCK",
-  "Ki-Melodie": "keyword:KI_MELODY",
-  "Wa-Melodie": "keyword:WAH_MELODY"
+  "Melodie": [
+   "keyword:WAH_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:CHO_READY": {
   "Block": "keyword:BLOCK",
@@ -609,7 +611,7 @@
   "Hand": null
  },
  "card:DISLIKE_YOU": {
-  "Schüssen": null
+  "Schuss": null
  },
  "card:DISMANTLE": {
   "Verwundbar": "power:VULNERABLE"
@@ -1076,9 +1078,11 @@
  },
  "card:KI_REST": {
   "Behalte": "keyword:RETAIN",
-  "Cho-Melodie hast": null,
   "Hand": null,
-  "Wa-Melodie": "keyword:WAH_MELODY"
+  "Melodie": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY"
+  ]
  },
  "card:KNIFE_TRAP": {
   "Erschöpfungsstapel": null,
@@ -1610,6 +1614,7 @@
   "Verwundbar": "power:VULNERABLE"
  },
  "card:SHOW_OFF": {
+  "Schuss": null,
   "Zielen": "power:AIM"
  },
  "card:SHROUD": {
@@ -1643,11 +1648,11 @@
  },
  "card:SONG_PATH": {
   "Block": "keyword:BLOCK",
-  "Cho-Melodie": "keyword:CHO_MELODY"
+  "Melodie": null
  },
  "card:SORROWFUL_STRIKE": {
   "Hand": null,
-  "Sadness": null
+  "Traurigkeit": "card:SADNESS"
  },
  "card:SOULBOUND": {
   "Nachziehstapel": null,
@@ -1706,6 +1711,11 @@
  },
  "card:STEADY_CADENCE": {
   "Melodie": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ],
+  "Melodien": [
    "keyword:WAH_MELODY",
    "keyword:CHO_MELODY",
    "keyword:KI_MELODY"
@@ -1885,9 +1895,8 @@
   "Erschöpfe": "keyword:EXHAUST"
  },
  "card:TUNE": {
-  "Handkarten": null,
-  "Ki-Melodie": "keyword:KI_MELODY",
-  "Verbessere": null
+  "Melodie": null,
+  "Zielen": "power:AIM"
  },
  "card:TURBO": {
   "Abwurfstapel": null,
@@ -1952,7 +1961,7 @@
   "Verwundbar": "power:VULNERABLE"
  },
  "card:VIOLENT_CHORD": {
-  "Wa-Melodie": "keyword:WAH_MELODY"
+  "Melodie": null
  },
  "card:VITRIOL": {
   "Hand": null,
@@ -1968,8 +1977,10 @@
   "plural:Blitz": null
  },
  "card:WAH_BLAST": {
-  "Cho-Melodie": "keyword:CHO_MELODY",
-  "Ki-Melodie": "keyword:KI_MELODY"
+  "Melodie": [
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:WAH_CHO": {
   "Block": "keyword:BLOCK"
@@ -3051,7 +3062,7 @@
   "Verwundbaren": "power:VULNERABLE"
  },
  "power:COMPOST": {
-  "Energie": "keyword:ENERGY"
+  "Energy": "keyword:ENERGY"
  },
  "power:CONCOCT": {
   "Gift": "power:POISON"
@@ -3137,7 +3148,7 @@
   "Osty": null
  },
  "power:DISLIKE_YOU": {
-  "Schüssen": null
+  "Schuss": null
  },
  "power:ECSTASY": {
   "Freude": "card:JOY",
@@ -3474,6 +3485,7 @@
  },
  "power:SHOW_OFF": {
   "Prahlens": "power:SHOW_OFF",
+  "Schuss": null,
   "Zielen": null
  },
  "power:SHRIEK": {
@@ -3501,7 +3513,7 @@
  },
  "power:SONG_PATH": {
   "Block": "keyword:BLOCK",
-  "Cho-Melodie": "keyword:CHO_MELODY"
+  "Melodie": null
  },
  "power:SOULBOUND": {
   "Nachziehstapel": null,
@@ -3604,9 +3616,8 @@
   "Erschaffe": null
  },
  "power:TUNE": {
-  "Handkarten": null,
-  "Ki-Melodie": "keyword:KI_MELODY",
-  "Verbessere": null
+  "Melodie": null,
+  "Zielen": "power:AIM"
  },
  "power:TYRANNY": {
   "Erschöpfe": "keyword:EXHAUST",
@@ -3631,7 +3642,7 @@
   "Verwundbar": "power:VULNERABLE"
  },
  "power:VIOLENT_CHORD": {
-  "Wa-Melodie": "keyword:WAH_MELODY"
+  "Melodie": null
  },
  "power:VITAL_SPARK": {
   "Fertigkeiten": null,

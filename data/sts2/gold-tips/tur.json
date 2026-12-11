@@ -12,7 +12,7 @@
   "Lekeli": "power:TAINTED"
  },
  "ancient:NEOW": {
-  "“Ki...!”": null
+  "“Ki!..”": null
  },
  "ancient:VAKUU": {
   "Vakuu": null
@@ -153,7 +153,7 @@
   "Geliştir": null
  },
  "card:ARROW_STAB": {
-  "Aim": null
+  "Nişan": "power:AIM"
  },
  "card:ARSENAL": {
   "Kuvvet": "power:STRENGTH"
@@ -370,8 +370,8 @@
   "Diken": "power:THORNS"
  },
  "card:CHO_CHORUS": {
-  "Blok": "keyword:BLOCK",
-  "El": null
+  "Block": "keyword:BLOCK",
+  "Hand": null
  },
  "card:CHO_FIRM": {
   "Blok": "keyword:BLOCK",
@@ -382,9 +382,11 @@
   "Gerinme": "power:STRETCH"
  },
  "card:CHO_LIMBS": {
-  "Blok": "keyword:BLOCK",
-  "Ki Melodisi": "keyword:KI_MELODY",
-  "Vah Melodisi": "keyword:WAH_MELODY"
+  "Block": "keyword:BLOCK",
+  "Melody": [
+   "keyword:WAH_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:CHO_READY": {
   "Blok": "keyword:BLOCK",
@@ -611,7 +613,7 @@
   "El": null
  },
  "card:DISLIKE_YOU": {
-  "Atışlarından": null
+  "Atışından": null
  },
  "card:DISMANTLE": {
   "Savunmasız": "power:VULNERABLE"
@@ -800,10 +802,10 @@
   "El": null
  },
  "card:FLORESCENCE": {
-  "Hand": null,
-  "The Shot": null,
-  "The Shot+": null,
-  "Transform": null
+  "Dönüştürmek": null,
+  "El": null,
+  "Hakiki Atış": "card:THE_SHOT",
+  "Hakiki Atış+": "card:THE_SHOT"
  },
  "card:FOCUSED_STRIKE": {
   "Odak": "power:FOCUS"
@@ -892,10 +894,10 @@
   "Çekme Deste": null
  },
  "card:GROWTH": {
-  "Block": "keyword:BLOCK",
-  "Hand": null,
-  "Sadness": null,
-  "Transform": null
+  "Blok": "keyword:BLOCK",
+  "Dönüştür": null,
+  "El": null,
+  "Hüzün": "card:SADNESS"
  },
  "card:GUARDS": {
   "Dönüştür": null,
@@ -928,8 +930,8 @@
   "Kurnaz": "keyword:SLY"
  },
  "card:HARMONIC_SHIELD": {
-  "Block": "keyword:BLOCK",
-  "Melody": [
+  "Blok": "keyword:BLOCK",
+  "Melodi": [
    "keyword:WAH_MELODY",
    "keyword:CHO_MELODY",
    "keyword:KI_MELODY"
@@ -991,7 +993,7 @@
   "El": null
  },
  "card:HONING": {
-  "Arrows": null
+  "Oklar": null
  },
  "card:HOTFIX": {
   "Odak": "power:FOCUS"
@@ -1075,10 +1077,12 @@
   "Saplanmış": "power:IMPALED"
  },
  "card:KI_REST": {
-  "El": null,
-  "Sakla": "keyword:RETAIN",
-  "Vah Melodisi": "keyword:WAH_MELODY",
-  "Ço Melodisi": "keyword:CHO_MELODY"
+  "Hand": null,
+  "Melody": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY"
+  ],
+  "Retain": null
  },
  "card:KNIFE_TRAP": {
   "Geliştir": null,
@@ -1241,16 +1245,16 @@
   "Tetikle": "keyword:EVOKE"
  },
  "card:MYTHIC_FORM": {
-  "Hand": null,
+  "El": null,
   "Tarot": "keyword:TAROT"
  },
  "card:MY_SHINIES": {
-  "Gold": null
+  "Altın": null
  },
  "card:NAIL": {
-  "Impaled": null,
-  "Vulnerable": null,
-  "Weak": null
+  "Saplanmış": "power:IMPALED",
+  "Savunmasız": "power:VULNERABLE",
+  "Zayıf": "power:WEAK"
  },
  "card:NECRO_MASTERY": {
   "Osti": null,
@@ -1300,10 +1304,10 @@
   "El": null
  },
  "card:OPTIMISM": {
-  "Exhaust": null,
-  "Exhausted": null,
-  "Hand": null,
-  "Sadness": null
+  "El": null,
+  "Hüzün": "card:SADNESS",
+  "Tüket": "keyword:EXHAUST",
+  "Tüketilen": "keyword:EXHAUST"
  },
  "card:OUTBREAK": {
   "Zehir": "power:POISON"
@@ -1390,10 +1394,10 @@
   "Ruhani": "keyword:ETHEREAL"
  },
  "card:PUNCH_OF_JOY": {
-  "Hand": null,
-  "Joy": null,
-  "Sadness": null,
-  "Transform": null
+  "Dönüştür": null,
+  "El": null,
+  "Hüzün": "card:SADNESS",
+  "Neşe": "card:JOY"
  },
  "card:PURITY": {
   "El": null,
@@ -1415,7 +1419,7 @@
   "Ok": "keyword:ARROW"
  },
  "card:QUIETUS": {
-  "Shot": null
+  "Atış": null
  },
  "card:QUIVER": {
   "Ok": "keyword:ARROW",
@@ -1458,8 +1462,8 @@
   "Çekme Deste": null
  },
  "card:RECALL": {
-  "Dislodge": null,
-  "Impaled": null
+  "Saplanmış": "power:IMPALED",
+  "Çıkart": null
  },
  "card:REFINE_BLADE": {
   "Döv": "keyword:FORGE"
@@ -1610,6 +1614,7 @@
   "Zayıf": "power:WEAK"
  },
  "card:SHOW_OFF": {
+  "Atış": null,
   "Nişan": "power:AIM"
  },
  "card:SHROUD": {
@@ -1642,12 +1647,12 @@
   "Blok": "keyword:BLOCK"
  },
  "card:SONG_PATH": {
-  "Blok": "keyword:BLOCK",
-  "Ço Melodisi": "keyword:CHO_MELODY"
+  "Block": "keyword:BLOCK",
+  "Melody": null
  },
  "card:SORROWFUL_STRIKE": {
-  "Hand": null,
-  "Sadness": null
+  "El": null,
+  "Hüzün": "card:SADNESS"
  },
  "card:SOULBOUND": {
   "Ruh": "card:SOUL",
@@ -1706,6 +1711,11 @@
  },
  "card:STEADY_CADENCE": {
   "Melodi": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ],
+  "Melodilerini": [
    "keyword:WAH_MELODY",
    "keyword:CHO_MELODY",
    "keyword:KI_MELODY"
@@ -1802,7 +1812,7 @@
   "Tüketilir": "keyword:EXHAUST"
  },
  "card:THE_HIEROPHANT": {
-  "Hand": null
+  "El": null
  },
  "card:THE_HUNT": {
   "Öldürürse": null
@@ -1819,15 +1829,15 @@
   "Kama+": "card:SHIV"
  },
  "card:THE_SHOT": {
-  "Arrow": null,
-  "Shoot": null
+  "Fırlat": null,
+  "Ok": "keyword:ARROW"
  },
  "card:THE_SMITH": {
   "Döv": "keyword:FORGE"
  },
  "card:THE_SUN": {
-  "Draw Pile": null,
-  "Soot": null
+  "Çekme Deste": null,
+  "İs": "card:SOOT"
  },
  "card:THE_WORLD": {
   "Atık Deste": null,
@@ -1876,17 +1886,16 @@
   "Savunmasız": "power:VULNERABLE"
  },
  "card:TRICK_SHOT": {
-  "Arrow": null,
-  "Shoot": null
+  "Fırlat": null,
+  "Ok": "keyword:ARROW"
  },
  "card:TRUE_GRIT": {
   "Blok": "keyword:BLOCK",
   "Tüket": "keyword:EXHAUST"
  },
  "card:TUNE": {
-  "Hand": null,
-  "Ki Melody": "keyword:KI_MELODY",
-  "Upgrade": null
+  "Aim": null,
+  "Melody": null
  },
  "card:TURBO": {
   "Atık Deste": null,
@@ -1897,8 +1906,8 @@
   "Çekme Destesi": null
  },
  "card:TWIN_SHOT": {
-  "Arrow": null,
-  "Shoot": null
+  "Fırlat": null,
+  "Ok": "keyword:ARROW"
  },
  "card:TYRANNY": {
   "El": null,
@@ -1951,12 +1960,12 @@
   "Savunmasız": "power:VULNERABLE"
  },
  "card:VIOLENT_CHORD": {
-  "Vah Melodisi": "keyword:WAH_MELODY"
+  "Melody": null
  },
  "card:VITRIOL": {
-  "Hand": null,
-  "Sadness": null,
-  "Weak": null
+  "El": null,
+  "Hüzün": "card:SADNESS",
+  "Zayıf": "power:WEAK"
  },
  "card:VOLTAIC": {
   "Oluştur": "keyword:CHANNELING",
@@ -1965,21 +1974,23 @@
   "Yıldırım Oluştur": null
  },
  "card:WAH_BLAST": {
-  "Ki Melodisi": "keyword:KI_MELODY",
-  "Ço Melodisi": "keyword:CHO_MELODY"
+  "Melody": [
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:WAH_CHO": {
   "Blok": "keyword:BLOCK"
  },
  "card:WAH_CHO_KI": {
-  "Block": "keyword:BLOCK"
+  "Blok": "keyword:BLOCK"
  },
  "card:WAH_HAMMER": {
   "Saplanmış": "power:IMPALED"
  },
  "card:WAH_KI": {
-  "Discard Pile": null,
-  "Draw Pile": null
+  "Atık Deste": null,
+  "Çekme Deste": null
  },
  "card:WAH_TOUCH": {
   "Savunmasız": "power:VULNERABLE"
@@ -2049,7 +2060,7 @@
   "Ritüel": "power:RITUAL"
  },
  "dominion:KAISER_CRAB": {
-  "Plating": null
+  "Zırh": "power:PLATING"
  },
  "dominion:KIN": {
   "Kırılgan": "power:FRAIL",
@@ -2072,7 +2083,7 @@
   "Kuvvet": "power:STRENGTH"
  },
  "dominion:VANTOM": {
-  "Slippery": null
+  "Kaygan": "power:SLIPPERY"
  },
  "enchantment:ADROIT": {
   "Blok": null
@@ -2569,7 +2580,7 @@
  },
  "event:WUPPY_IN_TROUBLE": {
   "Deste": null,
-  "Wuppy": null
+  "Vupi": null
  },
  "event:ZEN_WEAVER": {
   "Altın": null,
@@ -2914,7 +2925,6 @@
   "Hüzün": "card:SADNESS"
  },
  "power:ARCHERY": {
-  "Aim": null,
   "Nişan": "power:AIM"
  },
  "power:ARSENAL": {
@@ -2966,7 +2976,7 @@
   "Savunmasız": "power:VULNERABLE"
  },
  "power:COMPOST": {
-  "Enerji": "keyword:ENERGY"
+  "Energy": "keyword:ENERGY"
  },
  "power:CONCOCT": {
   "Zehir": "power:POISON"
@@ -3013,7 +3023,7 @@
   "Blok": "keyword:BLOCK"
  },
  "power:DAMPEN": {
-  "Downgraded": null
+  "Geliştirmeleri Kaldırılır": null
  },
  "power:DANSE_MACABRE": {
   "Blok": null
@@ -3053,7 +3063,7 @@
   "Osti": null
  },
  "power:DISLIKE_YOU": {
-  "Atışlardan": null
+  "Atış": null
  },
  "power:ECSTASY": {
   "Dönüştür": null,
@@ -3079,7 +3089,6 @@
   "Zehir": "power:POISON"
  },
  "power:EXPLOSIVE_ARROWS": {
-  "Impale": null,
   "Sapladığında": null
  },
  "power:FAN_OF_KNIVES": {
@@ -3132,7 +3141,7 @@
   "As": "card:HANG"
  },
  "power:HARD_TO_KILL": {
-  "Exoskeleton": null
+  "Zırhkabuk": null
  },
  "power:HAUNT": {
   "Ruh": null
@@ -3157,7 +3166,6 @@
   "Kuvvet": "power:STRENGTH"
  },
  "power:HONING": {
-  "Arrows": null,
   "Oklar": null
  },
  "power:IMBALANCED": {
@@ -3314,7 +3322,7 @@
   "Enerji": "keyword:ENERGY"
  },
  "power:QUIETUS": {
-  "Shot": null
+  "Atış": null
  },
  "power:RADIANCE": {
   "Enerji": "keyword:ENERGY"
@@ -3390,6 +3398,7 @@
   "Kama": null
  },
  "power:SHOW_OFF": {
+  "Atış": null,
   "Gösteriş Yap": "power:SHOW_OFF",
   "Nişan": null
  },
@@ -3418,9 +3427,7 @@
  },
  "power:SONG_PATH": {
   "Block": "keyword:BLOCK",
-  "Blok": "keyword:BLOCK",
-  "Cho Melody": null,
-  "Ço Melodisi": "keyword:CHO_MELODY"
+  "Melody": null
  },
  "power:SOULBOUND": {
   "Ruh": "card:SOUL",
@@ -3457,7 +3464,7 @@
   "Blok": "keyword:BLOCK"
  },
  "power:SUCK": {
-  "Kuvvet": "power:STRENGTH"
+  "Strength": null
  },
  "power:SUMMON_NEXT_TURN": {
   "Çağır": "keyword:SUMMON_STATIC"
@@ -3519,9 +3526,8 @@
   "Oluştur": null
  },
  "power:TUNE": {
-  "Hand": null,
-  "Ki Melody": "keyword:KI_MELODY",
-  "Upgrade": null
+  "Aim": null,
+  "Melody": null
  },
  "power:TYRANNY": {
   "El": null,
@@ -3543,8 +3549,7 @@
   "Savunmasız": "power:VULNERABLE"
  },
  "power:VIOLENT_CHORD": {
-  "Vah Melodisi": "keyword:WAH_MELODY",
-  "Wah Melody": null
+  "Melody": null
  },
  "power:VITAL_SPARK": {
   "Beceriler": null,
@@ -3567,7 +3572,7 @@
   "Beceriklilik": "power:DEXTERITY"
  },
  "power:WUPPYS_LOYALTY": {
-  "Wuppy": null
+  "Vupi": null
  },
  "power:YAH": {
   "Ok": null,
@@ -4383,7 +4388,7 @@
   "plural:Kalıntı": null
  },
  "relic:WUPPY": {
-  "Wuppy": "relic:WUPPY"
+  "Vupi": "relic:WUPPY"
  },
  "relic:YUMMY_COOKIE": {
   "Geliştir": null

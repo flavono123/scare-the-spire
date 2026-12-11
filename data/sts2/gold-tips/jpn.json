@@ -383,9 +383,11 @@
   "ブロック": "keyword:BLOCK"
  },
  "card:CHO_LIMBS": {
-  "キの旋律": "keyword:KI_MELODY",
   "ブロック": "keyword:BLOCK",
-  "ワーの旋律": "keyword:WAH_MELODY"
+  "旋律": [
+   "keyword:WAH_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:CHO_READY": {
   "ブロック": "keyword:BLOCK",
@@ -1071,10 +1073,12 @@
   "刺矢": "power:IMPALED"
  },
  "card:KI_REST": {
-  "チョの旋律": "keyword:CHO_MELODY",
-  "ワーの旋律": "keyword:WAH_MELODY",
   "保留": "keyword:RETAIN",
-  "手札": null
+  "手札": null,
+  "旋律": [
+   "keyword:WAH_MELODY",
+   "keyword:CHO_MELODY"
+  ]
  },
  "card:KNIFE_TRAP": {
   "アップグレード": null,
@@ -1599,6 +1603,7 @@
   "脱力": "power:WEAK"
  },
  "card:SHOW_OFF": {
+  "ショット": null,
   "弓力": "power:AIM"
  },
  "card:SHROUD": {
@@ -1631,12 +1636,12 @@
   "ブロック": "keyword:BLOCK"
  },
  "card:SONG_PATH": {
-  "チョの旋律": "keyword:CHO_MELODY",
-  "ブロック": "keyword:BLOCK"
+  "ブロック": "keyword:BLOCK",
+  "旋律": null
  },
  "card:SORROWFUL_STRIKE": {
-  "Hand": null,
-  "Sadness": null
+  "悲しみ": "card:SADNESS",
+  "手札": null
  },
  "card:SOULBOUND": {
   "ソウル": "card:SOUL",
@@ -1871,9 +1876,8 @@
   "廃棄": "keyword:EXHAUST"
  },
  "card:TUNE": {
-  "アップグレード": null,
-  "キの旋律": "keyword:KI_MELODY",
-  "手札": null
+  "弓力": "power:AIM",
+  "旋律": null
  },
  "card:TURBO": {
   "捨て札": null,
@@ -1937,7 +1941,7 @@
   "弱体": "power:VULNERABLE"
  },
  "card:VIOLENT_CHORD": {
-  "ワーの旋律": "keyword:WAH_MELODY"
+  "旋律": null
  },
  "card:VITRIOL": {
   "悲しみ": "card:SADNESS",
@@ -1949,8 +1953,10 @@
   "生成": "keyword:CHANNELING"
  },
  "card:WAH_BLAST": {
-  "キの旋律": "keyword:KI_MELODY",
-  "チョの旋律": "keyword:CHO_MELODY"
+  "旋律": [
+   "keyword:CHO_MELODY",
+   "keyword:KI_MELODY"
+  ]
  },
  "card:WAH_CHO": {
   "ブロック": "keyword:BLOCK"
@@ -2255,14 +2261,14 @@
  "event:AMALGAMATOR": {
   "ストライク": null,
   "デッキ": null,
-  "発光する印の渦": null,
+  "光り輝く紋様が渦を巻いている": null,
   "防御": null
  },
  "event:AROMA_OF_CHAOS": {
   "アップグレード": null,
   "デッキ": null,
   "変化": "keyword:TRANSFORM",
-  "強大な敵に立ち向かう": null
+  "強大な敵と一騎打ちをする": null
  },
  "event:BATTLEWORN_DUMMY": {
   "アップグレード": null,
@@ -2284,14 +2290,14 @@
   "無防備な卵がひとつ": null
  },
  "event:COLORFUL_PHILOSOPHERS": {
-  "“至高”": null,
-  "プリズムジェム": null
+  "プリズムの破片": null,
+  "至高": null
  },
  "event:COLOSSAL_FLOWER": {
   "ゴールド": null,
-  "花粉の中心核": null,
+  "上質な蜜": null,
+  "花粉の核": "relic:POLLINOUS_CORE",
   "蜜": null,
-  "高品質な蜜": null,
   "黄金の蜜": null
  },
  "event:CRYSTAL_SPHERE": {
@@ -2948,7 +2954,7 @@
   "弱体": "power:VULNERABLE"
  },
  "power:COMPOST": {
-  "エナジー": "keyword:ENERGY"
+  "Energy": null
  },
  "power:CONCOCT": {
   "毒": "power:POISON"
@@ -3368,6 +3374,7 @@
  },
  "power:SHOW_OFF": {
   "かっこつけ": "power:SHOW_OFF",
+  "ショット": null,
   "弓力": null
  },
  "power:SHRIEK": {
@@ -3394,8 +3401,8 @@
   "50%": null
  },
  "power:SONG_PATH": {
-  "チョの旋律": "keyword:CHO_MELODY",
-  "ブロック": "keyword:BLOCK"
+  "ブロック": "keyword:BLOCK",
+  "旋律": null
  },
  "power:SOULBOUND": {
   "ソウル": "card:SOUL",
@@ -3494,9 +3501,8 @@
   "生成": null
  },
  "power:TUNE": {
-  "アップグレード": null,
-  "キの旋律": "keyword:KI_MELODY",
-  "手札": null
+  "弓力": "power:AIM",
+  "旋律": null
  },
  "power:TYRANNY": {
   "廃棄": "keyword:EXHAUST",
@@ -3518,7 +3524,7 @@
   "弱体": "power:VULNERABLE"
  },
  "power:VIOLENT_CHORD": {
-  "ワーの旋律": "keyword:WAH_MELODY"
+  "旋律": null
  },
  "power:VITAL_SPARK": {
   "スキル": null,
