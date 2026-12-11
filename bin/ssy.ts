@@ -1,5 +1,5 @@
 // ssy: one CLI for the lookups agents used to do by hand (names, changes, patch lines, /api reads, deploy timing).
-// Run `bin/ssy help`. Read-only: it never writes files or calls write routes.
+// Run `bin/ssy help`. Read-only: it never writes files, calls write routes or runs write SQL.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -23,6 +23,7 @@ const HELP = `ssy <command>
   api                                      Public GET routes and their query keys
   api <path> [key=value ...] [--host prod|testbed|local]   Call a public GET route (default prod)
   ci [--limit 3]                           Deploy runs: queue wait, run time, steps over 60s
+  inbox [--limit 5] [--env production|development] [--status new]   작은우편함 inquiries with their threads, newest first (D1 via wrangler)
 `;
 
 type Flags = { args: string[]; opts: Record<string, string> };
@@ -292,10 +293,30 @@ function ci({ opts }: Flags) {
   }
 }
 
+async function inbox({ opts }: Flags) {
+  const { wranglerD1, adminD1Mode } = await import("../scripts/lib/d1-remote");
+  const env = opts.env === "development" ? "development" : "production";
+  const limit = Math.max(1, Math.min(100, Number(opts.limit ?? 5) || 5));
+  const where = opts.status ? "WHERE status = ?" : "";
+  const params = opts.status ? [opts.status] : [];
+  const pick = `SELECT id FROM contact_inquiries ${where} ORDER BY created_at DESC LIMIT ${limit}`;
+  const [rows, messages] = await wranglerD1(env, adminD1Mode(env)).run([
+    { sql: `SELECT * FROM contact_inquiries WHERE id IN (${pick}) ORDER BY created_at DESC`, params },
+    { sql: `SELECT * FROM contact_inquiry_messages WHERE inquiry_id IN (${pick}) ORDER BY created_at, id`, params },
+  ]);
+  for (const r of rows) {
+    console.log(`── ${r.created_at} [${r.status}] ${r.category} ${r.nickname ?? "(익명)"} ${r.id}`);
+    console.log(`page: ${r.page_path} (${r.service_locale}/${r.game_locale})${r.reply_email ? `  reply: ${r.reply_email}` : ""}`);
+    console.log(`\n${r.message}\n`);
+    for (const m of messages.filter((m) => m.inquiry_id === r.id)) console.log(`  [${m.author} ${m.created_at}] ${m.message}\n`);
+  }
+  if (!rows.length) console.log("no inquiries");
+}
+
 process.stdout.on("error", (error: NodeJS.ErrnoException) => {
   if (error.code !== "EPIPE") throw error; // `| head` closing the pipe is fine
 });
-const commands: Record<string, (f: Flags) => unknown> = { find, changes, lines, tags, steam, api, ci };
+const commands: Record<string, (f: Flags) => unknown> = { find, changes, lines, tags, steam, api, ci, inbox };
 const [cmd, ...rest] = process.argv.slice(2);
 const run = commands[cmd ?? ""];
 if (!run) {
