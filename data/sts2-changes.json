@@ -35064,10 +35064,6 @@
         "after": 4
       },
       {
-        "field": "vars.CalculatedDamage",
-        "before": 8
-      },
-      {
         "field": "upgrade.calculateddamage",
         "before": "+1"
       },
@@ -35578,7 +35574,7 @@
         "before": [
           "소멸"
         ],
-        "after": null
+        "after": []
       },
       {
         "field": "upgrade.remove_exhaust",
