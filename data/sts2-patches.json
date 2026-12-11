@@ -730,10 +730,24 @@
     "titleKo": "베타 패치 노트 - v0.115.0",
     "type": "beta",
     "channel": "beta",
-    "status": "building",
+    "draft": true,
     "steamUrl": "https://store.steampowered.com/news/app/2868840/view/737064457493021249",
-    "summary": "Patch notes are being prepared.",
-    "summaryKo": "패치 노트를 준비하고 있습니다.",
-    "hasBalanceChanges": true
+    "summary": "The last beta patch before the holiday break: Fear, Steady Cadence, Tune and Violent Chord reworks, wide Fool buffs, Necrobinder changes, the Aeonglass boss theme, modding updates, and many bug fixes.",
+    "summaryKo": "연말 휴가 전 마지막 베타 패치: 두려움·안정된 마침·조율·격렬한 화음 리워크, 풀 카드 전반의 버프, 네크로바인더 변경, 영겁의 모래시계 보스 테마, 모드 업데이트, 많은 버그 수정.",
+    "hasBalanceChanges": true,
+    "art": {
+      "type": "card",
+      "id": "SHOW_OFF",
+      "alt": "Show Off, a buffed Fool card",
+      "altKo": "으스대기, 버프된 풀 카드"
+    },
+    "featuredEntities": [
+      { "type": "character", "id": "FOOL" },
+      { "type": "card", "id": "SHOW_OFF" },
+      { "type": "card", "id": "FEAR" },
+      { "type": "card", "id": "STEADY_CADENCE" },
+      { "type": "card", "id": "TUNE" },
+      { "type": "card", "id": "VIOLENT_CHORD" }
+    ]
   }
 ]

@@ -56549,5 +56549,2795 @@
     "textEn": "Reduce GPU load from various VFX.",
     "entityRefs": [],
     "searchText": "v0.114.0:line-121-text-76skyh v0.114.0 0.114.0 성능 여러 vfx의 gpu 부하를 줄였습니다. reduce gpu load from various vfx."
+  },
+  {
+    "id": "v0.115.0:line-001-monster-fossil-stalker-power-strength",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "적"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "Enemies"
+    ],
+    "markdownKo": "[gold:monster]화석 매복자[/gold] ([red][jitter]너프[/jitter][/red]): 이제 플레이어에게 피해를 줄 때만 [gold:power]힘[/gold]을 얻습니다. [gold]골골이[/gold]나 [gold:relic]워피[/gold]에게 피해를 줄 때는 얻지 않습니다.",
+    "markdownEn": "[gold:monster]Fossil Stalker[/gold] ([red][jitter]nerf[/jitter][/red]): now only gains [gold:power]Strength[/gold] when it damages a player, not [gold]Osty[/gold] or [gold:relic]Wuppy[/gold].",
+    "textKo": "화석 매복자 (너프): 이제 플레이어에게 피해를 줄 때만 힘을 얻습니다. 골골이나 워피에게 피해를 줄 때는 얻지 않습니다.",
+    "textEn": "Fossil Stalker (nerf): now only gains Strength when it damages a player, not Osty or Wuppy.",
+    "entityRefs": [
+      {
+        "type": "monster",
+        "id": "FOSSIL_STALKER",
+        "label": "화석 매복자"
+      },
+      {
+        "type": "power",
+        "id": "STRENGTH",
+        "label": "힘"
+      },
+      {
+        "type": "relic",
+        "id": "WUPPY",
+        "label": "워피"
+      }
+    ],
+    "searchText": "v0.115.0:line-001-monster-fossil-stalker-power-strength v0.115.0 0.115.0 콘텐츠 및 밸런스 적 화석 매복자 (너프): 이제 플레이어에게 피해를 줄 때만 힘을 얻습니다. 골골이나 워피에게 피해를 줄 때는 얻지 않습니다. fossil stalker (nerf): now only gains strength when it damages a player, not osty or wuppy. monster fossil_stalker 화석 매복자 화석 매복자 fossil stalker power strength 힘 힘 strength relic wuppy 워피 워피 wuppy"
+  },
+  {
+    "id": "v0.115.0:line-002-card-fear-power-vulnerable",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "네크로바인더"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "Necrobinder"
+    ],
+    "markdownKo": "[gold:card]두려움[/gold] ([b][pink]리워크[/pink][/b]): 이제 공격이 아니라 스킬입니다. 비용 1 일반 스킬, \"[gold]휘발성[/gold]. [gold:power]취약[/gold]을 2(3) 부여합니다.\"",
+    "markdownEn": "[gold:card]Fear[/gold] ([b][pink]rework[/pink][/b]): now a Skill instead of an Attack. Common Skill, cost 1, \"[gold]Ethereal[/gold]. Apply 2(3) [gold:power]Vulnerable[/gold].\"",
+    "textKo": "두려움 (리워크): 이제 공격이 아니라 스킬입니다. 비용 1 일반 스킬, \"휘발성. 취약을 2(3) 부여합니다.\"",
+    "textEn": "Fear (rework): now a Skill instead of an Attack. Common Skill, cost 1, \"Ethereal. Apply 2(3) Vulnerable.\"",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "FEAR",
+        "label": "두려움"
+      },
+      {
+        "type": "power",
+        "id": "VULNERABLE",
+        "label": "취약"
+      }
+    ],
+    "searchText": "v0.115.0:line-002-card-fear-power-vulnerable v0.115.0 0.115.0 콘텐츠 및 밸런스 네크로바인더 두려움 (리워크): 이제 공격이 아니라 스킬입니다. 비용 1 일반 스킬, \"휘발성. 취약을 2(3) 부여합니다.\" fear (rework): now a skill instead of an attack. common skill, cost 1, \"ethereal. apply 2(3) vulnerable.\" card fear 두려움 두려움 fear power vulnerable 취약 취약 vulnerable"
+  },
+  {
+    "id": "v0.115.0:line-003-card-death-march",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "네크로바인더"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "Necrobinder"
+    ],
+    "markdownKo": "[gold:card]죽음의 행진[/gold] 변경:\n• 비용 1 → 0 감소.\n• 피해 8(9) → 4(6) 감소.",
+    "markdownEn": "Changed [gold:card]Death March[/gold]:\n• Cost decreased from 1 -> 0.\n• Damage decreased from 8(9) -> 4(6).",
+    "summaryMarkdownKo": "[gold:card]죽음의 행진[/gold] 변경:",
+    "summaryMarkdownEn": "Changed [gold:card]Death March[/gold]:",
+    "textKo": "죽음의 행진 변경:\n• 비용 1 → 0 감소.\n• 피해 8(9) → 4(6) 감소.",
+    "textEn": "Changed Death March:\n• Cost decreased from 1 -> 0.\n• Damage decreased from 8(9) -> 4(6).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "DEATH_MARCH",
+        "label": "죽음의 행진"
+      }
+    ],
+    "searchText": "v0.115.0:line-003-card-death-march v0.115.0 0.115.0 콘텐츠 및 밸런스 네크로바인더 죽음의 행진 변경: • 비용 1 → 0 감소. • 피해 8(9) → 4(6) 감소. changed death march: • cost decreased from 1 -> 0. • damage decreased from 8(9) -> 4(6). card death_march 죽음의 행진 죽음의 행진 death march"
+  },
+  {
+    "id": "v0.115.0:line-004-text-3ga7re",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "네크로바인더"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "Necrobinder"
+    ],
+    "markdownKo": "비용 1 → 0 감소.",
+    "markdownEn": "Cost decreased from 1 -> 0.",
+    "textKo": "비용 1 → 0 감소.",
+    "textEn": "Cost decreased from 1 -> 0.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-004-text-3ga7re v0.115.0 0.115.0 콘텐츠 및 밸런스 네크로바인더 비용 1 → 0 감소. cost decreased from 1 -> 0."
+  },
+  {
+    "id": "v0.115.0:line-005-text-z7sgfz",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "네크로바인더"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "Necrobinder"
+    ],
+    "markdownKo": "피해 8(9) → 4(6) 감소.",
+    "markdownEn": "Damage decreased from 8(9) -> 4(6).",
+    "textKo": "피해 8(9) → 4(6) 감소.",
+    "textEn": "Damage decreased from 8(9) -> 4(6).",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-005-text-z7sgfz v0.115.0 0.115.0 콘텐츠 및 밸런스 네크로바인더 피해 8(9) → 4(6) 감소. damage decreased from 8(9) -> 4(6)."
+  },
+  {
+    "id": "v0.115.0:line-006-card-sculpting-strike",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "네크로바인더"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "Necrobinder"
+    ],
+    "markdownKo": "[gold:card]조각 타격[/gold] ([green][sine]버프[/sine][/green]): 강화하면 [gold]손[/gold]에 있는 카드 1장이 아니라 2장에 [gold]휘발성[/gold]을 부여합니다.",
+    "markdownEn": "[gold:card]Sculpting Strike[/gold] ([green][sine]buff[/sine][/green]): upgrade now adds [gold]Ethereal[/gold] to 2 cards in your Hand instead of 1.",
+    "textKo": "조각 타격 (버프): 강화하면 손에 있는 카드 1장이 아니라 2장에 휘발성을 부여합니다.",
+    "textEn": "Sculpting Strike (buff): upgrade now adds Ethereal to 2 cards in your Hand instead of 1.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "SCULPTING_STRIKE",
+        "label": "조각 타격"
+      }
+    ],
+    "searchText": "v0.115.0:line-006-card-sculpting-strike v0.115.0 0.115.0 콘텐츠 및 밸런스 네크로바인더 조각 타격 (버프): 강화하면 손에 있는 카드 1장이 아니라 2장에 휘발성을 부여합니다. sculpting strike (buff): upgrade now adds ethereal to 2 cards in your hand instead of 1. card sculpting_strike 조각 타격 조각 타격 sculpting strike"
+  },
+  {
+    "id": "v0.115.0:line-007-card-blight-strike",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "네크로바인더"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "Necrobinder"
+    ],
+    "markdownKo": "[gold:card]역병 타격[/gold] ([green][sine]버프[/sine][/green]): 피해 8(10) → 9(11) 증가.",
+    "markdownEn": "[gold:card]Blight Strike[/gold] ([green][sine]buff[/sine][/green]): damage increased from 8(10) -> 9(11).",
+    "textKo": "역병 타격 (버프): 피해 8(10) → 9(11) 증가.",
+    "textEn": "Blight Strike (buff): damage increased from 8(10) -> 9(11).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "BLIGHT_STRIKE",
+        "label": "역병 타격"
+      }
+    ],
+    "searchText": "v0.115.0:line-007-card-blight-strike v0.115.0 0.115.0 콘텐츠 및 밸런스 네크로바인더 역병 타격 (버프): 피해 8(10) → 9(11) 증가. blight strike (buff): damage increased from 8(10) -> 9(11). card blight_strike 역병 타격 역병 타격 blight strike"
+  },
+  {
+    "id": "v0.115.0:line-008-card-sow",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "네크로바인더"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "Necrobinder"
+    ],
+    "markdownKo": "[gold:card]파종[/gold] 변경:\n• 비용 1 → 2 증가.\n• 피해 8(11) → 12(16) 증가.",
+    "markdownEn": "Changed [gold:card]Sow[/gold]:\n• Cost increased from 1 -> 2.\n• Damage increased from 8(11) -> 12(16).",
+    "summaryMarkdownKo": "[gold:card]파종[/gold] 변경:",
+    "summaryMarkdownEn": "Changed [gold:card]Sow[/gold]:",
+    "textKo": "파종 변경:\n• 비용 1 → 2 증가.\n• 피해 8(11) → 12(16) 증가.",
+    "textEn": "Changed Sow:\n• Cost increased from 1 -> 2.\n• Damage increased from 8(11) -> 12(16).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "SOW",
+        "label": "파종"
+      }
+    ],
+    "searchText": "v0.115.0:line-008-card-sow v0.115.0 0.115.0 콘텐츠 및 밸런스 네크로바인더 파종 변경: • 비용 1 → 2 증가. • 피해 8(11) → 12(16) 증가. changed sow: • cost increased from 1 -> 2. • damage increased from 8(11) -> 12(16). card sow 파종 파종 sow"
+  },
+  {
+    "id": "v0.115.0:line-009-text-3llyjp",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "네크로바인더"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "Necrobinder"
+    ],
+    "markdownKo": "비용 1 → 2 증가.",
+    "markdownEn": "Cost increased from 1 -> 2.",
+    "textKo": "비용 1 → 2 증가.",
+    "textEn": "Cost increased from 1 -> 2.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-009-text-3llyjp v0.115.0 0.115.0 콘텐츠 및 밸런스 네크로바인더 비용 1 → 2 증가. cost increased from 1 -> 2."
+  },
+  {
+    "id": "v0.115.0:line-010-text-1oz8mlh",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "네크로바인더"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "Necrobinder"
+    ],
+    "markdownKo": "피해 8(11) → 12(16) 증가.",
+    "markdownEn": "Damage increased from 8(11) -> 12(16).",
+    "textKo": "피해 8(11) → 12(16) 증가.",
+    "textEn": "Damage increased from 8(11) -> 12(16).",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-010-text-1oz8mlh v0.115.0 0.115.0 콘텐츠 및 밸런스 네크로바인더 피해 8(11) → 12(16) 증가. damage increased from 8(11) -> 12(16)."
+  },
+  {
+    "id": "v0.115.0:line-011-card-show-off-power-aim",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]으스대기[/gold] ([green][sine]버프[/sine][/green]): 비용 0 희귀 스킬, \"[gold:power]조준[/gold]을 5 얻습니다. 다음 [gold]사격[/gold]으로 적이 죽으면, 이 카드로 얻는 [gold:power]조준[/gold]이 영구적으로 3(4) 증가합니다. [gold]소멸[/gold].\"\n• [gold:power]으스대기[/gold] 파워는 다음 [gold]사격[/gold]을 할 때까지 유지됩니다.",
+    "markdownEn": "[gold:card]Show Off[/gold] ([green][sine]buff[/sine][/green]): Rare Skill, cost 0, \"Gain 5 [gold:power]Aim[/gold]. If your next [gold]Shot[/gold] kills an enemy, permanently increase this card's [gold:power]Aim[/gold] by 3(4). [gold]Exhaust[/gold].\"\n• The [gold:power]Show Off[/gold] power stays on you until your next [gold]Shot[/gold] is fired.",
+    "summaryMarkdownKo": "[gold:card]으스대기[/gold] ([green][sine]버프[/sine][/green]): 비용 0 희귀 스킬, \"[gold:power]조준[/gold]을 5 얻습니다. 다음 [gold]사격[/gold]으로 적이 죽으면, 이 카드로 얻는 [gold:power]조준[/gold]이 영구적으로 3(4) 증가합니다. [gold]소멸[/gold].\"",
+    "summaryMarkdownEn": "[gold:card]Show Off[/gold] ([green][sine]buff[/sine][/green]): Rare Skill, cost 0, \"Gain 5 [gold:power]Aim[/gold]. If your next [gold]Shot[/gold] kills an enemy, permanently increase this card's [gold:power]Aim[/gold] by 3(4). [gold]Exhaust[/gold].\"",
+    "textKo": "으스대기 (버프): 비용 0 희귀 스킬, \"조준을 5 얻습니다. 다음 사격으로 적이 죽으면, 이 카드로 얻는 조준이 영구적으로 3(4) 증가합니다. 소멸.\"\n• 으스대기 파워는 다음 사격을 할 때까지 유지됩니다.",
+    "textEn": "Show Off (buff): Rare Skill, cost 0, \"Gain 5 Aim. If your next Shot kills an enemy, permanently increase this card's Aim by 3(4). Exhaust.\"\n• The Show Off power stays on you until your next Shot is fired.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "SHOW_OFF",
+        "label": "으스대기"
+      },
+      {
+        "type": "power",
+        "id": "AIM",
+        "label": "조준"
+      }
+    ],
+    "searchText": "v0.115.0:line-011-card-show-off-power-aim v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 으스대기 (버프): 비용 0 희귀 스킬, \"조준을 5 얻습니다. 다음 사격으로 적이 죽으면, 이 카드로 얻는 조준이 영구적으로 3(4) 증가합니다. 소멸.\" • 으스대기 파워는 다음 사격을 할 때까지 유지됩니다. show off (buff): rare skill, cost 0, \"gain 5 aim. if your next shot kills an enemy, permanently increase this card's aim by 3(4). exhaust.\" • the show off power stays on you until your next shot is fired. card show_off 으스대기 으스대기 show off power aim 조준 조준 aim"
+  },
+  {
+    "id": "v0.115.0:line-012-power-show-off",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:power]으스대기[/gold] 파워는 다음 [gold]사격[/gold]을 할 때까지 유지됩니다.",
+    "markdownEn": "The [gold:power]Show Off[/gold] power stays on you until your next [gold]Shot[/gold] is fired.",
+    "textKo": "으스대기 파워는 다음 사격을 할 때까지 유지됩니다.",
+    "textEn": "The Show Off power stays on you until your next Shot is fired.",
+    "entityRefs": [
+      {
+        "type": "power",
+        "id": "SHOW_OFF",
+        "label": "으스대기"
+      }
+    ],
+    "searchText": "v0.115.0:line-012-power-show-off v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 으스대기 파워는 다음 사격을 할 때까지 유지됩니다. the show off power stays on you until your next shot is fired. power show_off 으스대기 으스대기 show off"
+  },
+  {
+    "id": "v0.115.0:line-013-card-locked-in",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]목표 고정[/gold] ([green][sine]버프[/sine][/green]):\n• 비용 1 → 0 감소.\n• 이제 [gold]소멸[/gold]이 있습니다.\n• 강화 효과가 비용 0으로 감소 → [gold]소멸[/gold] 제거로 변경.",
+    "markdownEn": "[gold:card]Locked In[/gold] ([green][sine]buff[/sine][/green]):\n• Cost decreased from 1 -> 0.\n• Now has [gold]Exhaust[/gold].\n• Upgrade changed from cost decreased to 0 -> loses [gold]Exhaust[/gold].",
+    "summaryMarkdownKo": "[gold:card]목표 고정[/gold] ([green][sine]버프[/sine][/green]):",
+    "summaryMarkdownEn": "[gold:card]Locked In[/gold] ([green][sine]buff[/sine][/green]):",
+    "textKo": "목표 고정 (버프):\n• 비용 1 → 0 감소.\n• 이제 소멸이 있습니다.\n• 강화 효과가 비용 0으로 감소 → 소멸 제거로 변경.",
+    "textEn": "Locked In (buff):\n• Cost decreased from 1 -> 0.\n• Now has Exhaust.\n• Upgrade changed from cost decreased to 0 -> loses Exhaust.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "LOCKED_IN",
+        "label": "목표 고정"
+      }
+    ],
+    "searchText": "v0.115.0:line-013-card-locked-in v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 목표 고정 (버프): • 비용 1 → 0 감소. • 이제 소멸이 있습니다. • 강화 효과가 비용 0으로 감소 → 소멸 제거로 변경. locked in (buff): • cost decreased from 1 -> 0. • now has exhaust. • upgrade changed from cost decreased to 0 -> loses exhaust. card locked_in 목표 고정 목표 고정 locked in"
+  },
+  {
+    "id": "v0.115.0:line-014-text-3ga7re",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "비용 1 → 0 감소.",
+    "markdownEn": "Cost decreased from 1 -> 0.",
+    "textKo": "비용 1 → 0 감소.",
+    "textEn": "Cost decreased from 1 -> 0.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-014-text-3ga7re v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 비용 1 → 0 감소. cost decreased from 1 -> 0."
+  },
+  {
+    "id": "v0.115.0:line-015-text-121mkz9",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "이제 [gold]소멸[/gold]이 있습니다.",
+    "markdownEn": "Now has [gold]Exhaust[/gold].",
+    "textKo": "이제 소멸이 있습니다.",
+    "textEn": "Now has Exhaust.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-015-text-121mkz9 v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 이제 소멸이 있습니다. now has exhaust."
+  },
+  {
+    "id": "v0.115.0:line-016-text-omav9d",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "강화 효과가 비용 0으로 감소 → [gold]소멸[/gold] 제거로 변경.",
+    "markdownEn": "Upgrade changed from cost decreased to 0 -> loses [gold]Exhaust[/gold].",
+    "textKo": "강화 효과가 비용 0으로 감소 → 소멸 제거로 변경.",
+    "textEn": "Upgrade changed from cost decreased to 0 -> loses Exhaust.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-016-text-omav9d v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 강화 효과가 비용 0으로 감소 → 소멸 제거로 변경. upgrade changed from cost decreased to 0 -> loses exhaust."
+  },
+  {
+    "id": "v0.115.0:line-017-card-steady-cadence",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]안정된 마침[/gold] ([b][pink]리워크[/pink][/b]): 비용 0 고급 스킬, \"보유한 [gold]선율[/gold]마다 카드를 1장 뽑습니다. 모든 [gold]선율[/gold]을 잃습니다. [gold]소멸[/gold]. (강화 시 [gold]소멸[/gold] 제거.)\"",
+    "markdownEn": "[gold:card]Steady Cadence[/gold] ([b][pink]rework[/pink][/b]): Uncommon Skill, cost 0, \"Draw a card for each [gold]Melody[/gold] you have. Lose all Melodies. [gold]Exhaust[/gold]. (Lose [gold]Exhaust[/gold].)\"",
+    "textKo": "안정된 마침 (리워크): 비용 0 고급 스킬, \"보유한 선율마다 카드를 1장 뽑습니다. 모든 선율을 잃습니다. 소멸. (강화 시 소멸 제거.)\"",
+    "textEn": "Steady Cadence (rework): Uncommon Skill, cost 0, \"Draw a card for each Melody you have. Lose all Melodies. Exhaust. (Lose Exhaust.)\"",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "STEADY_CADENCE",
+        "label": "안정된 마침"
+      }
+    ],
+    "searchText": "v0.115.0:line-017-card-steady-cadence v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 안정된 마침 (리워크): 비용 0 고급 스킬, \"보유한 선율마다 카드를 1장 뽑습니다. 모든 선율을 잃습니다. 소멸. (강화 시 소멸 제거.)\" steady cadence (rework): uncommon skill, cost 0, \"draw a card for each melody you have. lose all melodies. exhaust. (lose exhaust.)\" card steady_cadence 안정된 마침 안정된 마침 steady cadence"
+  },
+  {
+    "id": "v0.115.0:line-018-card-harmonic-shield",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]화음 방패[/gold] ([green][sine]버프[/sine][/green]): 비용 1 고급 스킬, \"[gold]방어도[/gold]를 5(7) 얻습니다. 보유한 [gold]선율[/gold]마다 [gold]방어도[/gold]를 한 번 더 얻습니다.\"\n• [gold]방어도[/gold] 4(6) → 5(7) 증가.\n• 이제 [gold]방어도[/gold]를 얻을 때마다 따로 얻은 것으로 셉니다. 그래서 [gold:power]스트레칭[/gold]과 함께 작동합니다.",
+    "markdownEn": "[gold:card]Harmonic Shield[/gold] ([green][sine]buff[/sine][/green]): Uncommon Skill, cost 1, \"Gain 5(7) [gold]Block[/gold]. Gain [gold]Block[/gold] an additional time for each [gold]Melody[/gold] you have.\"\n• [gold]Block[/gold] increased from 4(6) -> 5(7).\n• Each [gold]Block[/gold] gain now counts as a separate instance, so it works with [gold:power]Stretch[/gold].",
+    "summaryMarkdownKo": "[gold:card]화음 방패[/gold] ([green][sine]버프[/sine][/green]): 비용 1 고급 스킬, \"[gold]방어도[/gold]를 5(7) 얻습니다. 보유한 [gold]선율[/gold]마다 [gold]방어도[/gold]를 한 번 더 얻습니다.\"",
+    "summaryMarkdownEn": "[gold:card]Harmonic Shield[/gold] ([green][sine]buff[/sine][/green]): Uncommon Skill, cost 1, \"Gain 5(7) [gold]Block[/gold]. Gain [gold]Block[/gold] an additional time for each [gold]Melody[/gold] you have.\"",
+    "textKo": "화음 방패 (버프): 비용 1 고급 스킬, \"방어도를 5(7) 얻습니다. 보유한 선율마다 방어도를 한 번 더 얻습니다.\"\n• 방어도 4(6) → 5(7) 증가.\n• 이제 방어도를 얻을 때마다 따로 얻은 것으로 셉니다. 그래서 스트레칭과 함께 작동합니다.",
+    "textEn": "Harmonic Shield (buff): Uncommon Skill, cost 1, \"Gain 5(7) Block. Gain Block an additional time for each Melody you have.\"\n• Block increased from 4(6) -> 5(7).\n• Each Block gain now counts as a separate instance, so it works with Stretch.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "HARMONIC_SHIELD",
+        "label": "화음 방패"
+      }
+    ],
+    "searchText": "v0.115.0:line-018-card-harmonic-shield v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 화음 방패 (버프): 비용 1 고급 스킬, \"방어도를 5(7) 얻습니다. 보유한 선율마다 방어도를 한 번 더 얻습니다.\" • 방어도 4(6) → 5(7) 증가. • 이제 방어도를 얻을 때마다 따로 얻은 것으로 셉니다. 그래서 스트레칭과 함께 작동합니다. harmonic shield (buff): uncommon skill, cost 1, \"gain 5(7) block. gain block an additional time for each melody you have.\" • block increased from 4(6) -> 5(7). • each block gain now counts as a separate instance, so it works with stretch. card harmonic_shield 화음 방패 화음 방패 harmonic shield"
+  },
+  {
+    "id": "v0.115.0:line-019-text-vlmwy8",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold]방어도[/gold] 4(6) → 5(7) 증가.",
+    "markdownEn": "[gold]Block[/gold] increased from 4(6) -> 5(7).",
+    "textKo": "방어도 4(6) → 5(7) 증가.",
+    "textEn": "Block increased from 4(6) -> 5(7).",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-019-text-vlmwy8 v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 방어도 4(6) → 5(7) 증가. block increased from 4(6) -> 5(7)."
+  },
+  {
+    "id": "v0.115.0:line-020-power-stretch",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "이제 [gold]방어도[/gold]를 얻을 때마다 따로 얻은 것으로 셉니다. 그래서 [gold:power]스트레칭[/gold]과 함께 작동합니다.",
+    "markdownEn": "Each [gold]Block[/gold] gain now counts as a separate instance, so it works with [gold:power]Stretch[/gold].",
+    "textKo": "이제 방어도를 얻을 때마다 따로 얻은 것으로 셉니다. 그래서 스트레칭과 함께 작동합니다.",
+    "textEn": "Each Block gain now counts as a separate instance, so it works with Stretch.",
+    "entityRefs": [
+      {
+        "type": "power",
+        "id": "STRETCH",
+        "label": "스트레칭"
+      }
+    ],
+    "searchText": "v0.115.0:line-020-power-stretch v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 이제 방어도를 얻을 때마다 따로 얻은 것으로 셉니다. 그래서 스트레칭과 함께 작동합니다. each block gain now counts as a separate instance, so it works with stretch. power stretch 스트레칭 스트레칭 stretch"
+  },
+  {
+    "id": "v0.115.0:line-021-card-tune-power-aim",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]조율[/gold] ([b][pink]리워크[/pink][/b]): 비용 2 고급 파워, \"[gold]키 선율[/gold]을 얻을 때마다, [gold:power]조준[/gold]을 8(11) 얻습니다.\"",
+    "markdownEn": "[gold:card]Tune[/gold] ([b][pink]rework[/pink][/b]): Uncommon Power, cost 2, \"Whenever you gain a [gold]Ki Melody[/gold], gain 8(11) [gold:power]Aim[/gold].\"",
+    "textKo": "조율 (리워크): 비용 2 고급 파워, \"키 선율을 얻을 때마다, 조준을 8(11) 얻습니다.\"",
+    "textEn": "Tune (rework): Uncommon Power, cost 2, \"Whenever you gain a Ki Melody, gain 8(11) Aim.\"",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "TUNE",
+        "label": "조율"
+      },
+      {
+        "type": "power",
+        "id": "AIM",
+        "label": "조준"
+      }
+    ],
+    "searchText": "v0.115.0:line-021-card-tune-power-aim v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 조율 (리워크): 비용 2 고급 파워, \"키 선율을 얻을 때마다, 조준을 8(11) 얻습니다.\" tune (rework): uncommon power, cost 2, \"whenever you gain a ki melody, gain 8(11) aim.\" card tune 조율 조율 tune power aim 조준 조준 aim"
+  },
+  {
+    "id": "v0.115.0:line-022-card-violent-chord",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]격렬한 화음[/gold] ([b][pink]리워크[/pink][/b]):\n• 비용 1 → 0 감소.\n• 이제 모든 적이 아니라 무작위 적 하나를 공격합니다.",
+    "markdownEn": "[gold:card]Violent Chord[/gold] ([b][pink]rework[/pink][/b]):\n• Cost decreased from 1 -> 0.\n• Now hits a random enemy instead of ALL enemies.",
+    "summaryMarkdownKo": "[gold:card]격렬한 화음[/gold] ([b][pink]리워크[/pink][/b]):",
+    "summaryMarkdownEn": "[gold:card]Violent Chord[/gold] ([b][pink]rework[/pink][/b]):",
+    "textKo": "격렬한 화음 (리워크):\n• 비용 1 → 0 감소.\n• 이제 모든 적이 아니라 무작위 적 하나를 공격합니다.",
+    "textEn": "Violent Chord (rework):\n• Cost decreased from 1 -> 0.\n• Now hits a random enemy instead of ALL enemies.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "VIOLENT_CHORD",
+        "label": "격렬한 화음"
+      }
+    ],
+    "searchText": "v0.115.0:line-022-card-violent-chord v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 격렬한 화음 (리워크): • 비용 1 → 0 감소. • 이제 모든 적이 아니라 무작위 적 하나를 공격합니다. violent chord (rework): • cost decreased from 1 -> 0. • now hits a random enemy instead of all enemies. card violent_chord 격렬한 화음 격렬한 화음 violent chord"
+  },
+  {
+    "id": "v0.115.0:line-023-text-3ga7re",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "비용 1 → 0 감소.",
+    "markdownEn": "Cost decreased from 1 -> 0.",
+    "textKo": "비용 1 → 0 감소.",
+    "textEn": "Cost decreased from 1 -> 0.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-023-text-3ga7re v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 비용 1 → 0 감소. cost decreased from 1 -> 0."
+  },
+  {
+    "id": "v0.115.0:line-024-text-2j19ni",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "이제 모든 적이 아니라 무작위 적 하나를 공격합니다.",
+    "markdownEn": "Now hits a random enemy instead of ALL enemies.",
+    "textKo": "이제 모든 적이 아니라 무작위 적 하나를 공격합니다.",
+    "textEn": "Now hits a random enemy instead of ALL enemies.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-024-text-2j19ni v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 이제 모든 적이 아니라 무작위 적 하나를 공격합니다. now hits a random enemy instead of all enemies."
+  },
+  {
+    "id": "v0.115.0:line-025-card-cho-chorus",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]초 코러스[/gold] ([green][sine]버프[/sine][/green]):\n• 비용 3 → 2 감소.\n• [gold]방어도[/gold] 14(18) → 10(14) 감소.",
+    "markdownEn": "[gold:card]Cho Chorus[/gold] ([green][sine]buff[/sine][/green]):\n• Cost decreased from 3 -> 2.\n• [gold]Block[/gold] decreased from 14(18) -> 10(14).",
+    "summaryMarkdownKo": "[gold:card]초 코러스[/gold] ([green][sine]버프[/sine][/green]):",
+    "summaryMarkdownEn": "[gold:card]Cho Chorus[/gold] ([green][sine]buff[/sine][/green]):",
+    "textKo": "초 코러스 (버프):\n• 비용 3 → 2 감소.\n• 방어도 14(18) → 10(14) 감소.",
+    "textEn": "Cho Chorus (buff):\n• Cost decreased from 3 -> 2.\n• Block decreased from 14(18) -> 10(14).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "CHO_CHORUS",
+        "label": "초 코러스"
+      }
+    ],
+    "searchText": "v0.115.0:line-025-card-cho-chorus v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 초 코러스 (버프): • 비용 3 → 2 감소. • 방어도 14(18) → 10(14) 감소. cho chorus (buff): • cost decreased from 3 -> 2. • block decreased from 14(18) -> 10(14). card cho_chorus 초 코러스 초 코러스 cho chorus"
+  },
+  {
+    "id": "v0.115.0:line-026-text-eq9tce",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "비용 3 → 2 감소.",
+    "markdownEn": "Cost decreased from 3 -> 2.",
+    "textKo": "비용 3 → 2 감소.",
+    "textEn": "Cost decreased from 3 -> 2.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-026-text-eq9tce v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 비용 3 → 2 감소. cost decreased from 3 -> 2."
+  },
+  {
+    "id": "v0.115.0:line-027-text-hosl15",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold]방어도[/gold] 14(18) → 10(14) 감소.",
+    "markdownEn": "[gold]Block[/gold] decreased from 14(18) -> 10(14).",
+    "textKo": "방어도 14(18) → 10(14) 감소.",
+    "textEn": "Block decreased from 14(18) -> 10(14).",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-027-text-hosl15 v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 방어도 14(18) → 10(14) 감소. block decreased from 14(18) -> 10(14)."
+  },
+  {
+    "id": "v0.115.0:line-028-card-yah",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]야![/gold] ([green][sine]버프[/sine][/green]):\n• 이제 매 턴 처음 한 번만 발동하지 않습니다.\n• 강화 효과가 에너지 1 추가 → 비용 0으로 감소로 변경.",
+    "markdownEn": "[gold:card]Yah![/gold] ([green][sine]buff[/sine][/green]):\n• No longer only triggers the first time each turn.\n• Upgrade changed from 1 additional Energy -> cost decreased to 0.",
+    "summaryMarkdownKo": "[gold:card]야![/gold] ([green][sine]버프[/sine][/green]):",
+    "summaryMarkdownEn": "[gold:card]Yah![/gold] ([green][sine]buff[/sine][/green]):",
+    "textKo": "야! (버프):\n• 이제 매 턴 처음 한 번만 발동하지 않습니다.\n• 강화 효과가 에너지 1 추가 → 비용 0으로 감소로 변경.",
+    "textEn": "Yah! (buff):\n• No longer only triggers the first time each turn.\n• Upgrade changed from 1 additional Energy -> cost decreased to 0.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "YAH",
+        "label": "야!"
+      }
+    ],
+    "searchText": "v0.115.0:line-028-card-yah v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 야! (버프): • 이제 매 턴 처음 한 번만 발동하지 않습니다. • 강화 효과가 에너지 1 추가 → 비용 0으로 감소로 변경. yah! (buff): • no longer only triggers the first time each turn. • upgrade changed from 1 additional energy -> cost decreased to 0. card yah 야! 야! yah!"
+  },
+  {
+    "id": "v0.115.0:line-029-text-1lmt9lk",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "이제 매 턴 처음 한 번만 발동하지 않습니다.",
+    "markdownEn": "No longer only triggers the first time each turn.",
+    "textKo": "이제 매 턴 처음 한 번만 발동하지 않습니다.",
+    "textEn": "No longer only triggers the first time each turn.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-029-text-1lmt9lk v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 이제 매 턴 처음 한 번만 발동하지 않습니다. no longer only triggers the first time each turn."
+  },
+  {
+    "id": "v0.115.0:line-030-text-97cux8",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "강화 효과가 에너지 1 추가 → 비용 0으로 감소로 변경.",
+    "markdownEn": "Upgrade changed from 1 additional Energy -> cost decreased to 0.",
+    "textKo": "강화 효과가 에너지 1 추가 → 비용 0으로 감소로 변경.",
+    "textEn": "Upgrade changed from 1 additional Energy -> cost decreased to 0.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-030-text-97cux8 v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 강화 효과가 에너지 1 추가 → 비용 0으로 감소로 변경. upgrade changed from 1 additional energy -> cost decreased to 0."
+  },
+  {
+    "id": "v0.115.0:line-031-card-optimism",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]낙관[/gold] ([green][sine]버프[/sine][/green]):\n• 이제 [gold]소멸[/gold]이 없습니다.\n• 강화하면 뽑는 카드 수가 1(1) → 1(2)로 증가합니다.",
+    "markdownEn": "[gold:card]Optimism[/gold] ([green][sine]buff[/sine][/green]):\n• No longer has [gold]Exhaust[/gold].\n• Upgrade now increases card draw from 1(1) -> 1(2).",
+    "summaryMarkdownKo": "[gold:card]낙관[/gold] ([green][sine]버프[/sine][/green]):",
+    "summaryMarkdownEn": "[gold:card]Optimism[/gold] ([green][sine]buff[/sine][/green]):",
+    "textKo": "낙관 (버프):\n• 이제 소멸이 없습니다.\n• 강화하면 뽑는 카드 수가 1(1) → 1(2)로 증가합니다.",
+    "textEn": "Optimism (buff):\n• No longer has Exhaust.\n• Upgrade now increases card draw from 1(1) -> 1(2).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "OPTIMISM",
+        "label": "낙관"
+      }
+    ],
+    "searchText": "v0.115.0:line-031-card-optimism v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 낙관 (버프): • 이제 소멸이 없습니다. • 강화하면 뽑는 카드 수가 1(1) → 1(2)로 증가합니다. optimism (buff): • no longer has exhaust. • upgrade now increases card draw from 1(1) -> 1(2). card optimism 낙관 낙관 optimism"
+  },
+  {
+    "id": "v0.115.0:line-032-text-v675yr",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "이제 [gold]소멸[/gold]이 없습니다.",
+    "markdownEn": "No longer has [gold]Exhaust[/gold].",
+    "textKo": "이제 소멸이 없습니다.",
+    "textEn": "No longer has Exhaust.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-032-text-v675yr v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 이제 소멸이 없습니다. no longer has exhaust."
+  },
+  {
+    "id": "v0.115.0:line-033-text-n2lpl1",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "강화하면 뽑는 카드 수가 1(1) → 1(2)로 증가합니다.",
+    "markdownEn": "Upgrade now increases card draw from 1(1) -> 1(2).",
+    "textKo": "강화하면 뽑는 카드 수가 1(1) → 1(2)로 증가합니다.",
+    "textEn": "Upgrade now increases card draw from 1(1) -> 1(2).",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-033-text-n2lpl1 v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 강화하면 뽑는 카드 수가 1(1) → 1(2)로 증가합니다. upgrade now increases card draw from 1(1) -> 1(2)."
+  },
+  {
+    "id": "v0.115.0:line-034-card-dislike-you",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]너 싫어[/gold] ([green][sine]버프[/sine][/green]): \"이번 턴 동안 대상 적이 [gold]사격[/gold]으로 받는 피해가 50%(75%) 증가합니다.\" → \"대상 적이 다음 [gold]사격[/gold]으로 받는 피해가 50%(75%) 증가합니다.\"\n• 멀티플레이어에서는 어느 플레이어의 [gold]사격[/gold]이든 발동합니다.",
+    "markdownEn": "[gold:card]Dislike You[/gold] ([green][sine]buff[/sine][/green]): \"The enemy takes 50%(75%) additional damage from [gold]Shots[/gold] this turn.\" -> \"The enemy takes 50%(75%) additional damage from the next [gold]Shot[/gold].\"\n• In multiplayer, any player's [gold]Shot[/gold] triggers this.",
+    "summaryMarkdownKo": "[gold:card]너 싫어[/gold] ([green][sine]버프[/sine][/green]): \"이번 턴 동안 대상 적이 [gold]사격[/gold]으로 받는 피해가 50%(75%) 증가합니다.\" → \"대상 적이 다음 [gold]사격[/gold]으로 받는 피해가 50%(75%) 증가합니다.\"",
+    "summaryMarkdownEn": "[gold:card]Dislike You[/gold] ([green][sine]buff[/sine][/green]): \"The enemy takes 50%(75%) additional damage from [gold]Shots[/gold] this turn.\" -> \"The enemy takes 50%(75%) additional damage from the next [gold]Shot[/gold].\"",
+    "textKo": "너 싫어 (버프): \"이번 턴 동안 대상 적이 사격으로 받는 피해가 50%(75%) 증가합니다.\" → \"대상 적이 다음 사격으로 받는 피해가 50%(75%) 증가합니다.\"\n• 멀티플레이어에서는 어느 플레이어의 사격이든 발동합니다.",
+    "textEn": "Dislike You (buff): \"The enemy takes 50%(75%) additional damage from Shots this turn.\" -> \"The enemy takes 50%(75%) additional damage from the next Shot.\"\n• In multiplayer, any player's Shot triggers this.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "DISLIKE_YOU",
+        "label": "너 싫어"
+      }
+    ],
+    "searchText": "v0.115.0:line-034-card-dislike-you v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 너 싫어 (버프): \"이번 턴 동안 대상 적이 사격으로 받는 피해가 50%(75%) 증가합니다.\" → \"대상 적이 다음 사격으로 받는 피해가 50%(75%) 증가합니다.\" • 멀티플레이어에서는 어느 플레이어의 사격이든 발동합니다. dislike you (buff): \"the enemy takes 50%(75%) additional damage from shots this turn.\" -> \"the enemy takes 50%(75%) additional damage from the next shot.\" • in multiplayer, any player's shot triggers this. card dislike_you 너 싫어 너 싫어 dislike you"
+  },
+  {
+    "id": "v0.115.0:line-035-text-eqp061",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "멀티플레이어에서는 어느 플레이어의 [gold]사격[/gold]이든 발동합니다.",
+    "markdownEn": "In multiplayer, any player's [gold]Shot[/gold] triggers this.",
+    "textKo": "멀티플레이어에서는 어느 플레이어의 사격이든 발동합니다.",
+    "textEn": "In multiplayer, any player's Shot triggers this.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-035-text-eqp061 v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 멀티플레이어에서는 어느 플레이어의 사격이든 발동합니다. in multiplayer, any player's shot triggers this."
+  },
+  {
+    "id": "v0.115.0:line-036-card-ki-verse",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]키 절[/gold] ([green][sine]버프[/sine][/green]): 더 이상 \"이번 턴 동안\"으로 제한되지 않습니다. 효과가 다음 턴에도 유지됩니다.",
+    "markdownEn": "[gold:card]Ki Verse[/gold] ([green][sine]buff[/sine][/green]): no longer limited to \"this turn\"; its effect now persists across turns.",
+    "textKo": "키 절 (버프): 더 이상 \"이번 턴 동안\"으로 제한되지 않습니다. 효과가 다음 턴에도 유지됩니다.",
+    "textEn": "Ki Verse (buff): no longer limited to \"this turn\"; its effect now persists across turns.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "KI_VERSE",
+        "label": "키 절"
+      }
+    ],
+    "searchText": "v0.115.0:line-036-card-ki-verse v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 키 절 (버프): 더 이상 \"이번 턴 동안\"으로 제한되지 않습니다. 효과가 다음 턴에도 유지됩니다. ki verse (buff): no longer limited to \"this turn\"; its effect now persists across turns. card ki_verse 키 절 키 절 ki verse"
+  },
+  {
+    "id": "v0.115.0:line-037-card-compost",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]퇴비 제작[/gold] ([green][sine]버프[/sine][/green]): \"적이 죽을 때마다\" → \"누구든 죽을 때마다\".",
+    "markdownEn": "[gold:card]Compost[/gold] ([green][sine]buff[/sine][/green]): \"Whenever an enemy dies\" -> \"Whenever ANYONE dies\".",
+    "textKo": "퇴비 제작 (버프): \"적이 죽을 때마다\" → \"누구든 죽을 때마다\".",
+    "textEn": "Compost (buff): \"Whenever an enemy dies\" -> \"Whenever ANYONE dies\".",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "COMPOST",
+        "label": "퇴비 제작"
+      }
+    ],
+    "searchText": "v0.115.0:line-037-card-compost v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 퇴비 제작 (버프): \"적이 죽을 때마다\" → \"누구든 죽을 때마다\". compost (buff): \"whenever an enemy dies\" -> \"whenever anyone dies\". card compost 퇴비 제작 퇴비 제작 compost"
+  },
+  {
+    "id": "v0.115.0:line-038-card-simpleton",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]얼간이[/gold] ([green][sine]버프[/sine][/green]): 비용 2 → 1 감소.",
+    "markdownEn": "[gold:card]Simpleton[/gold] ([green][sine]buff[/sine][/green]): cost decreased from 2 -> 1.",
+    "textKo": "얼간이 (버프): 비용 2 → 1 감소.",
+    "textEn": "Simpleton (buff): cost decreased from 2 -> 1.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "SIMPLETON",
+        "label": "얼간이"
+      }
+    ],
+    "searchText": "v0.115.0:line-038-card-simpleton v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 얼간이 (버프): 비용 2 → 1 감소. simpleton (buff): cost decreased from 2 -> 1. card simpleton 얼간이 얼간이 simpleton"
+  },
+  {
+    "id": "v0.115.0:line-039-card-anguish",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]괴로움[/gold] ([green][sine]버프[/sine][/green]): 강화 시 피해와 추가 피해 6(7) → 6(8) 증가.",
+    "markdownEn": "[gold:card]Anguish[/gold] ([green][sine]buff[/sine][/green]): upgraded damage and additional damage increased from 6(7) -> 6(8).",
+    "textKo": "괴로움 (버프): 강화 시 피해와 추가 피해 6(7) → 6(8) 증가.",
+    "textEn": "Anguish (buff): upgraded damage and additional damage increased from 6(7) -> 6(8).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "ANGUISH",
+        "label": "괴로움"
+      }
+    ],
+    "searchText": "v0.115.0:line-039-card-anguish v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 괴로움 (버프): 강화 시 피해와 추가 피해 6(7) → 6(8) 증가. anguish (buff): upgraded damage and additional damage increased from 6(7) -> 6(8). card anguish 괴로움 괴로움 anguish"
+  },
+  {
+    "id": "v0.115.0:line-040-card-growth",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]성장[/gold] ([green][sine]버프[/sine][/green]): [gold]방어도[/gold] 8(11) → 9(12) 증가.",
+    "markdownEn": "[gold:card]Growth[/gold] ([green][sine]buff[/sine][/green]): [gold]Block[/gold] increased from 8(11) -> 9(12).",
+    "textKo": "성장 (버프): 방어도 8(11) → 9(12) 증가.",
+    "textEn": "Growth (buff): Block increased from 8(11) -> 9(12).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "GROWTH",
+        "label": "성장"
+      }
+    ],
+    "searchText": "v0.115.0:line-040-card-growth v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 성장 (버프): 방어도 8(11) → 9(12) 증가. growth (buff): block increased from 8(11) -> 9(12). card growth 성장 성장 growth"
+  },
+  {
+    "id": "v0.115.0:line-041-card-lullaby",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]자장가[/gold] ([green][sine]버프[/sine][/green]): [gold]방어도[/gold] 12(16) → 16(20) 증가.",
+    "markdownEn": "[gold:card]Lullaby[/gold] ([green][sine]buff[/sine][/green]): [gold]Block[/gold] increased from 12(16) -> 16(20).",
+    "textKo": "자장가 (버프): 방어도 12(16) → 16(20) 증가.",
+    "textEn": "Lullaby (buff): Block increased from 12(16) -> 16(20).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "LULLABY",
+        "label": "자장가"
+      }
+    ],
+    "searchText": "v0.115.0:line-041-card-lullaby v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 자장가 (버프): 방어도 12(16) → 16(20) 증가. lullaby (buff): block increased from 12(16) -> 16(20). card lullaby 자장가 자장가 lullaby"
+  },
+  {
+    "id": "v0.115.0:line-042-card-arrow-stab",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]화살 찌르기[/gold] ([green][sine]버프[/sine][/green]): 피해 13(15) → 14(17) 증가.",
+    "markdownEn": "[gold:card]Arrow Stab[/gold] ([green][sine]buff[/sine][/green]): damage increased from 13(15) -> 14(17).",
+    "textKo": "화살 찌르기 (버프): 피해 13(15) → 14(17) 증가.",
+    "textEn": "Arrow Stab (buff): damage increased from 13(15) -> 14(17).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "ARROW_STAB",
+        "label": "화살 찌르기"
+      }
+    ],
+    "searchText": "v0.115.0:line-042-card-arrow-stab v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 화살 찌르기 (버프): 피해 13(15) → 14(17) 증가. arrow stab (buff): damage increased from 13(15) -> 14(17). card arrow_stab 화살 찌르기 화살 찌르기 arrow stab"
+  },
+  {
+    "id": "v0.115.0:line-043-card-epic-retrieval",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]영웅적인 확보[/gold] ([green][sine]버프[/sine][/green]): 피해 15(20) → 16(21) 증가.",
+    "markdownEn": "[gold:card]Epic Retrieval[/gold] ([green][sine]buff[/sine][/green]): damage increased from 15(20) -> 16(21).",
+    "textKo": "영웅적인 확보 (버프): 피해 15(20) → 16(21) 증가.",
+    "textEn": "Epic Retrieval (buff): damage increased from 15(20) -> 16(21).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "EPIC_RETRIEVAL",
+        "label": "영웅적인 확보"
+      }
+    ],
+    "searchText": "v0.115.0:line-043-card-epic-retrieval v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 영웅적인 확보 (버프): 피해 15(20) → 16(21) 증가. epic retrieval (buff): damage increased from 15(20) -> 16(21). card epic_retrieval 영웅적인 확보 영웅적인 확보 epic retrieval"
+  },
+  {
+    "id": "v0.115.0:line-044-card-timber",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]넘어간다[/gold] ([green][sine]버프[/sine][/green]): 피해 20(25) → 22(27) 증가.",
+    "markdownEn": "[gold:card]Timber[/gold] ([green][sine]buff[/sine][/green]): damage increased from 20(25) -> 22(27).",
+    "textKo": "넘어간다 (버프): 피해 20(25) → 22(27) 증가.",
+    "textEn": "Timber (buff): damage increased from 20(25) -> 22(27).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "TIMBER",
+        "label": "넘어간다"
+      }
+    ],
+    "searchText": "v0.115.0:line-044-card-timber v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 넘어간다 (버프): 피해 20(25) → 22(27) 증가. timber (buff): damage increased from 20(25) -> 22(27). card timber 넘어간다 넘어간다 timber"
+  },
+  {
+    "id": "v0.115.0:line-045-card-coda",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]코다[/gold] ([green][sine]버프[/sine][/green]): 피해 40(55) → 45(60) 증가.",
+    "markdownEn": "[gold:card]Coda[/gold] ([green][sine]buff[/sine][/green]): damage increased from 40(55) -> 45(60).",
+    "textKo": "코다 (버프): 피해 40(55) → 45(60) 증가.",
+    "textEn": "Coda (buff): damage increased from 40(55) -> 45(60).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "CODA",
+        "label": "코다"
+      }
+    ],
+    "searchText": "v0.115.0:line-045-card-coda v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 코다 (버프): 피해 40(55) → 45(60) 증가. coda (buff): damage increased from 40(55) -> 45(60). card coda 코다 코다 coda"
+  },
+  {
+    "id": "v0.115.0:line-046-card-twin-shot",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]이중 사격[/gold] ([green][sine]버프[/sine][/green]): 피해 7(10) → 8(11) 증가.",
+    "markdownEn": "[gold:card]Twin Shot[/gold] ([green][sine]buff[/sine][/green]): damage increased from 7(10) -> 8(11).",
+    "textKo": "이중 사격 (버프): 피해 7(10) → 8(11) 증가.",
+    "textEn": "Twin Shot (buff): damage increased from 7(10) -> 8(11).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "TWIN_SHOT",
+        "label": "이중 사격"
+      }
+    ],
+    "searchText": "v0.115.0:line-046-card-twin-shot v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 이중 사격 (버프): 피해 7(10) → 8(11) 증가. twin shot (buff): damage increased from 7(10) -> 8(11). card twin_shot 이중 사격 이중 사격 twin shot"
+  },
+  {
+    "id": "v0.115.0:line-047-card-blossom-shot",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]만개하는 사격[/gold] ([green][sine]버프[/sine][/green]): 피해 11(14) → 14(18) 증가.",
+    "markdownEn": "[gold:card]Blossom Shot[/gold] ([green][sine]buff[/sine][/green]): damage increased from 11(14) -> 14(18).",
+    "textKo": "만개하는 사격 (버프): 피해 11(14) → 14(18) 증가.",
+    "textEn": "Blossom Shot (buff): damage increased from 11(14) -> 14(18).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "BLOSSOM_SHOT",
+        "label": "만개하는 사격"
+      }
+    ],
+    "searchText": "v0.115.0:line-047-card-blossom-shot v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 만개하는 사격 (버프): 피해 11(14) → 14(18) 증가. blossom shot (buff): damage increased from 11(14) -> 14(18). card blossom_shot 만개하는 사격 만개하는 사격 blossom shot"
+  },
+  {
+    "id": "v0.115.0:line-048-card-trick-shot",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]묘기 사격[/gold] ([green][sine]버프[/sine][/green]): 피해 12(14) → 13(15) 증가.",
+    "markdownEn": "[gold:card]Trick Shot[/gold] ([green][sine]buff[/sine][/green]): damage increased from 12(14) -> 13(15).",
+    "textKo": "묘기 사격 (버프): 피해 12(14) → 13(15) 증가.",
+    "textEn": "Trick Shot (buff): damage increased from 12(14) -> 13(15).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "TRICK_SHOT",
+        "label": "묘기 사격"
+      }
+    ],
+    "searchText": "v0.115.0:line-048-card-trick-shot v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 묘기 사격 (버프): 피해 12(14) → 13(15) 증가. trick shot (buff): damage increased from 12(14) -> 13(15). card trick_shot 묘기 사격 묘기 사격 trick shot"
+  },
+  {
+    "id": "v0.115.0:line-049-card-nail",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]못질[/gold] ([green][sine]버프[/sine][/green]): 피해 20(25) → 25(30) 증가.",
+    "markdownEn": "[gold:card]Nail[/gold] ([green][sine]buff[/sine][/green]): damage increased from 20(25) -> 25(30).",
+    "textKo": "못질 (버프): 피해 20(25) → 25(30) 증가.",
+    "textEn": "Nail (buff): damage increased from 20(25) -> 25(30).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "NAIL",
+        "label": "못질"
+      }
+    ],
+    "searchText": "v0.115.0:line-049-card-nail v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 못질 (버프): 피해 20(25) → 25(30) 증가. nail (buff): damage increased from 20(25) -> 25(30). card nail 못질 못질 nail"
+  },
+  {
+    "id": "v0.115.0:line-050-card-hobbling-shot",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "콘텐츠 및 밸런스",
+      "풀"
+    ],
+    "sectionEn": [
+      "Content & Balance",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]발목 사격[/gold] ([red][jitter]너프[/jitter][/red]): 피해 13(14) → 12(14) 감소.",
+    "markdownEn": "[gold:card]Hobbling Shot[/gold] ([red][jitter]nerf[/jitter][/red]): damage decreased from 13(14) -> 12(14).",
+    "textKo": "발목 사격 (너프): 피해 13(14) → 12(14) 감소.",
+    "textEn": "Hobbling Shot (nerf): damage decreased from 13(14) -> 12(14).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "HOBBLING_SHOT",
+        "label": "발목 사격"
+      }
+    ],
+    "searchText": "v0.115.0:line-050-card-hobbling-shot v0.115.0 0.115.0 콘텐츠 및 밸런스 풀 발목 사격 (너프): 피해 13(14) → 12(14) 감소. hobbling shot (nerf): damage decreased from 13(14) -> 12(14). card hobbling_shot 발목 사격 발목 사격 hobbling shot"
+  },
+  {
+    "id": "v0.115.0:line-051-text-l11rii",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "사용자 인터페이스 및 경험"
+    ],
+    "sectionEn": [
+      "User Interface & Experience"
+    ],
+    "markdownKo": "[gold]블리츠[/gold] 런에서 더 이상 배지를 주지 않습니다.",
+    "markdownEn": "[gold]Blitz[/gold] runs no longer award badges.",
+    "textKo": "블리츠 런에서 더 이상 배지를 주지 않습니다.",
+    "textEn": "Blitz runs no longer award badges.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-051-text-l11rii v0.115.0 0.115.0 사용자 인터페이스 및 경험 블리츠 런에서 더 이상 배지를 주지 않습니다. blitz runs no longer award badges."
+  },
+  {
+    "id": "v0.115.0:line-052-text-1hbqa9j",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "사용자 인터페이스 및 경험"
+    ],
+    "sectionEn": [
+      "User Interface & Experience"
+    ],
+    "markdownKo": "런 기록의 [gold]드레드[/gold] 런이 이제 사슬 아이콘에 연승 수를 표시합니다.",
+    "markdownEn": "[gold]Dread[/gold] runs in Run History now show the win streak on the chain icon.",
+    "textKo": "런 기록의 드레드 런이 이제 사슬 아이콘에 연승 수를 표시합니다.",
+    "textEn": "Dread runs in Run History now show the win streak on the chain icon.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-052-text-1hbqa9j v0.115.0 0.115.0 사용자 인터페이스 및 경험 런 기록의 드레드 런이 이제 사슬 아이콘에 연승 수를 표시합니다. dread runs in run history now show the win streak on the chain icon."
+  },
+  {
+    "id": "v0.115.0:line-053-text-2xt6jw",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "사용자 인터페이스 및 경험"
+    ],
+    "sectionEn": [
+      "User Interface & Experience"
+    ],
+    "markdownKo": "[gold]드레드[/gold] 로테이션 체크박스용 컨트롤러 단축키를 추가했습니다.",
+    "markdownEn": "Added a controller hotkey for the [gold]Dread[/gold] rotation tickbox.",
+    "textKo": "드레드 로테이션 체크박스용 컨트롤러 단축키를 추가했습니다.",
+    "textEn": "Added a controller hotkey for the Dread rotation tickbox.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-053-text-2xt6jw v0.115.0 0.115.0 사용자 인터페이스 및 경험 드레드 로테이션 체크박스용 컨트롤러 단축키를 추가했습니다. added a controller hotkey for the dread rotation tickbox."
+  },
+  {
+    "id": "v0.115.0:line-054-text-1trvqip",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "사용자 인터페이스 및 경험"
+    ],
+    "sectionEn": [
+      "User Interface & Experience"
+    ],
+    "markdownKo": "호버 팁에 [gold]선율[/gold] 팁이 2개 이상 나올 때, 이제 세 아이콘을 모두 담은 [gold]선율[/gold] 팁 하나로 표시합니다.",
+    "markdownEn": "When a hover tip would show 2 or more [gold]Melody[/gold] tips, it now shows a single [gold]Melody[/gold] tip with all three icons.",
+    "textKo": "호버 팁에 선율 팁이 2개 이상 나올 때, 이제 세 아이콘을 모두 담은 선율 팁 하나로 표시합니다.",
+    "textEn": "When a hover tip would show 2 or more Melody tips, it now shows a single Melody tip with all three icons.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-054-text-1trvqip v0.115.0 0.115.0 사용자 인터페이스 및 경험 호버 팁에 선율 팁이 2개 이상 나올 때, 이제 세 아이콘을 모두 담은 선율 팁 하나로 표시합니다. when a hover tip would show 2 or more melody tips, it now shows a single melody tip with all three icons."
+  },
+  {
+    "id": "v0.115.0:line-055-text-f44t3d",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "사용자 인터페이스 및 경험"
+    ],
+    "sectionEn": [
+      "User Interface & Experience"
+    ],
+    "markdownKo": "[necrobinder]네크로바인더[/necrobinder]에게 고유한 말풍선 색상이 생겼습니다.",
+    "markdownEn": "[necrobinder]Necrobinder[/necrobinder] now has a unique speech bubble color.",
+    "textKo": "네크로바인더에게 고유한 말풍선 색상이 생겼습니다.",
+    "textEn": "Necrobinder now has a unique speech bubble color.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-055-text-f44t3d v0.115.0 0.115.0 사용자 인터페이스 및 경험 네크로바인더에게 고유한 말풍선 색상이 생겼습니다. necrobinder now has a unique speech bubble color."
+  },
+  {
+    "id": "v0.115.0:line-056-text-19mr3fp",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "사용자 인터페이스 및 경험"
+    ],
+    "sectionEn": [
+      "User Interface & Experience"
+    ],
+    "markdownKo": "빠른 모드에서 타임라인이 더 빨라졌습니다.",
+    "markdownEn": "The Timeline is even faster in fast mode.",
+    "textKo": "빠른 모드에서 타임라인이 더 빨라졌습니다.",
+    "textEn": "The Timeline is even faster in fast mode.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-056-text-19mr3fp v0.115.0 0.115.0 사용자 인터페이스 및 경험 빠른 모드에서 타임라인이 더 빨라졌습니다. the timeline is even faster in fast mode."
+  },
+  {
+    "id": "v0.115.0:line-057-text-vknbsz",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "아트"
+    ],
+    "sectionEn": [
+      "Art"
+    ],
+    "markdownKo": "역사 아트 추가:",
+    "markdownEn": "Added Epoch art for:",
+    "textKo": "역사 아트 추가:",
+    "textEn": "Added Epoch art for:",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-057-text-vknbsz v0.115.0 0.115.0 아트 역사 아트 추가: added epoch art for:"
+  },
+  {
+    "id": "v0.115.0:line-058-epoch-fool5-epoch",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "아트"
+    ],
+    "sectionEn": [
+      "Art"
+    ],
+    "markdownKo": "[gold:epoch]외로운 바보들[/gold]",
+    "markdownEn": "[gold:epoch]Lonely Fools[/gold]",
+    "textKo": "외로운 바보들",
+    "textEn": "Lonely Fools",
+    "entityRefs": [
+      {
+        "type": "epoch",
+        "id": "FOOL5_EPOCH",
+        "label": "외로운 바보들"
+      }
+    ],
+    "searchText": "v0.115.0:line-058-epoch-fool5-epoch v0.115.0 0.115.0 아트 외로운 바보들 lonely fools epoch fool5_epoch 외로운 바보들 외로운 바보들 lonely fools"
+  },
+  {
+    "id": "v0.115.0:line-059-epoch-relic4-epoch",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "아트"
+    ],
+    "sectionEn": [
+      "Art"
+    ],
+    "markdownKo": "[gold:epoch]후폭풍[/gold]",
+    "markdownEn": "[gold:epoch]Consequences[/gold]",
+    "textKo": "후폭풍",
+    "textEn": "Consequences",
+    "entityRefs": [
+      {
+        "type": "epoch",
+        "id": "RELIC4_EPOCH",
+        "label": "후폭풍"
+      }
+    ],
+    "searchText": "v0.115.0:line-059-epoch-relic4-epoch v0.115.0 0.115.0 아트 후폭풍 consequences epoch relic4_epoch 후폭풍 후폭풍 consequences"
+  },
+  {
+    "id": "v0.115.0:line-060-epoch-fool7-epoch",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "아트"
+    ],
+    "sectionEn": [
+      "Art"
+    ],
+    "markdownKo": "[gold:epoch]신난다. 불타오른다.[/gold]",
+    "markdownEn": "[gold:epoch]Excited. Ignited.[/gold]",
+    "textKo": "신난다. 불타오른다.",
+    "textEn": "Excited. Ignited.",
+    "entityRefs": [
+      {
+        "type": "epoch",
+        "id": "FOOL7_EPOCH",
+        "label": "신난다. 불타오른다."
+      }
+    ],
+    "searchText": "v0.115.0:line-060-epoch-fool7-epoch v0.115.0 0.115.0 아트 신난다. 불타오른다. excited. ignited. epoch fool7_epoch 신난다. 불타오른다. 신난다. 불타오른다. excited. ignited."
+  },
+  {
+    "id": "v0.115.0:line-061-power-show-off",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "아트"
+    ],
+    "sectionEn": [
+      "Art"
+    ],
+    "markdownKo": "[gold:power]으스대기[/gold] 파워 아이콘을 추가했습니다.",
+    "markdownEn": "Added icon for [gold:power]Show Off[/gold] power.",
+    "textKo": "으스대기 파워 아이콘을 추가했습니다.",
+    "textEn": "Added icon for Show Off power.",
+    "entityRefs": [
+      {
+        "type": "power",
+        "id": "SHOW_OFF",
+        "label": "으스대기"
+      }
+    ],
+    "searchText": "v0.115.0:line-061-power-show-off v0.115.0 0.115.0 아트 으스대기 파워 아이콘을 추가했습니다. added icon for show off power. power show_off 으스대기 으스대기 show off"
+  },
+  {
+    "id": "v0.115.0:line-062-relic-song-bow-relic-storyteller",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "아트"
+    ],
+    "sectionEn": [
+      "Art"
+    ],
+    "markdownKo": "[gold:relic]노래의 활[/gold]과 [gold:relic]이야기꾼[/gold] 유물 아트를 업데이트했습니다.",
+    "markdownEn": "Updated art for [gold:relic]Song Bow[/gold] and [gold:relic]Storyteller[/gold] relics.",
+    "textKo": "노래의 활과 이야기꾼 유물 아트를 업데이트했습니다.",
+    "textEn": "Updated art for Song Bow and Storyteller relics.",
+    "entityRefs": [
+      {
+        "type": "relic",
+        "id": "SONG_BOW",
+        "label": "노래의 활"
+      },
+      {
+        "type": "relic",
+        "id": "STORYTELLER",
+        "label": "이야기꾼"
+      }
+    ],
+    "searchText": "v0.115.0:line-062-relic-song-bow-relic-storyteller v0.115.0 0.115.0 아트 노래의 활과 이야기꾼 유물 아트를 업데이트했습니다. updated art for song bow and storyteller relics. relic song_bow 노래의 활 노래의 활 song bow relic storyteller 이야기꾼 이야기꾼 storyteller"
+  },
+  {
+    "id": "v0.115.0:line-063-relic-wuppy",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "아트"
+    ],
+    "sectionEn": [
+      "Art"
+    ],
+    "markdownKo": "휴식 장소에서 [gold:relic]워피[/gold]가 되살아나는 애니메이션과 VFX를 추가했습니다.",
+    "markdownEn": "Added animation and VFX for [gold:relic]Wuppy[/gold] being restored at a rest site.",
+    "textKo": "휴식 장소에서 워피가 되살아나는 애니메이션과 VFX를 추가했습니다.",
+    "textEn": "Added animation and VFX for Wuppy being restored at a rest site.",
+    "entityRefs": [
+      {
+        "type": "relic",
+        "id": "WUPPY",
+        "label": "워피"
+      }
+    ],
+    "searchText": "v0.115.0:line-063-relic-wuppy v0.115.0 0.115.0 아트 휴식 장소에서 워피가 되살아나는 애니메이션과 vfx를 추가했습니다. added animation and vfx for wuppy being restored at a rest site. relic wuppy 워피 워피 wuppy"
+  },
+  {
+    "id": "v0.115.0:line-064-relic-wuppy",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "아트"
+    ],
+    "sectionEn": [
+      "Art"
+    ],
+    "markdownKo": "[gold:relic]워피[/gold]가 죽어 있는 동안 가끔 움찔거립니다.",
+    "markdownEn": "[gold:relic]Wuppy[/gold] now occasionally twitches while dead.",
+    "textKo": "워피가 죽어 있는 동안 가끔 움찔거립니다.",
+    "textEn": "Wuppy now occasionally twitches while dead.",
+    "entityRefs": [
+      {
+        "type": "relic",
+        "id": "WUPPY",
+        "label": "워피"
+      }
+    ],
+    "searchText": "v0.115.0:line-064-relic-wuppy v0.115.0 0.115.0 아트 워피가 죽어 있는 동안 가끔 움찔거립니다. wuppy now occasionally twitches while dead. relic wuppy 워피 워피 wuppy"
+  },
+  {
+    "id": "v0.115.0:line-065-character-fool",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "아트"
+    ],
+    "sectionEn": [
+      "Art"
+    ],
+    "markdownKo": "상인 장면의 [gold:character]풀[/gold] 해상도를 높였습니다.",
+    "markdownEn": "Updated the resolution of [gold:character]The Fool[/gold] in the Merchant scene.",
+    "textKo": "상인 장면의 풀 해상도를 높였습니다.",
+    "textEn": "Updated the resolution of The Fool in the Merchant scene.",
+    "entityRefs": [
+      {
+        "type": "character",
+        "id": "FOOL",
+        "label": "풀"
+      }
+    ],
+    "searchText": "v0.115.0:line-065-character-fool v0.115.0 0.115.0 아트 상인 장면의 풀 해상도를 높였습니다. updated the resolution of the fool in the merchant scene. character fool 풀 풀 the fool fool"
+  },
+  {
+    "id": "v0.115.0:line-066-monster-aeonglass",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "오디오"
+    ],
+    "sectionEn": [
+      "Audio"
+    ],
+    "markdownKo": "[gold:monster]영겁의 모래시계[/gold] 보스 배경 음악을 추가했습니다.",
+    "markdownEn": "Added background music for [gold:monster]Aeonglass[/gold] boss.",
+    "textKo": "영겁의 모래시계 보스 배경 음악을 추가했습니다.",
+    "textEn": "Added background music for Aeonglass boss.",
+    "entityRefs": [
+      {
+        "type": "monster",
+        "id": "AEONGLASS",
+        "label": "영겁의 모래시계"
+      }
+    ],
+    "searchText": "v0.115.0:line-066-monster-aeonglass v0.115.0 0.115.0 오디오 영겁의 모래시계 보스 배경 음악을 추가했습니다. added background music for aeonglass boss. monster aeonglass 영겁의 모래시계 영겁의 모래시계 aeonglass"
+  },
+  {
+    "id": "v0.115.0:line-067-character-fool",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "오디오"
+    ],
+    "sectionEn": [
+      "Audio"
+    ],
+    "markdownKo": "[gold:character]풀[/gold]이 아닌 캐릭터는 이제 \"와\", \"초\", \"키\" 카드를 사용할 때 해당 대사를 말하지 않고, 대신 버프 효과음을 냅니다 (임시).",
+    "markdownEn": "Characters other than [gold:character]The Fool[/gold] no longer say \"Wah\", \"Cho\", and \"Ki\" when playing those cards; they use the buff sound effect instead (placeholder).",
+    "textKo": "풀이 아닌 캐릭터는 이제 \"와\", \"초\", \"키\" 카드를 사용할 때 해당 대사를 말하지 않고, 대신 버프 효과음을 냅니다 (임시).",
+    "textEn": "Characters other than The Fool no longer say \"Wah\", \"Cho\", and \"Ki\" when playing those cards; they use the buff sound effect instead (placeholder).",
+    "entityRefs": [
+      {
+        "type": "character",
+        "id": "FOOL",
+        "label": "풀"
+      }
+    ],
+    "searchText": "v0.115.0:line-067-character-fool v0.115.0 0.115.0 오디오 풀이 아닌 캐릭터는 이제 \"와\", \"초\", \"키\" 카드를 사용할 때 해당 대사를 말하지 않고, 대신 버프 효과음을 냅니다 (임시). characters other than the fool no longer say \"wah\", \"cho\", and \"ki\" when playing those cards; they use the buff sound effect instead (placeholder). character fool 풀 풀 the fool fool"
+  },
+  {
+    "id": "v0.115.0:line-068-text-c3gob5",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "글"
+    ],
+    "sectionEn": [
+      "Writing"
+    ],
+    "markdownKo": "여러 언어의 번역을 업데이트했습니다.",
+    "markdownEn": "Updated translations for various languages.",
+    "textKo": "여러 언어의 번역을 업데이트했습니다.",
+    "textEn": "Updated translations for various languages.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-068-text-c3gob5 v0.115.0 0.115.0 글 여러 언어의 번역을 업데이트했습니다. updated translations for various languages."
+  },
+  {
+    "id": "v0.115.0:line-069-ascension-level-09-ascension-level-10",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "일반"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "General"
+    ],
+    "markdownKo": "[gold]드레드[/gold]가 이제 [gold:ascension]승천 9[/gold]가 아니라 모든 캐릭터로 [gold:ascension]승천 10[/gold]을 클리어하면 해금됩니다.",
+    "markdownEn": "[gold]Dread[/gold] now unlocks after beating [gold:ascension]Ascension 10[/gold] with every character, instead of [gold:ascension]Ascension 9[/gold].",
+    "textKo": "드레드가 이제 승천 9가 아니라 모든 캐릭터로 승천 10을 클리어하면 해금됩니다.",
+    "textEn": "Dread now unlocks after beating Ascension 10 with every character, instead of Ascension 9.",
+    "entityRefs": [
+      {
+        "type": "ascension",
+        "id": "LEVEL_09",
+        "label": "승천 9"
+      },
+      {
+        "type": "ascension",
+        "id": "LEVEL_10",
+        "label": "승천 10"
+      }
+    ],
+    "searchText": "v0.115.0:line-069-ascension-level-09-ascension-level-10 v0.115.0 0.115.0 버그 수정 일반 드레드가 이제 승천 9가 아니라 모든 캐릭터로 승천 10을 클리어하면 해금됩니다. dread now unlocks after beating ascension 10 with every character, instead of ascension 9. ascension level_09 승천 9 지독한 적들 deadly enemies 승천 9 a9 블리츠 승천 4 ascension 9 a9 blitz ascension 4 ascension level_10 승천 10 더블 보스 double boss 승천 10 a10 ascension 10 a10"
+  },
+  {
+    "id": "v0.115.0:line-070-text-1p2owem",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "일반"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "General"
+    ],
+    "markdownKo": "통계의 최단 시간 승리와 최고 연승은 이제 일반 싱글플레이어 런만 셉니다. 캐릭터 통계는 승리, 패배, 현재 연승도 일반 싱글플레이어 런만 셉니다. 이 패치 이전의 누적 기록은 유지됩니다.",
+    "markdownEn": "Stats now count only standard singleplayer runs for Fastest Win and Best Streak, and character stats also for wins, losses and current streak. Totals from before this patch are kept.",
+    "textKo": "통계의 최단 시간 승리와 최고 연승은 이제 일반 싱글플레이어 런만 셉니다. 캐릭터 통계는 승리, 패배, 현재 연승도 일반 싱글플레이어 런만 셉니다. 이 패치 이전의 누적 기록은 유지됩니다.",
+    "textEn": "Stats now count only standard singleplayer runs for Fastest Win and Best Streak, and character stats also for wins, losses and current streak. Totals from before this patch are kept.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-070-text-1p2owem v0.115.0 0.115.0 버그 수정 일반 통계의 최단 시간 승리와 최고 연승은 이제 일반 싱글플레이어 런만 셉니다. 캐릭터 통계는 승리, 패배, 현재 연승도 일반 싱글플레이어 런만 셉니다. 이 패치 이전의 누적 기록은 유지됩니다. stats now count only standard singleplayer runs for fastest win and best streak, and character stats also for wins, losses and current streak. totals from before this patch are kept."
+  },
+  {
+    "id": "v0.115.0:line-071-card-the-hunt",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "일반"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "General"
+    ],
+    "markdownKo": "[gold]블리츠[/gold]에서 [gold:card]사냥[/gold]이 이제 엘리트에게서 고급 카드 보상을 줍니다.",
+    "markdownEn": "In [gold]Blitz[/gold], [gold:card]The Hunt[/gold] now gives Uncommon card rewards from Elites.",
+    "textKo": "블리츠에서 사냥이 이제 엘리트에게서 고급 카드 보상을 줍니다.",
+    "textEn": "In Blitz, The Hunt now gives Uncommon card rewards from Elites.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "THE_HUNT",
+        "label": "사냥"
+      }
+    ],
+    "searchText": "v0.115.0:line-071-card-the-hunt v0.115.0 0.115.0 버그 수정 일반 블리츠에서 사냥이 이제 엘리트에게서 고급 카드 보상을 줍니다. in blitz, the hunt now gives uncommon card rewards from elites. card the_hunt 사냥 사냥 the hunt"
+  },
+  {
+    "id": "v0.115.0:line-072-power-tainted",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "일반"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "General"
+    ],
+    "markdownKo": "추가 턴을 얻으면 이제 [gold:power]훼손됨[/gold] 중첩이 초기화됩니다.",
+    "markdownEn": "[gold:power]Tainted[/gold] stacks now reset when you take an extra turn.",
+    "textKo": "추가 턴을 얻으면 이제 훼손됨 중첩이 초기화됩니다.",
+    "textEn": "Tainted stacks now reset when you take an extra turn.",
+    "entityRefs": [
+      {
+        "type": "power",
+        "id": "TAINTED",
+        "label": "훼손됨"
+      }
+    ],
+    "searchText": "v0.115.0:line-072-power-tainted v0.115.0 0.115.0 버그 수정 일반 추가 턴을 얻으면 이제 훼손됨 중첩이 초기화됩니다. tainted stacks now reset when you take an extra turn. power tainted 훼손됨 훼손됨 tainted"
+  },
+  {
+    "id": "v0.115.0:line-073-text-19bj95u",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "일반"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "General"
+    ],
+    "markdownKo": "[gold]단조[/gold] 애니메이션 도중 전투가 끝나면 그 런 내내 카드 미리보기가 중앙에서 벗어나 있던 문제를 고쳤습니다.",
+    "markdownEn": "Fixed card previews staying off-center for the rest of the run if combat ended during a [gold]Forge[/gold] animation.",
+    "textKo": "단조 애니메이션 도중 전투가 끝나면 그 런 내내 카드 미리보기가 중앙에서 벗어나 있던 문제를 고쳤습니다.",
+    "textEn": "Fixed card previews staying off-center for the rest of the run if combat ended during a Forge animation.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-073-text-19bj95u v0.115.0 0.115.0 버그 수정 일반 단조 애니메이션 도중 전투가 끝나면 그 런 내내 카드 미리보기가 중앙에서 벗어나 있던 문제를 고쳤습니다. fixed card previews staying off-center for the rest of the run if combat ended during a forge animation."
+  },
+  {
+    "id": "v0.115.0:line-074-card-sovereign-blade",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "일반"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "General"
+    ],
+    "markdownKo": "전투가 끝나기 직전 카드 더미에 추가된 카드가 화면 왼쪽 위로 날아가던 문제를 고쳤습니다 ([gold]손[/gold] 밖에서 단조된 [gold:card]군주의 칼날[/gold] 문제도 함께 고쳐집니다).",
+    "markdownEn": "Fixed a card added to a pile right before combat ends flying to the top left corner of the screen (also fixes [gold:card]Sovereign Blade[/gold]s forged outside your Hand).",
+    "textKo": "전투가 끝나기 직전 카드 더미에 추가된 카드가 화면 왼쪽 위로 날아가던 문제를 고쳤습니다 (손 밖에서 단조된 군주의 칼날 문제도 함께 고쳐집니다).",
+    "textEn": "Fixed a card added to a pile right before combat ends flying to the top left corner of the screen (also fixes Sovereign Blades forged outside your Hand).",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "SOVEREIGN_BLADE",
+        "label": "군주의 칼날"
+      }
+    ],
+    "searchText": "v0.115.0:line-074-card-sovereign-blade v0.115.0 0.115.0 버그 수정 일반 전투가 끝나기 직전 카드 더미에 추가된 카드가 화면 왼쪽 위로 날아가던 문제를 고쳤습니다 (손 밖에서 단조된 군주의 칼날 문제도 함께 고쳐집니다). fixed a card added to a pile right before combat ends flying to the top left corner of the screen (also fixes sovereign blades forged outside your hand). card sovereign_blade 군주의 칼날 군주의 칼날 sovereign blade"
+  },
+  {
+    "id": "v0.115.0:line-075-text-rdf6rv",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "일반"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "General"
+    ],
+    "markdownKo": "지도 시작 지점에서 나가는 길이 가끔 옆 방 밑으로 지나가, 별개의 두 시작 방이 이어진 것처럼 보이던 문제를 고쳤습니다.",
+    "markdownEn": "Fixed a path from the start of the map sometimes running underneath the room next to it, making two separate starting rooms look connected.",
+    "textKo": "지도 시작 지점에서 나가는 길이 가끔 옆 방 밑으로 지나가, 별개의 두 시작 방이 이어진 것처럼 보이던 문제를 고쳤습니다.",
+    "textEn": "Fixed a path from the start of the map sometimes running underneath the room next to it, making two separate starting rooms look connected.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-075-text-rdf6rv v0.115.0 0.115.0 버그 수정 일반 지도 시작 지점에서 나가는 길이 가끔 옆 방 밑으로 지나가, 별개의 두 시작 방이 이어진 것처럼 보이던 문제를 고쳤습니다. fixed a path from the start of the map sometimes running underneath the room next to it, making two separate starting rooms look connected."
+  },
+  {
+    "id": "v0.115.0:line-076-text-h6xvmr",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "일반"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "General"
+    ],
+    "markdownKo": "상점을 닫은 뒤 상인이 인사하거나, 상점을 빠르게 다시 열었을 때 두 번 인사하지 않습니다.",
+    "markdownEn": "The Merchant no longer greets you after you close the shop, or twice when you reopen it quickly.",
+    "textKo": "상점을 닫은 뒤 상인이 인사하거나, 상점을 빠르게 다시 열었을 때 두 번 인사하지 않습니다.",
+    "textEn": "The Merchant no longer greets you after you close the shop, or twice when you reopen it quickly.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-076-text-h6xvmr v0.115.0 0.115.0 버그 수정 일반 상점을 닫은 뒤 상인이 인사하거나, 상점을 빠르게 다시 열었을 때 두 번 인사하지 않습니다. the merchant no longer greets you after you close the shop, or twice when you reopen it quickly."
+  },
+  {
+    "id": "v0.115.0:line-077-text-17tmf5x",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "일반"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "General"
+    ],
+    "markdownKo": "Linux와 Steam Deck에서 모드를 적용한 게임이 원래라면 복구할 수 있는 오류에서 강제 종료되던 문제를 고쳤습니다.",
+    "markdownEn": "Fixed modded games on Linux and Steam Deck crashing on errors the game would otherwise recover from.",
+    "textKo": "Linux와 Steam Deck에서 모드를 적용한 게임이 원래라면 복구할 수 있는 오류에서 강제 종료되던 문제를 고쳤습니다.",
+    "textEn": "Fixed modded games on Linux and Steam Deck crashing on errors the game would otherwise recover from.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-077-text-17tmf5x v0.115.0 0.115.0 버그 수정 일반 linux와 steam deck에서 모드를 적용한 게임이 원래라면 복구할 수 있는 오류에서 강제 종료되던 문제를 고쳤습니다. fixed modded games on linux and steam deck crashing on errors the game would otherwise recover from."
+  },
+  {
+    "id": "v0.115.0:line-078-text-1r76u9a",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "일반"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "General"
+    ],
+    "markdownKo": "설치된 모드의 매니페스트에 빈 의존성 항목이 있어도 이제 게임이 정상적으로 시작됩니다.",
+    "markdownEn": "The game no longer fails to start when an installed mod's manifest has an empty dependency entry.",
+    "textKo": "설치된 모드의 매니페스트에 빈 의존성 항목이 있어도 이제 게임이 정상적으로 시작됩니다.",
+    "textEn": "The game no longer fails to start when an installed mod's manifest has an empty dependency entry.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-078-text-1r76u9a v0.115.0 0.115.0 버그 수정 일반 설치된 모드의 매니페스트에 빈 의존성 항목이 있어도 이제 게임이 정상적으로 시작됩니다. the game no longer fails to start when an installed mod's manifest has an empty dependency entry."
+  },
+  {
+    "id": "v0.115.0:line-079-text-srqebu",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "일반"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "General"
+    ],
+    "markdownKo": "몬스터 도감이 이제 중국어, 일본어, 폴란드어, 튀르키예어에서 몬스터를 알파벳 순으로 나열합니다.",
+    "markdownEn": "The Bestiary now lists monsters in alphabetical order in Chinese, Japanese, Polish and Turkish.",
+    "textKo": "몬스터 도감이 이제 중국어, 일본어, 폴란드어, 튀르키예어에서 몬스터를 알파벳 순으로 나열합니다.",
+    "textEn": "The Bestiary now lists monsters in alphabetical order in Chinese, Japanese, Polish and Turkish.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-079-text-srqebu v0.115.0 0.115.0 버그 수정 일반 몬스터 도감이 이제 중국어, 일본어, 폴란드어, 튀르키예어에서 몬스터를 알파벳 순으로 나열합니다. the bestiary now lists monsters in alphabetical order in chinese, japanese, polish and turkish."
+  },
+  {
+    "id": "v0.115.0:line-080-text-1w3531w",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "일반"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "General"
+    ],
+    "markdownKo": "튀르키예어에서 [blue]고대의 존재[/blue]와 [gold]드레드[/gold] 이름 배너가 점 있는 i와 점 없는 i를 잘못 쓰던 문제를 고쳤습니다.",
+    "markdownEn": "Fixed [blue]Ancient[/blue] and [gold]Dread[/gold] name banners using the wrong dotted and dotless i in Turkish.",
+    "textKo": "튀르키예어에서 고대의 존재와 드레드 이름 배너가 점 있는 i와 점 없는 i를 잘못 쓰던 문제를 고쳤습니다.",
+    "textEn": "Fixed Ancient and Dread name banners using the wrong dotted and dotless i in Turkish.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-080-text-1w3531w v0.115.0 0.115.0 버그 수정 일반 튀르키예어에서 고대의 존재와 드레드 이름 배너가 점 있는 i와 점 없는 i를 잘못 쓰던 문제를 고쳤습니다. fixed ancient and dread name banners using the wrong dotted and dotless i in turkish."
+  },
+  {
+    "id": "v0.115.0:line-081-text-gs8vvi",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "일반"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "General"
+    ],
+    "markdownKo": "24 또는 30 FPS 제한에서 타임라인을 끝 너머로 끌면 끝까지 가지 못하고 멈추던 문제를 고쳤습니다.",
+    "markdownEn": "The Timeline no longer stops short of its end after being dragged past it at a 24 or 30 FPS cap.",
+    "textKo": "24 또는 30 FPS 제한에서 타임라인을 끝 너머로 끌면 끝까지 가지 못하고 멈추던 문제를 고쳤습니다.",
+    "textEn": "The Timeline no longer stops short of its end after being dragged past it at a 24 or 30 FPS cap.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-081-text-gs8vvi v0.115.0 0.115.0 버그 수정 일반 24 또는 30 fps 제한에서 타임라인을 끝 너머로 끌면 끝까지 가지 못하고 멈추던 문제를 고쳤습니다. the timeline no longer stops short of its end after being dragged past it at a 24 or 30 fps cap."
+  },
+  {
+    "id": "v0.115.0:line-082-card-void-form",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "일반"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "General"
+    ],
+    "markdownKo": "지도 아이콘 호버와 [gold:card]공허의 형상[/gold] 발광 애니메이션 속도가 더 이상 프레임 속도에 따라 바뀌지 않습니다.",
+    "markdownEn": "Map icon hover and [gold:card]Void Form[/gold] glow animations no longer change speed with the frame rate.",
+    "textKo": "지도 아이콘 호버와 공허의 형상 발광 애니메이션 속도가 더 이상 프레임 속도에 따라 바뀌지 않습니다.",
+    "textEn": "Map icon hover and Void Form glow animations no longer change speed with the frame rate.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "VOID_FORM",
+        "label": "공허의 형상"
+      }
+    ],
+    "searchText": "v0.115.0:line-082-card-void-form v0.115.0 0.115.0 버그 수정 일반 지도 아이콘 호버와 공허의 형상 발광 애니메이션 속도가 더 이상 프레임 속도에 따라 바뀌지 않습니다. map icon hover and void form glow animations no longer change speed with the frame rate. card void_form 공허의 형상 공허의 형상 void form"
+  },
+  {
+    "id": "v0.115.0:line-083-power-thorns-monster-gremlin-merc",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "적"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Enemies"
+    ],
+    "markdownKo": "[gold:power]가시[/gold]로 적을 죽였을 때 적이 체력 0으로 남거나, [gold:monster]그렘린 용병[/gold]이 [gold]골드[/gold]를 훔치거나, [gold:monster]폭포 거인[/gold]이 파워를 유지하던 문제를 고쳤습니다.",
+    "markdownEn": "Killing an enemy with [gold:power]Thorns[/gold] no longer leaves it at 0 HP, lets [gold:monster]Gremlin Merc[/gold] steal [gold]Gold[/gold], or lets [gold:monster]Waterfall Giant[/gold] keep its powers.",
+    "textKo": "가시로 적을 죽였을 때 적이 체력 0으로 남거나, 그렘린 용병이 골드를 훔치거나, 폭포 거인이 파워를 유지하던 문제를 고쳤습니다.",
+    "textEn": "Killing an enemy with Thorns no longer leaves it at 0 HP, lets Gremlin Merc steal Gold, or lets Waterfall Giant keep its powers.",
+    "entityRefs": [
+      {
+        "type": "power",
+        "id": "THORNS",
+        "label": "가시"
+      },
+      {
+        "type": "monster",
+        "id": "GREMLIN_MERC",
+        "label": "그렘린 용병"
+      },
+      {
+        "type": "monster",
+        "id": "WATERFALL_GIANT",
+        "label": "폭포 거인"
+      }
+    ],
+    "searchText": "v0.115.0:line-083-power-thorns-monster-gremlin-merc v0.115.0 0.115.0 버그 수정 적 가시로 적을 죽였을 때 적이 체력 0으로 남거나, 그렘린 용병이 골드를 훔치거나, 폭포 거인이 파워를 유지하던 문제를 고쳤습니다. killing an enemy with thorns no longer leaves it at 0 hp, lets gremlin merc steal gold, or lets waterfall giant keep its powers. power thorns 가시 가시 thorns monster gremlin_merc 그렘린 용병 그렘린 용병 gremlin merc monster waterfall_giant 폭포 거인 폭포 거인 waterfall giant"
+  },
+  {
+    "id": "v0.115.0:line-084-monster-fabricator",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "적"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Enemies"
+    ],
+    "markdownKo": "[gold:monster]조립 전문가[/gold]가 공격 중 반사 피해로 죽으면 더 이상 봇을 소환하지 않습니다.",
+    "markdownEn": "[gold:monster]Fabricator[/gold] no longer summons a bot if it dies to reflected damage while attacking.",
+    "textKo": "조립 전문가가 공격 중 반사 피해로 죽으면 더 이상 봇을 소환하지 않습니다.",
+    "textEn": "Fabricator no longer summons a bot if it dies to reflected damage while attacking.",
+    "entityRefs": [
+      {
+        "type": "monster",
+        "id": "FABRICATOR",
+        "label": "조립 전문가"
+      }
+    ],
+    "searchText": "v0.115.0:line-084-monster-fabricator v0.115.0 0.115.0 버그 수정 적 조립 전문가가 공격 중 반사 피해로 죽으면 더 이상 봇을 소환하지 않습니다. fabricator no longer summons a bot if it dies to reflected damage while attacking. monster fabricator 조립 전문가 조립 전문가 fabricator"
+  },
+  {
+    "id": "v0.115.0:line-085-monster-soul-fysh-card-beckon",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "적"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Enemies"
+    ],
+    "markdownKo": "권능에서 [gold:monster]영혼 물교기[/gold]가 넣은 [gold:card]유인[/gold]이 더 이상 [gold:card]초질량[/gold]에 집계되지 않습니다.",
+    "markdownEn": "[gold:monster]Soul Fysh[/gold]'s [gold:card]Beckon[/gold] from Dominion no longer counts toward [gold:card]Supermassive[/gold].",
+    "textKo": "권능에서 영혼 물교기가 넣은 유인이 더 이상 초질량에 집계되지 않습니다.",
+    "textEn": "Soul Fysh's Beckon from Dominion no longer counts toward Supermassive.",
+    "entityRefs": [
+      {
+        "type": "monster",
+        "id": "SOUL_FYSH",
+        "label": "영혼 물교기"
+      },
+      {
+        "type": "card",
+        "id": "BECKON",
+        "label": "유인"
+      },
+      {
+        "type": "card",
+        "id": "SUPERMASSIVE",
+        "label": "초질량"
+      }
+    ],
+    "searchText": "v0.115.0:line-085-monster-soul-fysh-card-beckon v0.115.0 0.115.0 버그 수정 적 권능에서 영혼 물교기가 넣은 유인이 더 이상 초질량에 집계되지 않습니다. soul fysh's beckon from dominion no longer counts toward supermassive. monster soul_fysh 영혼 물교기 영혼 물교기 soul fysh card beckon 유인 유인 beckon card supermassive 초질량 초질량 supermassive"
+  },
+  {
+    "id": "v0.115.0:line-086-power-hardened-shell-power-poison",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "적"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Enemies"
+    ],
+    "markdownKo": "이번 턴에 이미 피해를 입은 [gold:power]단단한 껍질[/gold] 적에게 [gold:power]중독[/gold] 피해 미리보기가 이제 정확하게 표시됩니다.",
+    "markdownEn": "[gold:power]Poison[/gold]'s damage preview is now correct on enemies with [gold:power]Hardened Shell[/gold] that already took damage this turn.",
+    "textKo": "이번 턴에 이미 피해를 입은 단단한 껍질 적에게 중독 피해 미리보기가 이제 정확하게 표시됩니다.",
+    "textEn": "Poison's damage preview is now correct on enemies with Hardened Shell that already took damage this turn.",
+    "entityRefs": [
+      {
+        "type": "power",
+        "id": "HARDENED_SHELL",
+        "label": "단단한 껍질"
+      },
+      {
+        "type": "power",
+        "id": "POISON",
+        "label": "중독"
+      }
+    ],
+    "searchText": "v0.115.0:line-086-power-hardened-shell-power-poison v0.115.0 0.115.0 버그 수정 적 이번 턴에 이미 피해를 입은 단단한 껍질 적에게 중독 피해 미리보기가 이제 정확하게 표시됩니다. poison's damage preview is now correct on enemies with hardened shell that already took damage this turn. power hardened_shell 단단한 껍질 단단한 껍질 hardened shell power poison 중독 중독 poison"
+  },
+  {
+    "id": "v0.115.0:line-087-monster-exoskeleton-power-poison",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "적"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Enemies"
+    ],
+    "markdownKo": "[gold:monster]갑각충[/gold]에게 [gold:power]중독[/gold] 미리보기가 다시 표시됩니다.",
+    "markdownEn": "[gold:monster]Exoskeleton[/gold]s show their [gold:power]Poison[/gold] preview again.",
+    "textKo": "갑각충에게 중독 미리보기가 다시 표시됩니다.",
+    "textEn": "Exoskeletons show their Poison preview again.",
+    "entityRefs": [
+      {
+        "type": "monster",
+        "id": "EXOSKELETON",
+        "label": "갑각충"
+      },
+      {
+        "type": "power",
+        "id": "POISON",
+        "label": "중독"
+      }
+    ],
+    "searchText": "v0.115.0:line-087-monster-exoskeleton-power-poison v0.115.0 0.115.0 버그 수정 적 갑각충에게 중독 미리보기가 다시 표시됩니다. exoskeletons show their poison preview again. monster exoskeleton 갑각충 갑각충 exoskeleton power poison 중독 중독 poison"
+  },
+  {
+    "id": "v0.115.0:line-088-monster-lagavulin-matriarch",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "적"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Enemies"
+    ],
+    "markdownKo": "[gold:monster]라가불린 대모[/gold]가 죽으면 이제 음악이 끝납니다.",
+    "markdownEn": "[gold:monster]Lagavulin Matriarch[/gold]'s music now ends when it dies.",
+    "textKo": "라가불린 대모가 죽으면 이제 음악이 끝납니다.",
+    "textEn": "Lagavulin Matriarch's music now ends when it dies.",
+    "entityRefs": [
+      {
+        "type": "monster",
+        "id": "LAGAVULIN_MATRIARCH",
+        "label": "라가불린 대모"
+      }
+    ],
+    "searchText": "v0.115.0:line-088-monster-lagavulin-matriarch v0.115.0 0.115.0 버그 수정 적 라가불린 대모가 죽으면 이제 음악이 끝납니다. lagavulin matriarch's music now ends when it dies. monster lagavulin_matriarch 라가불린 대모 라가불린 대모 lagavulin matriarch"
+  },
+  {
+    "id": "v0.115.0:line-089-encounter-kaiser-crab-boss-monster-rocket",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "적"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Enemies"
+    ],
+    "markdownKo": "[gold:encounter]황제 게[/gold] 전투에서 [gold:monster]로켓[/gold]의 화살이 화면 밖으로 나가던 문제를 고쳤습니다.",
+    "markdownEn": "Fixed [gold:monster]Rocket[/gold]'s arrows going off screen in the [gold:encounter]Kaiser Crab[/gold] fight.",
+    "textKo": "황제 게 전투에서 로켓의 화살이 화면 밖으로 나가던 문제를 고쳤습니다.",
+    "textEn": "Fixed Rocket's arrows going off screen in the Kaiser Crab fight.",
+    "entityRefs": [
+      {
+        "type": "encounter",
+        "id": "KAISER_CRAB_BOSS",
+        "label": "황제 게"
+      },
+      {
+        "type": "monster",
+        "id": "ROCKET",
+        "label": "로켓"
+      }
+    ],
+    "searchText": "v0.115.0:line-089-encounter-kaiser-crab-boss-monster-rocket v0.115.0 0.115.0 버그 수정 적 황제 게 전투에서 로켓의 화살이 화면 밖으로 나가던 문제를 고쳤습니다. fixed rocket's arrows going off screen in the kaiser crab fight. encounter kaiser_crab_boss 황제 게 황제 게 kaiser crab monster rocket 로켓 로켓 rocket"
+  },
+  {
+    "id": "v0.115.0:line-090-card-claw-card-feral",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "디펙트"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Defect"
+    ],
+    "markdownKo": "[gold:card]후벼 파기[/gold] 카드가 적을 죽인 뒤 [gold:card]야성[/gold]으로 [gold]손[/gold]에 돌아왔을 때 더 이상 피해 0으로 표시되지 않습니다.",
+    "markdownEn": "[gold:card]Claw[/gold] card no longer shows 0 damage after it kills an enemy and [gold:card]Feral[/gold] returns it to your Hand.",
+    "textKo": "후벼 파기 카드가 적을 죽인 뒤 야성으로 손에 돌아왔을 때 더 이상 피해 0으로 표시되지 않습니다.",
+    "textEn": "Claw card no longer shows 0 damage after it kills an enemy and Feral returns it to your Hand.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "CLAW",
+        "label": "후벼 파기"
+      },
+      {
+        "type": "card",
+        "id": "FERAL",
+        "label": "야성"
+      }
+    ],
+    "searchText": "v0.115.0:line-090-card-claw-card-feral v0.115.0 0.115.0 버그 수정 디펙트 후벼 파기 카드가 적을 죽인 뒤 야성으로 손에 돌아왔을 때 더 이상 피해 0으로 표시되지 않습니다. claw card no longer shows 0 damage after it kills an enemy and feral returns it to your hand. card claw 후벼 파기 후벼 파기 claw card feral 야성 야성 feral"
+  },
+  {
+    "id": "v0.115.0:line-091-card-timber",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "풀"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]넘어간다[/gold] 카드 설명의 모든 적 대상 피해가 더 이상 대상으로 지정한 적에 따라 바뀌지 않습니다.",
+    "markdownEn": "[gold:card]Timber[/gold] card's ALL-enemy damage in its description no longer changes with the targeted enemy.",
+    "textKo": "넘어간다 카드 설명의 모든 적 대상 피해가 더 이상 대상으로 지정한 적에 따라 바뀌지 않습니다.",
+    "textEn": "Timber card's ALL-enemy damage in its description no longer changes with the targeted enemy.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "TIMBER",
+        "label": "넘어간다"
+      }
+    ],
+    "searchText": "v0.115.0:line-091-card-timber v0.115.0 0.115.0 버그 수정 풀 넘어간다 카드 설명의 모든 적 대상 피해가 더 이상 대상으로 지정한 적에 따라 바뀌지 않습니다. timber card's all-enemy damage in its description no longer changes with the targeted enemy. card timber 넘어간다 넘어간다 timber"
+  },
+  {
+    "id": "v0.115.0:line-092-card-wah-hammer-power-impaled",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "풀"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]와 망치[/gold] 카드가 이제 적이 [gold:power]꿰뚫림[/gold] 상태일 때 금색으로 빛납니다.",
+    "markdownEn": "[gold:card]Wah Hammer[/gold] card now glows gold when an enemy is [gold:power]Impaled[/gold].",
+    "textKo": "와 망치 카드가 이제 적이 꿰뚫림 상태일 때 금색으로 빛납니다.",
+    "textEn": "Wah Hammer card now glows gold when an enemy is Impaled.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "WAH_HAMMER",
+        "label": "와 망치"
+      },
+      {
+        "type": "power",
+        "id": "IMPALED",
+        "label": "꿰뚫림"
+      }
+    ],
+    "searchText": "v0.115.0:line-092-card-wah-hammer-power-impaled v0.115.0 0.115.0 버그 수정 풀 와 망치 카드가 이제 적이 꿰뚫림 상태일 때 금색으로 빛납니다. wah hammer card now glows gold when an enemy is impaled. card wah_hammer 와 망치 와 망치 wah hammer power impaled 꿰뚫림 꿰뚫림 impaled 꿰뚫린 꿰뚫을"
+  },
+  {
+    "id": "v0.115.0:line-093-card-repeat-shot-character-fool",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "풀"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "The Fool"
+    ],
+    "markdownKo": "[gold:card]반복 사격[/gold] 카드가 이제 [gold:character]풀[/gold]의 화살 발사 애니메이션을 사용합니다.",
+    "markdownEn": "[gold:card]Repeat Shot[/gold] card now uses [gold:character]The Fool[/gold]'s arrow shoot animation.",
+    "textKo": "반복 사격 카드가 이제 풀의 화살 발사 애니메이션을 사용합니다.",
+    "textEn": "Repeat Shot card now uses The Fool's arrow shoot animation.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "REPEAT_SHOT",
+        "label": "반복 사격"
+      },
+      {
+        "type": "character",
+        "id": "FOOL",
+        "label": "풀"
+      }
+    ],
+    "searchText": "v0.115.0:line-093-card-repeat-shot-character-fool v0.115.0 0.115.0 버그 수정 풀 반복 사격 카드가 이제 풀의 화살 발사 애니메이션을 사용합니다. repeat shot card now uses the fool's arrow shoot animation. card repeat_shot 반복 사격 반복 사격 repeat shot character fool 풀 풀 the fool fool"
+  },
+  {
+    "id": "v0.115.0:line-094-character-fool",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "풀"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "The Fool"
+    ],
+    "markdownKo": "런 기록 덱 목록의 [gold:character]풀[/gold] 카드 아이콘이 이제 빨간색이 아니라 [gold:character]풀[/gold]의 색을 사용합니다.",
+    "markdownEn": "[gold:character]The Fool[/gold]'s card icons in the Run History deck list now use [gold:character]The Fool[/gold]'s color instead of red.",
+    "textKo": "런 기록 덱 목록의 풀 카드 아이콘이 이제 빨간색이 아니라 풀의 색을 사용합니다.",
+    "textEn": "The Fool's card icons in the Run History deck list now use The Fool's color instead of red.",
+    "entityRefs": [
+      {
+        "type": "character",
+        "id": "FOOL",
+        "label": "풀"
+      }
+    ],
+    "searchText": "v0.115.0:line-094-character-fool v0.115.0 0.115.0 버그 수정 풀 런 기록 덱 목록의 풀 카드 아이콘이 이제 빨간색이 아니라 풀의 색을 사용합니다. the fool's card icons in the run history deck list now use the fool's color instead of red. character fool 풀 풀 the fool fool"
+  },
+  {
+    "id": "v0.115.0:line-095-card-self-deprecate-card-joy",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "풀"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "The Fool"
+    ],
+    "markdownKo": "러시아어에서 강화된 [gold:card]자기 비하[/gold] 카드가 [gold:card]기쁨[/gold] 수를 두 번 표시하던 문제를 고쳤습니다.",
+    "markdownEn": "Fixed upgraded [gold:card]Self Deprecate[/gold] card showing the [gold:card]Joy[/gold] count twice in Russian.",
+    "textKo": "러시아어에서 강화된 자기 비하 카드가 기쁨 수를 두 번 표시하던 문제를 고쳤습니다.",
+    "textEn": "Fixed upgraded Self Deprecate card showing the Joy count twice in Russian.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "SELF_DEPRECATE",
+        "label": "자기 비하"
+      },
+      {
+        "type": "card",
+        "id": "JOY",
+        "label": "기쁨"
+      }
+    ],
+    "searchText": "v0.115.0:line-095-card-self-deprecate-card-joy v0.115.0 0.115.0 버그 수정 풀 러시아어에서 강화된 자기 비하 카드가 기쁨 수를 두 번 표시하던 문제를 고쳤습니다. fixed upgraded self deprecate card showing the joy count twice in russian. card self_deprecate 자기 비하 자기 비하 self deprecate card joy 기쁨 기쁨 joy"
+  },
+  {
+    "id": "v0.115.0:line-096-text-e6svuy",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "멀티플레이어"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Multiplayer"
+    ],
+    "markdownKo": "상점에서 산 유물의 선택지를 고르는 동안 파티가 이동하면 그 유물이 가끔 효과가 없던 문제를 고쳤습니다. 이제 무언가를 사면 지도 투표가 취소됩니다.",
+    "markdownEn": "Fixed a relic bought at the shop sometimes having no effect when the party moved on while you were making a choice for it. Buying something now takes back your map vote.",
+    "textKo": "상점에서 산 유물의 선택지를 고르는 동안 파티가 이동하면 그 유물이 가끔 효과가 없던 문제를 고쳤습니다. 이제 무언가를 사면 지도 투표가 취소됩니다.",
+    "textEn": "Fixed a relic bought at the shop sometimes having no effect when the party moved on while you were making a choice for it. Buying something now takes back your map vote.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-096-text-e6svuy v0.115.0 0.115.0 버그 수정 멀티플레이어 상점에서 산 유물의 선택지를 고르는 동안 파티가 이동하면 그 유물이 가끔 효과가 없던 문제를 고쳤습니다. 이제 무언가를 사면 지도 투표가 취소됩니다. fixed a relic bought at the shop sometimes having no effect when the party moved on while you were making a choice for it. buying something now takes back your map vote."
+  },
+  {
+    "id": "v0.115.0:line-097-text-qy3z8f",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "멀티플레이어"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Multiplayer"
+    ],
+    "markdownKo": "상점을 닫고 진행을 눌러도 구매가 끝나기 전에는 지도에 투표할 수 없습니다.",
+    "markdownEn": "Closing the shop and pressing proceed no longer lets you vote on the map before your purchase finishes.",
+    "textKo": "상점을 닫고 진행을 눌러도 구매가 끝나기 전에는 지도에 투표할 수 없습니다.",
+    "textEn": "Closing the shop and pressing proceed no longer lets you vote on the map before your purchase finishes.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-097-text-qy3z8f v0.115.0 0.115.0 버그 수정 멀티플레이어 상점을 닫고 진행을 눌러도 구매가 끝나기 전에는 지도에 투표할 수 없습니다. closing the shop and pressing proceed no longer lets you vote on the map before your purchase finishes."
+  },
+  {
+    "id": "v0.115.0:line-098-text-1s4cjxv",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "멀티플레이어"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Multiplayer"
+    ],
+    "markdownKo": "파티가 떠나는 순간 누군가 물건을 사면 상점 이후 발생하던 비동기화를 수정했습니다.",
+    "markdownEn": "Fixed a desync after a shop when someone bought something as the party was leaving.",
+    "textKo": "파티가 떠나는 순간 누군가 물건을 사면 상점 이후 발생하던 비동기화를 수정했습니다.",
+    "textEn": "Fixed a desync after a shop when someone bought something as the party was leaving.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-098-text-1s4cjxv v0.115.0 0.115.0 버그 수정 멀티플레이어 파티가 떠나는 순간 누군가 물건을 사면 상점 이후 발생하던 비동기화를 수정했습니다. fixed a desync after a shop when someone bought something as the party was leaving."
+  },
+  {
+    "id": "v0.115.0:line-099-event-welcome-to-wongos-relic-wongo-customer-appreciation-badge",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "멀티플레이어"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Multiplayer"
+    ],
+    "markdownKo": "[gold:event]웡고스에 오신 것을 환영합니다[/gold] 이후 플레이어가 [gold:relic]웡고스 고객 감사 배지[/gold]를 얻으면 발생하던 비동기화를 수정했습니다.",
+    "markdownEn": "Fixed a desync after [gold:event]Welcome to Wongo's[/gold] when a player earned the [gold:relic]Wongo Customer Appreciation Badge[/gold].",
+    "textKo": "웡고스에 오신 것을 환영합니다 이후 플레이어가 웡고스 고객 감사 배지를 얻으면 발생하던 비동기화를 수정했습니다.",
+    "textEn": "Fixed a desync after Welcome to Wongo's when a player earned the Wongo Customer Appreciation Badge.",
+    "entityRefs": [
+      {
+        "type": "event",
+        "id": "WELCOME_TO_WONGOS",
+        "label": "웡고스에 오신 것을 환영합니다"
+      },
+      {
+        "type": "relic",
+        "id": "WONGO_CUSTOMER_APPRECIATION_BADGE",
+        "label": "웡고스 고객 감사 배지"
+      }
+    ],
+    "searchText": "v0.115.0:line-099-event-welcome-to-wongos-relic-wongo-customer-appreciation-badge v0.115.0 0.115.0 버그 수정 멀티플레이어 웡고스에 오신 것을 환영합니다 이후 플레이어가 웡고스 고객 감사 배지를 얻으면 발생하던 비동기화를 수정했습니다. fixed a desync after welcome to wongo's when a player earned the wongo customer appreciation badge. event welcome_to_wongos 웡고스에 오신 것을 환영합니다 웡고스에 오신 것을 환영합니다 welcome to wongo relic wongo_customer_appreciation_badge 웡고스 고객 감사 배지 웡고스 고객 감사 배지 wongo customer appreciation badge"
+  },
+  {
+    "id": "v0.115.0:line-100-ancient-neow",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "멀티플레이어"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Multiplayer"
+    ],
+    "markdownKo": "이벤트에서 플레이어가 연달아 여러 선택을 할 때 발생하던 비동기화를 수정했습니다 (커스텀 런의 [gold:ancient]니오우[/gold] 모디파이어 선택 등).",
+    "markdownEn": "Fixed a desync when a player made several choices in a row in an event, such as [gold:ancient]Neow[/gold]'s modifier choices in a custom run.",
+    "textKo": "이벤트에서 플레이어가 연달아 여러 선택을 할 때 발생하던 비동기화를 수정했습니다 (커스텀 런의 니오우 모디파이어 선택 등).",
+    "textEn": "Fixed a desync when a player made several choices in a row in an event, such as Neow's modifier choices in a custom run.",
+    "entityRefs": [
+      {
+        "type": "ancient",
+        "id": "NEOW",
+        "label": "니오우"
+      }
+    ],
+    "searchText": "v0.115.0:line-100-ancient-neow v0.115.0 0.115.0 버그 수정 멀티플레이어 이벤트에서 플레이어가 연달아 여러 선택을 할 때 발생하던 비동기화를 수정했습니다 (커스텀 런의 니오우 모디파이어 선택 등). fixed a desync when a player made several choices in a row in an event, such as neow's modifier choices in a custom run. ancient neow 니오우 니오우 neow"
+  },
+  {
+    "id": "v0.115.0:line-101-card-burn-relic-centennial-puzzle",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "멀티플레이어"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Multiplayer"
+    ],
+    "markdownKo": "[gold:card]화상[/gold] 같은 턴 종료 카드가 [gold]손[/gold]이 거의 가득 찬 상태에서 [gold:relic]백년퍼즐[/gold]을 발동시키면 발생하던 비동기화를 수정했습니다.",
+    "markdownEn": "Fixed a desync when [gold:card]Burn[/gold] or another end of turn card triggered [gold:relic]Centennial Puzzle[/gold] with a nearly full Hand.",
+    "textKo": "화상 같은 턴 종료 카드가 손이 거의 가득 찬 상태에서 백년퍼즐을 발동시키면 발생하던 비동기화를 수정했습니다.",
+    "textEn": "Fixed a desync when Burn or another end of turn card triggered Centennial Puzzle with a nearly full Hand.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "BURN",
+        "label": "화상"
+      },
+      {
+        "type": "relic",
+        "id": "CENTENNIAL_PUZZLE",
+        "label": "백년퍼즐"
+      }
+    ],
+    "searchText": "v0.115.0:line-101-card-burn-relic-centennial-puzzle v0.115.0 0.115.0 버그 수정 멀티플레이어 화상 같은 턴 종료 카드가 손이 거의 가득 찬 상태에서 백년퍼즐을 발동시키면 발생하던 비동기화를 수정했습니다. fixed a desync when burn or another end of turn card triggered centennial puzzle with a nearly full hand. card burn 화상 화상 burn relic centennial_puzzle 백년퍼즐 백년퍼즐 centennial puzzle"
+  },
+  {
+    "id": "v0.115.0:line-102-text-1qvqizt",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "멀티플레이어"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Multiplayer"
+    ],
+    "markdownKo": "전투를 마무리하는 동안 팀원이 지도에 투표하면 발생하던 상태 불일치를 수정했습니다.",
+    "markdownEn": "Fixed a state divergence when a teammate voted on the map while you were still finishing a fight.",
+    "textKo": "전투를 마무리하는 동안 팀원이 지도에 투표하면 발생하던 상태 불일치를 수정했습니다.",
+    "textEn": "Fixed a state divergence when a teammate voted on the map while you were still finishing a fight.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-102-text-1qvqizt v0.115.0 0.115.0 버그 수정 멀티플레이어 전투를 마무리하는 동안 팀원이 지도에 투표하면 발생하던 상태 불일치를 수정했습니다. fixed a state divergence when a teammate voted on the map while you were still finishing a fight."
+  },
+  {
+    "id": "v0.115.0:line-103-text-r8phmz",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "멀티플레이어"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Multiplayer"
+    ],
+    "markdownKo": "턴 종료 효과가 플레이어 선택을 발동시키면 발생할 수 있던 상태 불일치를 수정했습니다.",
+    "markdownEn": "Fixed a state divergence that could happen if an end of turn effect triggered a player choice.",
+    "textKo": "턴 종료 효과가 플레이어 선택을 발동시키면 발생할 수 있던 상태 불일치를 수정했습니다.",
+    "textEn": "Fixed a state divergence that could happen if an end of turn effect triggered a player choice.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-103-text-r8phmz v0.115.0 0.115.0 버그 수정 멀티플레이어 턴 종료 효과가 플레이어 선택을 발동시키면 발생할 수 있던 상태 불일치를 수정했습니다. fixed a state divergence that could happen if an end of turn effect triggered a player choice."
+  },
+  {
+    "id": "v0.115.0:line-104-card-simpleton",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "멀티플레이어"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Multiplayer"
+    ],
+    "markdownKo": "[gold:card]얼간이[/gold]가 플레이어 선택을 발동시키면 발생할 수 있던 상태 불일치를 수정했습니다.",
+    "markdownEn": "Fixed a state divergence that could happen if [gold:card]Simpleton[/gold] triggered a player choice.",
+    "textKo": "얼간이가 플레이어 선택을 발동시키면 발생할 수 있던 상태 불일치를 수정했습니다.",
+    "textEn": "Fixed a state divergence that could happen if Simpleton triggered a player choice.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "SIMPLETON",
+        "label": "얼간이"
+      }
+    ],
+    "searchText": "v0.115.0:line-104-card-simpleton v0.115.0 0.115.0 버그 수정 멀티플레이어 얼간이가 플레이어 선택을 발동시키면 발생할 수 있던 상태 불일치를 수정했습니다. fixed a state divergence that could happen if simpleton triggered a player choice. card simpleton 얼간이 얼간이 simpleton"
+  },
+  {
+    "id": "v0.115.0:line-105-text-1jfbjfi",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "컨트롤러"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Controller"
+    ],
+    "markdownKo": "해금된 카드 화면에서 카드 간 컨트롤러 탐색을 고쳤습니다.",
+    "markdownEn": "Fixed controller navigation between cards in the unlocked cards screen.",
+    "textKo": "해금된 카드 화면에서 카드 간 컨트롤러 탐색을 고쳤습니다.",
+    "textEn": "Fixed controller navigation between cards in the unlocked cards screen.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-105-text-1jfbjfi v0.115.0 0.115.0 버그 수정 컨트롤러 해금된 카드 화면에서 카드 간 컨트롤러 탐색을 고쳤습니다. fixed controller navigation between cards in the unlocked cards screen."
+  },
+  {
+    "id": "v0.115.0:line-106-text-j8irf6",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "버그 수정",
+      "컨트롤러"
+    ],
+    "sectionEn": [
+      "Bug Fixes",
+      "Controller"
+    ],
+    "markdownKo": "카드를 보고 덱을 정렬한 뒤 컨트롤러를 잡으면 아무것도 선택되지 않거나 무작위 카드가 선택되던 문제를 고쳤습니다.",
+    "markdownEn": "Picking up the controller after viewing a card and sorting the deck no longer leaves nothing selected or selects a random card.",
+    "textKo": "카드를 보고 덱을 정렬한 뒤 컨트롤러를 잡으면 아무것도 선택되지 않거나 무작위 카드가 선택되던 문제를 고쳤습니다.",
+    "textEn": "Picking up the controller after viewing a card and sorting the deck no longer leaves nothing selected or selects a random card.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-106-text-j8irf6 v0.115.0 0.115.0 버그 수정 컨트롤러 카드를 보고 덱을 정렬한 뒤 컨트롤러를 잡으면 아무것도 선택되지 않거나 무작위 카드가 선택되던 문제를 고쳤습니다. picking up the controller after viewing a card and sorting the deck no longer leaves nothing selected or selects a random card."
+  },
+  {
+    "id": "v0.115.0:line-107-text-1is92iy",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "성능"
+    ],
+    "sectionEn": [
+      "Performance"
+    ],
+    "markdownKo": "키보드, 마우스, 컨트롤러 입력을 최적화했습니다.",
+    "markdownEn": "Optimized keyboard, mouse, and controller input.",
+    "textKo": "키보드, 마우스, 컨트롤러 입력을 최적화했습니다.",
+    "textEn": "Optimized keyboard, mouse, and controller input.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-107-text-1is92iy v0.115.0 0.115.0 성능 키보드, 마우스, 컨트롤러 입력을 최적화했습니다. optimized keyboard, mouse, and controller input."
+  },
+  {
+    "id": "v0.115.0:line-108-text-hioae0",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "성능"
+    ],
+    "sectionEn": [
+      "Performance"
+    ],
+    "markdownKo": "카드 텍스트 갱신을 최적화했습니다.",
+    "markdownEn": "Optimized card text updates.",
+    "textKo": "카드 텍스트 갱신을 최적화했습니다.",
+    "textEn": "Optimized card text updates.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-108-text-hioae0 v0.115.0 0.115.0 성능 카드 텍스트 갱신을 최적화했습니다. optimized card text updates."
+  },
+  {
+    "id": "v0.115.0:line-109-text-1iysn1w",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "성능"
+    ],
+    "sectionEn": [
+      "Performance"
+    ],
+    "markdownKo": "적과 오브의 궤적 VFX를 최적화했습니다.",
+    "markdownEn": "Optimized enemy and Orb trail VFX.",
+    "textKo": "적과 오브의 궤적 VFX를 최적화했습니다.",
+    "textEn": "Optimized enemy and Orb trail VFX.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-109-text-1iysn1w v0.115.0 0.115.0 성능 적과 오브의 궤적 vfx를 최적화했습니다. optimized enemy and orb trail vfx."
+  },
+  {
+    "id": "v0.115.0:line-110-card-grand-finale-card-rolling-boulder",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "성능"
+    ],
+    "sectionEn": [
+      "Performance"
+    ],
+    "markdownKo": "형상 카드, [gold:card]대단원의 막[/gold], [gold:card]굴러가는 바위[/gold], [gold:character]풀[/gold]의 화살과 [gold]선율[/gold], 일부 적의 효과가 이제 처음 사용할 때가 아니라 전투 전에 미리 로드됩니다.",
+    "markdownEn": "Effects for Form cards, [gold:card]Grand Finale[/gold], [gold:card]Rolling Boulder[/gold], [gold:character]The Fool[/gold]'s arrows and Melodies, and a few enemies now load before the fight instead of the first time they play.",
+    "textKo": "형상 카드, 대단원의 막, 굴러가는 바위, 풀의 화살과 선율, 일부 적의 효과가 이제 처음 사용할 때가 아니라 전투 전에 미리 로드됩니다.",
+    "textEn": "Effects for Form cards, Grand Finale, Rolling Boulder, The Fool's arrows and Melodies, and a few enemies now load before the fight instead of the first time they play.",
+    "entityRefs": [
+      {
+        "type": "card",
+        "id": "GRAND_FINALE",
+        "label": "대단원의 막"
+      },
+      {
+        "type": "card",
+        "id": "ROLLING_BOULDER",
+        "label": "굴러가는 바위"
+      },
+      {
+        "type": "character",
+        "id": "FOOL",
+        "label": "풀"
+      }
+    ],
+    "searchText": "v0.115.0:line-110-card-grand-finale-card-rolling-boulder v0.115.0 0.115.0 성능 형상 카드, 대단원의 막, 굴러가는 바위, 풀의 화살과 선율, 일부 적의 효과가 이제 처음 사용할 때가 아니라 전투 전에 미리 로드됩니다. effects for form cards, grand finale, rolling boulder, the fool's arrows and melodies, and a few enemies now load before the fight instead of the first time they play. card grand_finale 대단원의 막 대단원의 막 grand finale card rolling_boulder 굴러가는 바위 굴러가는 바위 rolling boulder character fool 풀 풀 the fool fool"
+  },
+  {
+    "id": "v0.115.0:line-111-text-1akw0br",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "모드"
+    ],
+    "sectionEn": [
+      "Modding"
+    ],
+    "markdownKo": "모드가 이제 진행 상황, 런 기록, 게임 버전, 로드된 모드, 게임 로그를 읽기 전용으로 볼 수 있습니다.",
+    "markdownEn": "Mods now have read-only access to progress, run history, game version, loaded mods, and the game log.",
+    "textKo": "모드가 이제 진행 상황, 런 기록, 게임 버전, 로드된 모드, 게임 로그를 읽기 전용으로 볼 수 있습니다.",
+    "textEn": "Mods now have read-only access to progress, run history, game version, loaded mods, and the game log.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-111-text-1akw0br v0.115.0 0.115.0 모드 모드가 이제 진행 상황, 런 기록, 게임 버전, 로드된 모드, 게임 로그를 읽기 전용으로 볼 수 있습니다. mods now have read-only access to progress, run history, game version, loaded mods, and the game log."
+  },
+  {
+    "id": "v0.115.0:line-112-text-19pks0g",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "모드"
+    ],
+    "sectionEn": [
+      "Modding"
+    ],
+    "markdownKo": "모드가 이제 게임 자체 파일을 읽고 목록을 볼 수 있습니다.",
+    "markdownEn": "Mods can now read and list the game's own files.",
+    "textKo": "모드가 이제 게임 자체 파일을 읽고 목록을 볼 수 있습니다.",
+    "textEn": "Mods can now read and list the game's own files.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-112-text-19pks0g v0.115.0 0.115.0 모드 모드가 이제 게임 자체 파일을 읽고 목록을 볼 수 있습니다. mods can now read and list the game's own files."
+  },
+  {
+    "id": "v0.115.0:line-113-text-1o4bisb",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "모드"
+    ],
+    "sectionEn": [
+      "Modding"
+    ],
+    "markdownKo": "모드 설정, 저장 데이터, 동봉 파일용 ModStorage를 추가했습니다.",
+    "markdownEn": "Added ModStorage for mod settings, saves, and shipped files.",
+    "textKo": "모드 설정, 저장 데이터, 동봉 파일용 ModStorage를 추가했습니다.",
+    "textEn": "Added ModStorage for mod settings, saves, and shipped files.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-113-text-1o4bisb v0.115.0 0.115.0 모드 모드 설정, 저장 데이터, 동봉 파일용 modstorage를 추가했습니다. added modstorage for mod settings, saves, and shipped files."
+  },
+  {
+    "id": "v0.115.0:line-114-text-x9u533",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "모드"
+    ],
+    "sectionEn": [
+      "Modding"
+    ],
+    "markdownKo": "https 링크를 여는 ModHelper.OpenLink를 추가했습니다.",
+    "markdownEn": "Added ModHelper.OpenLink for opening https links.",
+    "textKo": "https 링크를 여는 ModHelper.OpenLink를 추가했습니다.",
+    "textEn": "Added ModHelper.OpenLink for opening https links.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-114-text-x9u533 v0.115.0 0.115.0 모드 https 링크를 여는 modhelper.openlink를 추가했습니다. added modhelper.openlink for opening https links."
+  },
+  {
+    "id": "v0.115.0:line-115-text-1xkfa0d",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "모드"
+    ],
+    "sectionEn": [
+      "Modding"
+    ],
+    "markdownKo": "모드가 이제 매니페스트에 추가 DLL과 PCK를 나열할 수 있습니다.",
+    "markdownEn": "Mods can now list extra DLLs and PCKs in their manifest.",
+    "textKo": "모드가 이제 매니페스트에 추가 DLL과 PCK를 나열할 수 있습니다.",
+    "textEn": "Mods can now list extra DLLs and PCKs in their manifest.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-115-text-1xkfa0d v0.115.0 0.115.0 모드 모드가 이제 매니페스트에 추가 dll과 pck를 나열할 수 있습니다. mods can now list extra dlls and pcks in their manifest."
+  },
+  {
+    "id": "v0.115.0:line-116-text-1lhu45j",
+    "patch": "v0.115.0",
+    "version": "0.115.0",
+    "date": "2026-12-11",
+    "section": [
+      "모드"
+    ],
+    "sectionEn": [
+      "Modding"
+    ],
+    "markdownKo": "경로처럼 보이는 모드 id는 이제 거부됩니다.",
+    "markdownEn": "Mod ids that look like paths are now refused.",
+    "textKo": "경로처럼 보이는 모드 id는 이제 거부됩니다.",
+    "textEn": "Mod ids that look like paths are now refused.",
+    "entityRefs": [],
+    "searchText": "v0.115.0:line-116-text-1lhu45j v0.115.0 0.115.0 모드 경로처럼 보이는 모드 id는 이제 거부됩니다. mod ids that look like paths are now refused."
   }
 ]
