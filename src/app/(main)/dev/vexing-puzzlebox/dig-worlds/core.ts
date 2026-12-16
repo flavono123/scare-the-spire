@@ -1,5 +1,5 @@
 /**
- * Dig worlds (dev prototype): the one small game every world dimension renders.
+ * Dig worlds (dev prototype): the small game the 3D world renders.
  * Pure state and rules, no DOM. Self-check: tsx scripts/dig-worlds.spec.ts
  */
 
@@ -22,8 +22,8 @@ export type DigRelic = { id: string; name: string; rarity: RelicRarity; pool: st
 /** Hits that take a cell from untouched to fully dug. */
 export const DIG_HITS = 2;
 
-export type DigCell = {
-  /** Cannot be dug or entered (a ruin pillar, bedrock). */
+type DigCell = {
+  /** Cannot be dug or entered (a ruin pillar). */
   blocked: boolean;
   /** 0 untouched .. DIG_HITS fully dug. */
   hits: number;
@@ -42,9 +42,7 @@ export type DigState = {
   start: { x: number; y: number };
 };
 
-export type DigLayout = "field" | "section";
-
-export function mulberry32(seed: number): () => number {
+function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -78,24 +76,20 @@ export function createDigState(opts: {
   seed: number;
   slot: CharacterSlot;
   relics: DigRelic[];
-  /** field: a walkable surface with pillars. section: a side cross-section whose top rows are open air. */
-  layout: DigLayout;
   width?: number;
   height?: number;
   buried?: number;
 }): DigState {
-  const { seed, slot, relics, layout, width = 16, height = 16, buried = 30 } = opts;
+  const { seed, slot, relics, width = 16, height = 16, buried = 30 } = opts;
   const random = mulberry32(seed);
-  const openRows = layout === "section" ? 2 : 0;
-  const start = layout === "section" ? { x: width >> 1, y: openRows - 1 } : { x: width >> 1, y: height >> 1 };
+  const start = { x: width >> 1, y: height >> 1 };
   const cells: DigCell[] = [];
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      const open = y < openRows;
       const nearStart = Math.abs(x - start.x) <= 1 && Math.abs(y - start.y) <= 1;
       cells.push({
-        blocked: !open && !nearStart && random() < 0.08,
-        hits: open ? DIG_HITS : 0,
+        blocked: !nearStart && random() < 0.08,
+        hits: 0,
         relic: null,
         variant: Math.floor(random() * 4),
       });
@@ -105,7 +99,7 @@ export function createDigState(opts: {
   for (const relic of buriedPool(relics, slot)) byRarity[relic.rarity].push(relic);
   const free = cells
     .map((cell, index) => ({ cell, index }))
-    .filter(({ cell, index }) => !cell.blocked && cell.hits === 0 && index !== start.y * width + start.x);
+    .filter(({ cell, index }) => !cell.blocked && index !== start.y * width + start.x);
   for (let n = 0; n < buried && free.length > 0; n += 1) {
     const bucket = RARITY_FALLBACK[rollRarity(random())].map((rarity) => byRarity[rarity]).find((list) => list.length > 0);
     if (!bucket) break;
@@ -121,7 +115,7 @@ export function cellAt(state: DigState, x: number, y: number): DigCell | null {
   return state.cells[y * state.width + x];
 }
 
-/** True when the cell is fully dug and unblocked. A section world lets the digger move only through open cells. */
+/** True when the cell is fully dug and unblocked. */
 export function isOpen(state: DigState, x: number, y: number): boolean {
   const cell = cellAt(state, x, y);
   return !!cell && !cell.blocked && cell.hits >= DIG_HITS;

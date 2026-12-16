@@ -24,7 +24,7 @@ const CANDIDATES = [
   {
     href: "/dev/vexing-puzzlebox/dig-worlds",
     title: "삽질 월드",
-    summary: "같은 삽질 게임을 2D 도트, 쿼터뷰, 저해상도 3D, 측면 굴착 월드로 돌려 본다.",
+    summary: "삽질 게임을 저해상도 3D 월드로 돌려 본다.",
     icon: "/images/sts2/relics/shovel.webp",
   },
 ];

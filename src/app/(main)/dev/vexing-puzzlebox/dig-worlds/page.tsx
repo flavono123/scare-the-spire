@@ -6,7 +6,7 @@ import { CHARACTER_SLOTS, type CharacterSlot, type DigRelic, type RelicRarity } 
 
 export const metadata = {
   title: "삽질 월드 — DEV",
-  description: "개발 전용: 같은 삽질 게임을 여러 월드 차원(2D 도트, 쿼터뷰, 저해상도 3D, 측면)으로 돌려 보는 시뮬레이션",
+  description: "개발 전용: 삽질 게임을 저해상도 3D 월드로 돌려 보는 시뮬레이션",
   robots: { index: false, follow: false },
 };
 
@@ -22,11 +22,11 @@ async function readData<T>(file: string): Promise<T> {
 export default async function DevDigWorldsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ world?: string; char?: string; seed?: string }>;
+  searchParams: Promise<{ char?: string; seed?: string }>;
 }) {
   // DEV_TOOLS_BUILD is inlined at build time, so production builds drop this branch.
   if (process.env.DEV_TOOLS_BUILD === "1") {
-    const [{ default: DigWorldsDevPage }, eng, kor, characters, { world, char, seed }] = await Promise.all([
+    const [{ default: DigWorldsDevPage }, eng, kor, characters, { char, seed }] = await Promise.all([
       import("./dig-worlds-dev-page"),
       readData<RawRelic[]>("eng/relics.json"),
       readData<RawRelic[]>("kor/relics.json"),
@@ -42,7 +42,7 @@ export default async function DevDigWorldsPage({
     });
     const names = Object.fromEntries(characters.map((character) => [character.id, character.name])) as Record<CharacterSlot, string>;
     const slot = CHARACTER_SLOTS.find((id) => id === char) ?? "IRONCLAD";
-    return <DigWorldsDevPage relics={relics} names={names} world={world ?? "topdown"} slot={slot} seed={Number(seed) || 1} />;
+    return <DigWorldsDevPage relics={relics} names={names} slot={slot} seed={Number(seed) || 1} />;
   }
   notFound();
 }

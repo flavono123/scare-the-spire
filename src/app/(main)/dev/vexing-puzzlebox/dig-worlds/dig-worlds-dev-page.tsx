@@ -2,40 +2,18 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { buriedCount, CHARACTER_SLOTS, createDigState, SLOT_COLORS, type CharacterSlot, type DigLayout, type DigRelic } from "./core";
-import { diggerLook, loadImage, OVERGROWTH_SRC, SHOVEL_SRC, type WorldModule } from "./shared";
+import { buriedCount, CHARACTER_SLOTS, createDigState, SLOT_COLORS, type CharacterSlot, type DigRelic } from "./core";
+import { diggerLook, loadImage, OVERGROWTH_SRC, SHOVEL_SRC } from "./shared";
 
-/** One entry per world dimension. Each module is loaded only when its tab is open. */
-const WORLDS: { key: string; label: string; layout: DigLayout; load: () => Promise<WorldModule> }[] = [
-  { key: "topdown", label: "2D 도트", layout: "field", load: () => import("./world-topdown") },
-  { key: "quarter", label: "쿼터뷰", layout: "field", load: () => import("./world-quarter") },
-  { key: "lowres3d", label: "저해상도 3D", layout: "field", load: () => import("./world-lowres3d") },
-  { key: "side", label: "측면 굴착", layout: "section", load: () => import("./world-side") },
-];
+type Props = { relics: DigRelic[]; names: Record<CharacterSlot, string>; slot: CharacterSlot; seed: number };
 
-type Props = { relics: DigRelic[]; names: Record<CharacterSlot, string>; world: string; slot: CharacterSlot; seed: number };
-
-export default function DigWorldsDevPage({ relics, names, world, slot, seed }: Props) {
-  const active = WORLDS.find((entry) => entry.key === world) ?? WORLDS[0];
-  const href = (next: { world?: string; slot?: CharacterSlot; seed?: number }) =>
-    `?world=${next.world ?? active.key}&char=${next.slot ?? slot}&seed=${next.seed ?? seed}`;
+export default function DigWorldsDevPage({ relics, names, slot, seed }: Props) {
+  const href = (next: { slot?: CharacterSlot; seed?: number }) => `?char=${next.slot ?? slot}&seed=${next.seed ?? seed}`;
   const tab = "rounded border px-3 py-1 text-sm";
   return (
     <main className="mx-auto max-w-6xl px-4 py-6">
       <h1 className="text-xl font-bold">삽질 월드</h1>
-      <nav className="mt-4 flex flex-wrap gap-2" aria-label="월드 차원">
-        {WORLDS.map((entry) => (
-          <Link
-            key={entry.key}
-            href={href({ world: entry.key })}
-            aria-current={entry.key === active.key ? "page" : undefined}
-            className={`${tab} ${entry.key === active.key ? "border-amber-400 text-amber-300" : "border-zinc-700 text-zinc-300 hover:border-zinc-500"}`}
-          >
-            {entry.label}
-          </Link>
-        ))}
-      </nav>
-      <nav className="mt-2 flex flex-wrap gap-2" aria-label="캐릭터">
+      <nav className="mt-4 flex flex-wrap gap-2" aria-label="캐릭터">
         {CHARACTER_SLOTS.map((id) => (
           <Link
             key={id}
@@ -51,14 +29,14 @@ export default function DigWorldsDevPage({ relics, names, world, slot, seed }: P
           새 땅
         </Link>
       </nav>
-      <DigStage key={`${active.key}:${slot}:${seed}`} world={active} relics={relics} slot={slot} seed={seed} />
+      <DigStage key={`${slot}:${seed}`} relics={relics} slot={slot} seed={seed} />
     </main>
   );
 }
 
-function DigStage({ world, relics, slot, seed }: { world: (typeof WORLDS)[number]; relics: DigRelic[]; slot: CharacterSlot; seed: number }) {
+function DigStage({ relics, slot, seed }: { relics: DigRelic[]; slot: CharacterSlot; seed: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [state] = useState(() => createDigState({ seed, slot, relics, layout: world.layout }));
+  const [state] = useState(() => createDigState({ seed, slot, relics }));
   const [, redraw] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,7 +56,8 @@ function DigStage({ world, relics, slot, seed }: { world: (typeof WORLDS)[number
       return icons.get(id) ?? null;
     };
     for (const cell of state.cells) if (cell.relic) relicIcon(cell.relic);
-    Promise.all([world.load(), loadImage(OVERGROWTH_SRC), loadImage(SHOVEL_SRC)])
+    // Loaded here, not imported above: that keeps three out of the page bundle.
+    Promise.all([import("./world-lowres3d"), loadImage(OVERGROWTH_SRC), loadImage(SHOVEL_SRC)])
       .then(([module, overgrowth, shovel]) => {
         if (cancelled) return;
         dispose = module.mount({
@@ -97,13 +76,13 @@ function DigStage({ world, relics, slot, seed }: { world: (typeof WORLDS)[number
       cancelled = true;
       dispose?.();
     };
-  }, [world, relics, slot, state]);
+  }, [relics, slot, state]);
 
   const byId = new Map(relics.map((relic) => [relic.id, relic]));
   return (
     <section className="mt-4">
       <div className="flex h-[70vh] items-center justify-center overflow-hidden rounded-lg border border-zinc-800 bg-black">
-        {error ? <p className="text-sm text-red-400">{error}</p> : <canvas ref={canvasRef} data-dig-world={world.key} />}
+        {error ? <p className="text-sm text-red-400">{error}</p> : <canvas ref={canvasRef} data-dig-world="lowres3d" />}
       </div>
       <div className="mt-3 flex min-h-12 flex-wrap items-center gap-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}

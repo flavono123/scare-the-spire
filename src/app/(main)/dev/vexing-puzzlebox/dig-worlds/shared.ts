@@ -1,4 +1,4 @@
-/** Browser helpers every dig world shares: the mount contract, art loading, texture crops, input, scaling. */
+/** Browser helpers of the dig world: the mount context, art loading, texture crops, input, scaling. */
 import { SLOT_COLORS, type CharacterSlot, type DigState } from "./core";
 
 export const OVERGROWTH_SRC = "/images/sts2/encounter-scenes/overgrowth-a.webp";
@@ -12,21 +12,11 @@ export const OVERGROWTH_CROPS = {
     [1330, 600, 120],
     [1780, 570, 120],
   ],
-  grass: [
-    [250, 525, 60],
-    [1150, 525, 60],
-  ],
-  stone: [
-    [120, 220, 160],
-    [1240, 200, 120],
-  ],
+  stone: [[120, 220, 160]],
 } as const satisfies Record<string, readonly (readonly [number, number, number])[]>;
 
-/**
- * Colors of the placeholder digger. Each world draws its own digger natively
- * (4-way sprite, iso diagonals, box model, side walk cycle) from these.
- */
-export type DiggerLook = {
+/** Colors of the placeholder digger; the world builds its box model from these. */
+type DiggerLook = {
   body: string;
   bodyDark: string;
   hat: string;
@@ -37,7 +27,7 @@ export type DiggerLook = {
   outline: string;
 };
 
-export function shadeHex(hex: string, factor: number): string {
+function shadeHex(hex: string, factor: number): string {
   const value = parseInt(hex.slice(1), 16);
   const channel = (shift: number) => Math.max(0, Math.min(255, Math.round(((value >> shift) & 255) * factor)));
   return `#${((channel(16) << 16) | (channel(8) << 8) | channel(0)).toString(16).padStart(6, "0")}`;
@@ -58,7 +48,7 @@ export function diggerLook(slot: CharacterSlot): DiggerLook {
 }
 
 export type WorldContext = {
-  /** A fresh canvas. The world sets its internal size and takes the 2d or webgl context it needs. */
+  /** A fresh canvas. The world sets its internal size and takes its webgl context. */
   canvas: HTMLCanvasElement;
   /** Mutable game state; change it only through dig() from core. */
   state: DigState;
@@ -70,11 +60,6 @@ export type WorldContext = {
   relicIcon: (id: string) => HTMLImageElement | null;
   /** Call after every dig() that returned a result, so the HUD redraws. */
   onChange: () => void;
-};
-
-export type WorldModule = {
-  /** Starts the world and returns its teardown (stop the loop, remove listeners, free GPU objects). */
-  mount: (ctx: WorldContext) => () => void;
 };
 
 export function loadImage(src: string): Promise<HTMLImageElement> {
@@ -247,7 +232,7 @@ export function fitIntegerScale(canvas: HTMLCanvasElement): () => void {
   return () => observer.disconnect();
 }
 
-export type Direction = "up" | "down" | "left" | "right";
+type Direction = "up" | "down" | "left" | "right";
 
 const DIRECTION_CODES: Record<string, Direction> = {
   ArrowUp: "up",
@@ -263,8 +248,6 @@ const DIG_CODES = new Set(["Space", "KeyZ"]);
 
 /** Keyboard state: arrows or WASD move, Space or Z digs. */
 export function createInput(): {
-  /** The most recently pressed direction still held, or null. */
-  direction: () => Direction | null;
   held: (direction: Direction) => boolean;
   digHeld: () => boolean;
   /** True for any other key code while held (world-specific keys such as camera turns). */
@@ -294,7 +277,6 @@ export function createInput(): {
   window.addEventListener("keyup", onUp);
   window.addEventListener("blur", onBlur);
   return {
-    direction: () => order[order.length - 1] ?? null,
     held: (direction) => order.includes(direction),
     digHeld: () => [...DIG_CODES].some((code) => codes.has(code)),
     codeHeld: (code) => codes.has(code),
@@ -305,13 +287,6 @@ export function createInput(): {
     },
   };
 }
-
-export const DIRECTION_STEP: Record<Direction, { x: number; y: number }> = {
-  up: { x: 0, y: -1 },
-  down: { x: 0, y: 1 },
-  left: { x: -1, y: 0 },
-  right: { x: 1, y: 0 },
-};
 
 /**
  * Runs `tick` at a fixed 60 Hz (at most 8 queued ticks) and `draw` once per animation frame.
