@@ -43,7 +43,7 @@ const fool: CharacterDef = {
     // One round body: the shirt, the vest over it, the shawl around the neck, and the teal back panel, whose
     // edge is what paintBack spreads over the back. The far half must not repeat the vest.
     torso: { bone: "body_lower", parent: "hips", up: 90, slots: ["back_blue", "yellow_shirt", "front_flap", "shawl"], cell: 84, rings: 8, paintBack: true },
-    // The head reads first from above, so it gets the largest cell and the most rings; the face stays on the front.
+    // The head reads first from above, so of the body it gets the largest cell and the most rings; the face stays on the front.
     head: { bone: "head", parent: "torso", up: 90, slots: ["veil", "eyes", "hood"], cell: 88, rings: 9, paintBack: true },
     // A horn is lofted along the line from its root to its tip, so its rings cut it square; place.turn lays it back down.
     earL: { bone: "ear_l1", parent: "head", up: 46, slots: ["top_ear"], cell: 44, rings: 5 },
@@ -63,8 +63,8 @@ const fool: CharacterDef = {
   },
   drive: {
     // Short legs take the table's whole stride. A leg that swings back takes the skirt and the cape with it,
-    // and the left leg lifts the cloth that lies on it.
-    legA: { thighR: 1, shinR: [0, 0.7], skirt: [0, 0.5], cape: [0, 0.3] },
+    // and one that swings forward lifts the cloth that lies on it.
+    legA: { thighR: 1, shinR: [0, 0.7], cloth: [0.8, 0], skirt: [0, 0.5], cape: [0, 0.3] },
     legB: { thighL: 1, shinL: [0, 0.7], sash: [0.8, 0], skirt: [0, 0.5], cape: [0, 0.3] },
     armShovel: { upperArmR: 1, forearmR: [0.25, 0] },
     armFree: { upperArmL: 1, forearmL: [0.25, 0] },
@@ -111,12 +111,12 @@ const fool: CharacterDef = {
       // Toes forward and a little out; the sprite has the shoes in profile.
       footR: { turn: [0, -Math.PI / 2 + 0.2, 0] },
       footL: { turn: [0, Math.PI / 2 - 0.2, 0] },
-      // Back to front behind the legs: the skirt, then the cape, centred on the back (the sprite shows it from the left).
+      // Back to front behind the legs: the skirt, then the cape, centred on the back (the sprite's three-quarter view has it off to the left).
       skirt: { depth: 90 },
       cape: { depth: 128, at: [0, 296, 62] },
-      // The striped cloth wraps the left hip; the strip hangs against the right thigh (rest depth -50).
+      // The striped cloth wraps the left hip; the strip lies on the right one (rest depth -45), not out under the hem.
       sash: { depth: -95, turn: [0, -0.6, 0] },
-      cloth: { depth: -100, at: [50, 48, 165] },
+      cloth: { depth: -100, at: [55, 48, 138] },
       // The setup pose floats the bow beside the body. It rides the back instead, just clear of the cape: slanted
       // across it, a little askew so it never turns edge-on to the camera, its top tipped toward the head.
       bow: { at: [72, -55, 45], turn: [-0.6, 0.25, 0.15] },
