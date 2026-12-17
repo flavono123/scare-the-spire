@@ -15,7 +15,7 @@
  * and filtering and mipmaps never mix two of them.
  *   row 0: flagstone variants 0..3 (cell.variant)
  *   row 1: light soil 0..1 (partly dug tops, hole walls, plateau skirt), dark soil 0..1 (fully dug floors)
- * Stone (blocked cells, far ruin columns) and grass are separate 128x128 repeating textures (2 units).
+ * Stone (pillars, far ruin columns) and grass are separate 128x128 repeating textures (2 units).
  *
  * Character: a rig character-kit.ts builds from the slot's own file in ./characters (the game's Spine art baked
  * into one sheet, each part lofted and hung on the skeleton's joints). It faces +Z with its feet at y = 0, and
@@ -421,8 +421,8 @@ export function mount(ctx: WorldContext): () => void {
   land.add(tent);
   const tentBuilt = tentModel(ctx.tent);
   part(tent, tentBuilt.geometry, lambert({ map: sheetTexture(tentBuilt.sheet) }), 0, 0, 0);
-  // Its shadow lies just under the character's.
-  part(tent, new THREE.CircleGeometry(1.3, 8), shade, 0, 0.02, 0).rotation.x = -Math.PI / 2;
+  // Its shadow lies just under the character's: an octagon with a flat side along the door.
+  part(tent, new THREE.CircleGeometry(1.3, 8, Math.PI / 8), shade, 0, 0.02, 0).rotation.x = -Math.PI / 2;
   ctx.onSheet({ key: "tent", source: [TENT_SRC], baked: sheetUrl(tentBuilt.sheet) });
 
   // --- Dig cursor (the cell Space will hit) and the found relic quad.
