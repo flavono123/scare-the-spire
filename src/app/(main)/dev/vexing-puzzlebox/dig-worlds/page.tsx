@@ -6,7 +6,7 @@ import { CHARACTER_SLOTS, type CharacterSlot, type DigRelic, type RelicRarity } 
 
 export const metadata = {
   title: "삽질 월드 — DEV",
-  description: "개발 전용: 삽질 게임을 저해상도 3D 월드로 돌려 보는 시뮬레이션",
+  description: "개발 전용: 삽질 게임을 로우폴리 3D 월드로 돌려 보는 시뮬레이션",
   robots: { index: false, follow: false },
 };
 

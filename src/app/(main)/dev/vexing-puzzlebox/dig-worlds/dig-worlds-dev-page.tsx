@@ -57,7 +57,7 @@ function DigStage({ relics, slot, seed }: { relics: DigRelic[]; slot: CharacterS
     };
     for (const cell of state.cells) if (cell.relic) relicIcon(cell.relic);
     // Loaded here, not imported above: that keeps three out of the page bundle.
-    Promise.all([import("./world-lowres3d"), loadImage(OVERGROWTH_SRC), loadImage(SHOVEL_SRC)])
+    Promise.all([import("./world-lowpoly3d"), loadImage(OVERGROWTH_SRC), loadImage(SHOVEL_SRC)])
       .then(([module, overgrowth, shovel]) => {
         if (cancelled) return;
         dispose = module.mount({
@@ -81,8 +81,8 @@ function DigStage({ relics, slot, seed }: { relics: DigRelic[]; slot: CharacterS
   const byId = new Map(relics.map((relic) => [relic.id, relic]));
   return (
     <section className="mt-4">
-      <div className="flex h-[70vh] items-center justify-center overflow-hidden rounded-lg border border-zinc-800 bg-black">
-        {error ? <p className="text-sm text-red-400">{error}</p> : <canvas ref={canvasRef} data-dig-world="lowres3d" />}
+      <div className="flex aspect-video items-center justify-center overflow-hidden rounded-lg border border-zinc-800 bg-black">
+        {error ? <p className="text-sm text-red-400">{error}</p> : <canvas ref={canvasRef} data-dig-world="lowpoly3d" className="h-full w-full" />}
       </div>
       <div className="mt-3 flex min-h-12 flex-wrap items-center gap-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}

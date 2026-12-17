@@ -1,15 +1,23 @@
 /**
- * Dig world "lowres3d": full 3D rendered at 480x270 and scaled up by whole multiples.
+ * Dig world "lowpoly3d": full 3D in the look of early-2000s BioWare RPGs: few polygons, hand-painted
+ * textures, smooth shading. The art rule is .codex/skills/painted-lowpoly/SKILL.md.
  *
- * World: 1 cell = 1 unit, cell (x, y) spans X x..x+1 and Z y..y+1, Y is up, 32 texels per unit.
+ * Look: the canvas renders at its shown size x min(devicePixelRatio, 2), antialiased. Textures keep three's
+ * defaults (Linear magnification, LinearMipmapLinear minification, generated mipmaps) in SRGBColorSpace.
+ * Materials are MeshLambertMaterial under one sun plus ambient; cutouts use alphaTest. No flat shading,
+ * blending, post-processing or shadow maps.
+ *
+ * World: 1 cell = 1 unit, cell (x, y) spans X x..x+1 and Z y..y+1, Y is up, 64 texels per unit.
  * The field is a plateau 0.6 above a grass plane; dug cells step down to -0.25 and -0.5.
  *
- * Terrain atlas (128x64, built at mount from the overgrowth crops, 16 colours):
+ * Terrain atlas (512x256, built at mount from the overgrowth crops): 4x2 cells of 128 px, each a 64 px tile
+ * that fades into plain moss at its rim, inside a 32 px gutter of that moss. Any two tiles meet without a seam,
+ * and filtering and mipmaps never mix two of them.
  *   row 0: flagstone variants 0..3 (cell.variant)
  *   row 1: light soil 0..1 (partly dug tops, hole walls, plateau skirt), dark soil 0..1 (fully dug floors)
- * Stone (blocked cells, far ruin columns) and grass are separate 64x64 repeating textures (2 units).
+ * Stone (blocked cells, far ruin columns) and grass are separate 128x128 repeating textures (2 units).
  *
- * Digger model (an original placeholder, box/cylinder/sphere primitives, flat shaded, faces +Z,
+ * Digger model (an original placeholder, box/cylinder/sphere primitives, faces +Z,
  * feet at y = 0, about 1.6 units tall):
  *   root
  *   ├─ legA / legB   pivot at the hip (y 0.5): thigh box + boot box
@@ -28,25 +36,31 @@
  *   - The field is the contract's 16x16, not 32x32.
  *   - No backdrop cylinder: at pitch 35 / FOV 50 the view never reaches the horizon and anything that far
  *     is past the fog, so fogged stone columns around the field stand in for the ruins.
- *   - The relic icon is one 32 px texture redrawn per find, not an atlas of all of them, and it follows the
+ *   - The relic icon is one 256 px texture redrawn per find, not an atlas of all of them, and it follows the
  *     page rule (1 s above the head, then gone) instead of bobbing over the hole.
  *   - A point light on the hat lamp is added to the one sun plus ambient.
  */
 import * as THREE from "three";
 import { cellAt, dig, isOpen } from "./core";
-import { createInput, cropTexture, fitIntegerScale, makeCanvas, OVERGROWTH_CROPS, quantize, shrinkIcon, startLoop, type WorldContext } from "./shared";
+import { createInput, cropTexture, makeCanvas, OVERGROWTH_CROPS, startLoop, type WorldContext } from "./shared";
 
-const WIDTH = 480;
-const HEIGHT = 270;
-const TILE = 32;
-const PALETTE = 16;
+/** Texels per unit, and the side of a terrain tile. */
+const TILE = 64;
+/** An atlas cell is a tile inside a gutter of the moss its rim fades into, so no linear or mipmap sample reaches the next tile. */
+const GUTTER = TILE / 2;
+const CELL = TILE + GUTTER * 2;
+/** Relic icons are 256 px. */
+const ICON = 256;
 /** The source floor is painted foreshortened about 3:1, so a tile is a 3:1 strip squeezed square. */
 const FLOOR_SQUEEZE = 3;
-/** The source art is very dark: brightness multipliers that keep its own hues. */
-const FLOOR_SHADE = 3;
-const GRASS_SHADE = 2.2;
-/** The flattest patch of the mid-ground grass, measured on the image (no brightness ramp, so it tiles without bands). */
-const GRASS_CROP = [760, 555, 60] as const;
+/**
+ * The source art is very dark. Grades as [saturation, r, g, b] lift it to mid tones, a step below the game's
+ * character art: one for the floor tiles and the fog, a darker one for the grass so the plateau's edge reads.
+ */
+const MOSS_GRADE = [0.9, 2.6, 2.6, 2.6] as const;
+const GRASS_GRADE = [0.9, 2.1, 2.1, 2.1] as const;
+/** The flattest 64 px of the mid-ground grass, measured on the image: the grass plane, and the plain moss every floor tile fades into. */
+const GRASS_CROP = [1304, 572, 64] as const;
 /**
  * Dug soil as [saturation, r, g, b]: the flagstone tile darkened (about x0.7 and x0.3) and warmed so holes read
  * against the green. The dark one sits below x0.45 because a lit floor must still be darker than a shaded wall.
@@ -62,8 +76,8 @@ const DIG_STEP = 0.25;
 const GROUND_Y = -0.6;
 /** Misty gap between the back pillars of overgrowth-a.webp: the fog and sky colour. */
 const FOG_CROP = [640, 70, 60] as const;
-const FOG_NEAR = 12;
-const FOG_FAR = 28;
+const FOG_NEAR = 14;
+const FOG_FAR = 32;
 const CAMERA_FOV = 50;
 const CAMERA_PITCH = (35 * Math.PI) / 180;
 const CAMERA_DISTANCE = 9;
@@ -163,44 +177,34 @@ export function mount(ctx: WorldContext): () => void {
     return item;
   };
 
-  const renderer = new THREE.WebGLRenderer({ canvas: ctx.canvas, antialias: false, alpha: false });
-  renderer.setPixelRatio(1);
-  renderer.setSize(WIDTH, HEIGHT, false);
-  const unfit = fitIntegerScale(ctx.canvas);
+  const renderer = new THREE.WebGLRenderer({ canvas: ctx.canvas, antialias: true, alpha: false });
 
-  const fogPixel = cropTexture(ctx.overgrowth, FOG_CROP, 1).getContext("2d")!.getImageData(0, 0, 1, 1).data;
-  const fogColor = new THREE.Color(`rgb(${fogPixel[0]}, ${fogPixel[1]}, ${fogPixel[2]})`);
+  /** Average colour of a crop of the source art under the moss grade, as "r, g, b". */
+  const artColor = (crop: readonly [number, number, number]) => {
+    const pixel = cropTexture(ctx.overgrowth, crop, 1);
+    grade(pixel, MOSS_GRADE);
+    return pixel.getContext("2d")!.getImageData(0, 0, 1, 1).data.slice(0, 3).join(", ");
+  };
+  const fogColor = new THREE.Color(`rgb(${artColor(FOG_CROP)})`);
   const scene = new THREE.Scene();
   scene.background = fogColor;
   scene.fog = new THREE.Fog(fogColor, FOG_NEAR, FOG_FAR);
-  scene.add(new THREE.AmbientLight(0xffffff, 1.5));
-  const sun = new THREE.DirectionalLight(0xfff2d0, 2.2);
+  scene.add(new THREE.AmbientLight(0xffffff, 1.3));
+  const sun = new THREE.DirectionalLight(0xfff2d0, 2.4);
   sun.position.set(-0.5, 1, 0.35);
   scene.add(sun);
-  const camera = new THREE.PerspectiveCamera(CAMERA_FOV, WIDTH / HEIGHT, 0.5, 80);
+  // draw() fits the drawing buffer and this aspect to the canvas whenever its shown size changes.
+  const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.5, 80);
+  let fitted = "";
 
-  /** PS1 touch: snap projected vertices to the 480x270 pixel grid. */
-  const snapToPixels = (shader: { vertexShader: string }) => {
-    const half = `vec2(${WIDTH / 2}.0, ${HEIGHT / 2}.0)`;
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <project_vertex>",
-      `#include <project_vertex>\n gl_Position.xy = floor(gl_Position.xy / gl_Position.w * ${half} + 0.5) / ${half} * gl_Position.w;`,
-    );
-  };
+  /** Filters stay three's defaults: Linear magnification, LinearMipmapLinear minification, generated mipmaps. */
   const texture = (canvas: HTMLCanvasElement, repeat = false) => {
     const map = track(new THREE.CanvasTexture(canvas));
-    map.magFilter = THREE.NearestFilter;
-    map.minFilter = THREE.NearestFilter;
-    map.generateMipmaps = false;
     map.colorSpace = THREE.SRGBColorSpace;
     if (repeat) map.wrapS = map.wrapT = THREE.RepeatWrapping;
     return map;
   };
-  const lambert = (params: THREE.MeshLambertMaterialParameters) => {
-    const material = track(new THREE.MeshLambertMaterial(params));
-    material.onBeforeCompile = snapToPixels;
-    return material;
-  };
+  const lambert = (params: THREE.MeshLambertMaterialParameters) => track(new THREE.MeshLambertMaterial(params));
   const geometryOf = (buf: Buffers) => {
     const geometry = track(new THREE.BufferGeometry());
     geometry.setAttribute("position", new THREE.BufferAttribute(Float32Array.from(buf.pos), 3));
@@ -210,32 +214,40 @@ export function mount(ctx: WorldContext): () => void {
   };
 
   // --- Terrain: one flat column per cell, 5 quads each (top + 4 sides), rewritten after every dig.
-  const atlas = makeCanvas(TILE * 4, TILE * 2);
+  const atlas = makeCanvas(CELL * 4, CELL * 2);
   const atlasCtx = atlas.getContext("2d")!;
-  const floorTile = (crop: readonly [number, number, number]) => {
-    const wide = cropTexture(ctx.overgrowth, crop, TILE * FLOOR_SQUEEZE, { shade: FLOOR_SHADE });
-    const tile = makeCanvas(TILE, TILE);
-    const tileCtx = tile.getContext("2d")!;
-    tileCtx.imageSmoothingQuality = "high";
-    tileCtx.drawImage(wide, 0, TILE, TILE * FLOOR_SQUEEZE, TILE, 0, 0, TILE, TILE);
-    return tile;
+  const moss = artColor(GRASS_CROP);
+  const floorCell = (crop: readonly [number, number, number]) => {
+    const side = crop[2];
+    const wide = cropTexture(ctx.overgrowth, crop, side);
+    grade(wide, MOSS_GRADE);
+    const cell = makeCanvas(CELL, CELL);
+    const cellCtx = cell.getContext("2d")!;
+    cellCtx.imageSmoothingQuality = "high";
+    cellCtx.drawImage(wide, 0, side / FLOOR_SQUEEZE, side, side / FLOOR_SQUEEZE, GUTTER, GUTTER, TILE, TILE);
+    // The variants do not match at their edges: each fades into the same plain moss, so any two cells meet
+    // without a seam. Past the tile the gradient stays solid moss, which fills the gutter.
+    const rim = cellCtx.createRadialGradient(CELL / 2, CELL / 2, TILE / 4, CELL / 2, CELL / 2, TILE / 2);
+    rim.addColorStop(0, `rgba(${moss}, 0)`);
+    rim.addColorStop(1, `rgb(${moss})`);
+    cellCtx.fillStyle = rim;
+    cellCtx.fillRect(0, 0, CELL, CELL);
+    return cell;
   };
   OVERGROWTH_CROPS.flagstone.forEach((crop, n) => {
-    atlasCtx.drawImage(floorTile(crop), n * TILE, 0);
+    atlasCtx.drawImage(floorCell(crop), n * CELL, 0);
     if (n < 2) {
       SOIL_GRADES.forEach((soilGrade, depth) => {
-        const soil = floorTile(crop);
+        const soil = floorCell(crop);
         grade(soil, soilGrade);
-        atlasCtx.drawImage(soil, (n + depth * 2) * TILE, TILE);
+        atlasCtx.drawImage(soil, (n + depth * 2) * CELL, CELL);
       });
     }
   });
-  quantize(atlas, PALETTE);
   const tileUv = (tile: number) => {
-    const inset = 0.02 / TILE;
-    const u = (tile % 4) / 4;
-    const v = 1 - (tile >> 2) / 2;
-    return { u0: u + inset / 4, u1: u + 0.25 - inset / 4, top: v - inset / 2, bottom: v - 0.5 + inset / 2 };
+    const u = ((tile % 4) * CELL + GUTTER) / atlas.width;
+    const v = 1 - ((tile >> 2) * CELL + GUTTER) / atlas.height;
+    return { u0: u, u1: u + TILE / atlas.width, top: v, bottom: v - TILE / atlas.height };
   };
   const cellHeight = (x: number, y: number) => -DIG_STEP * (cellAt(state, x, y)?.hits ?? 0);
   const terrain: Buffers = {
@@ -279,7 +291,6 @@ export function mount(ctx: WorldContext): () => void {
   // --- Static stone: blocked cells inside the field, ruin stubs and columns around it. The texture spans 2 units.
   const stoneCanvas = cropTexture(ctx.overgrowth, OVERGROWTH_CROPS.stone[0], TILE * 2, { mirror: true, level: true });
   grade(stoneCanvas, STONE_GRADE);
-  quantize(stoneCanvas, PALETTE);
   const stone: Buffers = { pos: [], uv: [], nor: [] };
   let stoneQuads = 0;
   const stoneBox = (x0: number, z0: number, x1: number, z1: number, top: number) => {
@@ -316,8 +327,8 @@ export function mount(ctx: WorldContext): () => void {
   scene.add(new THREE.Mesh(geometryOf(stone), lambert({ map: texture(stoneCanvas, true) })));
 
   // --- Grass plane around the plateau.
-  const grassCanvas = cropTexture(ctx.overgrowth, GRASS_CROP, TILE * 2, { mirror: true, shade: GRASS_SHADE });
-  quantize(grassCanvas, PALETTE);
+  const grassCanvas = cropTexture(ctx.overgrowth, GRASS_CROP, TILE * 2, { mirror: true });
+  grade(grassCanvas, GRASS_GRADE);
   const grassMap = texture(grassCanvas, true);
   const GRASS_SIZE = 120;
   grassMap.repeat.set(GRASS_SIZE / 2, GRASS_SIZE / 2);
@@ -329,7 +340,7 @@ export function mount(ctx: WorldContext): () => void {
   // --- Digger model.
   const flatMaterials = new Map<string, THREE.MeshLambertMaterial>();
   const flat = (color: string) => {
-    if (!flatMaterials.has(color)) flatMaterials.set(color, lambert({ color, flatShading: true }));
+    if (!flatMaterials.has(color)) flatMaterials.set(color, lambert({ color }));
     return flatMaterials.get(color)!;
   };
   const part = (parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => {
@@ -377,11 +388,10 @@ export function mount(ctx: WorldContext): () => void {
   shadow.rotation.x = -Math.PI / 2;
 
   // --- Dig cursor (the cell Space will hit) and the found relic quad.
-  const cursorGeometry = track(new THREE.BufferGeometry());
-  cursorGeometry.setAttribute("position", new THREE.Float32BufferAttribute([0.06, 0, 0.06, 0.94, 0, 0.06, 0.94, 0, 0.94, 0.06, 0, 0.94], 3));
-  const cursor = new THREE.LineLoop(cursorGeometry, track(new THREE.LineBasicMaterial({ color: "#ffe9a0", fog: false })));
-  scene.add(cursor);
-  const iconCanvas = makeCanvas(TILE, TILE);
+  // A four-sided ring is a square frame (0.82 to 0.9 of the cell): a line would stay one pixel wide at any resolution.
+  const cursor = part(scene, new THREE.RingGeometry(0.41 * Math.SQRT2, 0.45 * Math.SQRT2, 4, 1, Math.PI / 4), track(new THREE.MeshBasicMaterial({ color: "#ffe9a0", fog: false })), 0, 0, 0);
+  cursor.rotation.x = -Math.PI / 2;
+  const iconCanvas = makeCanvas(ICON, ICON);
   const iconMap = texture(iconCanvas);
   // shortcut: one icon texture redrawn per find (only one relic shows at a time); bake an atlas if relics ever stay in the world.
   const iconMaterial = track(new THREE.MeshBasicMaterial({ map: iconMap, alphaTest: 0.5, side: THREE.DoubleSide, fog: false }));
@@ -472,14 +482,14 @@ export function mount(ctx: WorldContext): () => void {
     shadow.position.set(px, footY + 0.03, pz);
 
     cursor.visible = mode !== "found" && canDig(targetX, targetY);
-    cursor.position.set(targetX, cellHeight(targetX, targetY) + 0.04, targetY);
+    cursor.position.set(targetX + 0.5, cellHeight(targetX, targetY) + 0.04, targetY + 0.5);
 
     if (mode === "found" && foundRelic && !iconReady) {
       const image = ctx.relicIcon(foundRelic);
       if (image) {
         const iconCtx = iconCanvas.getContext("2d")!;
-        iconCtx.clearRect(0, 0, TILE, TILE);
-        iconCtx.drawImage(shrinkIcon(image, TILE), 0, 0);
+        iconCtx.clearRect(0, 0, ICON, ICON);
+        iconCtx.drawImage(image, 0, 0, ICON, ICON);
         iconMap.needsUpdate = true;
         iconReady = true;
       }
@@ -496,6 +506,17 @@ export function mount(ctx: WorldContext): () => void {
       icon.rotation.y = cameraYaw;
     }
 
+    // The drawing buffer follows the size the page shows the canvas at, with at most 2 device pixels per CSS pixel.
+    const pixelRatio = Math.min(window.devicePixelRatio, 2);
+    const { clientWidth, clientHeight } = ctx.canvas;
+    const fit = `${clientWidth}x${clientHeight}@${pixelRatio}`;
+    if (fit !== fitted) {
+      fitted = fit;
+      renderer.setPixelRatio(pixelRatio);
+      renderer.setSize(clientWidth, clientHeight, false);
+      camera.aspect = clientWidth / clientHeight;
+      camera.updateProjectionMatrix();
+    }
     const flatDistance = Math.cos(CAMERA_PITCH) * CAMERA_DISTANCE;
     camera.position.set(
       cameraTarget.x + Math.sin(cameraYaw) * flatDistance,
@@ -510,7 +531,6 @@ export function mount(ctx: WorldContext): () => void {
   return () => {
     stopLoop();
     input.dispose();
-    unfit();
     for (const item of disposables) item.dispose();
     // The page can mount again on this same canvas (Fast Refresh): hand the context back in its default state.
     renderer.resetState();

@@ -1,4 +1,4 @@
-/** Browser helpers of the dig world: the mount context, art loading, texture crops, input, scaling. */
+/** Browser helpers of the dig world: the mount context, art loading, texture crops, input. */
 import { SLOT_COLORS, type CharacterSlot, type DigState } from "./core";
 
 export const OVERGROWTH_SRC = "/images/sts2/encounter-scenes/overgrowth-a.webp";
@@ -81,13 +81,13 @@ export function makeCanvas(width: number, height: number): HTMLCanvasElement {
 /**
  * Crops a square of `image` and box-averages it down to `size` x `size`.
  * mirror: average to half size and mirror into four quadrants so the tile repeats without a seam.
- * level: stretch contrast (the source art is very dark). shade: multiply brightness.
+ * level: stretch contrast (the source art is very dark).
  */
 export function cropTexture(
   image: HTMLImageElement,
   crop: readonly [number, number, number],
   size: number,
-  opts: { mirror?: boolean; level?: boolean; shade?: number } = {},
+  opts: { mirror?: boolean; level?: boolean } = {},
 ): HTMLCanvasElement {
   const [sx, sy, side] = crop;
   const source = makeCanvas(side, side);
@@ -119,7 +119,6 @@ export function cropTexture(
   }
   const stretch = opts.level && high > low ? 200 / (high - low) : 1;
   const base = opts.level ? low - 20 / stretch : 0;
-  const shade = opts.shade ?? 1;
   const out = makeCanvas(size, size);
   const outCtx = out.getContext("2d")!;
   const target = outCtx.createImageData(size, size);
@@ -129,107 +128,12 @@ export function cropTexture(
       const ix = opts.mirror && x >= inner ? size - 1 - x : x;
       const from = (iy * inner + ix) * 4;
       const to = (y * size + x) * 4;
-      for (let c = 0; c < 3; c += 1) target.data[to + c] = (sums[from + c] - base) * stretch * shade;
+      for (let c = 0; c < 3; c += 1) target.data[to + c] = (sums[from + c] - base) * stretch;
       target.data[to + 3] = 255;
     }
   }
   outCtx.putImageData(target, 0, 0);
   return out;
-}
-
-/** Draws `image` box-averaged into a `size` x `size` canvas with hard (0 or 255) alpha, for pixel-scale icons. */
-export function shrinkIcon(image: HTMLImageElement, size: number): HTMLCanvasElement {
-  const side = image.naturalWidth;
-  const source = makeCanvas(side, image.naturalHeight);
-  const sourceCtx = source.getContext("2d")!;
-  sourceCtx.drawImage(image, 0, 0);
-  const pixels = sourceCtx.getImageData(0, 0, side, image.naturalHeight).data;
-  const sums = new Float64Array(size * size * 5);
-  for (let y = 0; y < image.naturalHeight; y += 1) {
-    const ty = Math.min(size - 1, Math.floor((y * size) / image.naturalHeight));
-    for (let x = 0; x < side; x += 1) {
-      const tx = Math.min(size - 1, Math.floor((x * size) / side));
-      const from = (y * side + x) * 4;
-      const to = (ty * size + tx) * 5;
-      const alpha = pixels[from + 3] / 255;
-      sums[to] += pixels[from] * alpha;
-      sums[to + 1] += pixels[from + 1] * alpha;
-      sums[to + 2] += pixels[from + 2] * alpha;
-      sums[to + 3] += alpha;
-      sums[to + 4] += 1;
-    }
-  }
-  const out = makeCanvas(size, size);
-  const outCtx = out.getContext("2d")!;
-  const target = outCtx.createImageData(size, size);
-  for (let i = 0; i < size * size; i += 1) {
-    const alpha = sums[i * 5 + 3];
-    if (alpha / (sums[i * 5 + 4] || 1) < 0.5) continue;
-    for (let c = 0; c < 3; c += 1) target.data[i * 4 + c] = sums[i * 5 + c] / alpha;
-    target.data[i * 4 + 3] = 255;
-  }
-  outCtx.putImageData(target, 0, 0);
-  return out;
-}
-
-/** Median-cut the opaque pixels of `canvas` down to at most `colors` colors, in place. No dithering. */
-export function quantize(canvas: HTMLCanvasElement, colors: number): void {
-  const ctx = canvas.getContext("2d")!;
-  const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const { data } = image;
-  const indexes: number[] = [];
-  for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 0) indexes.push(i);
-  if (indexes.length === 0) return;
-  let boxes: number[][] = [indexes];
-  const range = (box: number[], c: number) => {
-    let low = 255;
-    let high = 0;
-    for (const i of box) {
-      low = Math.min(low, data[i + c]);
-      high = Math.max(high, data[i + c]);
-    }
-    return high - low;
-  };
-  while (boxes.length < colors) {
-    let pick = -1;
-    let channel = 0;
-    let widest = 0;
-    boxes.forEach((box, n) => {
-      for (let c = 0; c < 3; c += 1) {
-        const span = range(box, c);
-        if (span > widest && box.length > 1) [pick, channel, widest] = [n, c, span];
-      }
-    });
-    if (pick < 0) break;
-    const box = boxes[pick].sort((a, b) => data[a + channel] - data[b + channel]);
-    boxes = [...boxes.slice(0, pick), box.slice(0, box.length >> 1), box.slice(box.length >> 1), ...boxes.slice(pick + 1)];
-  }
-  for (const box of boxes) {
-    const mean = [0, 0, 0];
-    for (const i of box) for (let c = 0; c < 3; c += 1) mean[c] += data[i + c];
-    for (const i of box) for (let c = 0; c < 3; c += 1) data[i + c] = Math.round(mean[c] / box.length);
-  }
-  ctx.putImageData(image, 0, 0);
-}
-
-/**
- * Sizes the canvas on screen to the largest whole multiple of its internal size that fits its
- * parent (a fraction when even 1x does not fit) and keeps pixels hard. Returns the teardown.
- */
-export function fitIntegerScale(canvas: HTMLCanvasElement): () => void {
-  canvas.style.imageRendering = "pixelated";
-  const parent = canvas.parentElement;
-  if (!parent) return () => {};
-  const fit = () => {
-    const ratio = Math.min(parent.clientWidth / canvas.width, parent.clientHeight / canvas.height);
-    const scale = ratio >= 1 ? Math.floor(ratio) : ratio;
-    canvas.style.width = `${canvas.width * scale}px`;
-    canvas.style.height = `${canvas.height * scale}px`;
-  };
-  const observer = new ResizeObserver(fit);
-  observer.observe(parent);
-  fit();
-  return () => observer.disconnect();
 }
 
 type Direction = "up" | "down" | "left" | "right";
