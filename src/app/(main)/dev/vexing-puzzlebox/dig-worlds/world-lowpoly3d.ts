@@ -19,11 +19,13 @@
  *
  * Character: a rig character-kit.ts builds from the slot's own file in ./characters (the game's Spine art baked
  * into one sheet, each part lofted and hung on the skeleton's joints). It faces +Z with its feet at y = 0, and
- * the placeholder shovel (two boxes) hangs in the rig's grip socket. The page hands the file over as source, so a
- * slot whose file is missing or broken keeps only the shadow and every other slot is untouched.
+ * the shovel hangs in the rig's grip socket. The page hands the file over as source, so a slot whose file is
+ * missing or broken keeps only the shadow and every other slot is untouched.
  * The pose table has 8 rows a second (idle half as fast): idle 4, walk 4, dig 6 (the hit lands on the fourth),
  * found 2 looped for 1 s. The shown pose eases toward the table between its rows and across mode changes.
  * Position, turning and the camera move at the 60 Hz tick.
+ *
+ * Props: props.ts makes the shovel from its relic icon, a sheet baked at mount and one mesh.
  *
  * Where this leaves the research numbers, and why:
  *   - The character is a model, not a right-facing billboard sheet, so it has every facing and a walk cycle;
@@ -38,7 +40,8 @@
 import * as THREE from "three";
 import { cellAt, dig, isOpen } from "./core";
 import { buildRig, drawBody, loadActor, type Actor, type CharacterDef, type Pose, type Rig } from "./character-kit";
-import { createInput, cropTexture, makeCanvas, OVERGROWTH_CROPS, startLoop, type WorldContext } from "./shared";
+import { shovelModel } from "./props";
+import { createInput, cropTexture, makeCanvas, OVERGROWTH_CROPS, SHOVEL_SRC, startLoop, type WorldContext } from "./shared";
 
 /** Texels per unit, and the side of a terrain tile. */
 const TILE = 64;
@@ -218,6 +221,22 @@ export function mount(ctx: WorldContext): () => void {
     return map;
   };
   const lambert = (params: THREE.MeshLambertMaterialParameters) => track(new THREE.MeshLambertMaterial(params));
+  /** A baked sheet as a data texture, filtered as texture() does: it keeps the colours bled under its transparent texels, which a canvas would premultiply away. */
+  const sheetTexture = (sheet: ImageData) => {
+    const map = track(new THREE.DataTexture(sheet.data, sheet.width, sheet.height));
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.magFilter = THREE.LinearFilter;
+    map.minFilter = THREE.LinearMipmapLinearFilter;
+    map.generateMipmaps = true;
+    map.needsUpdate = true;
+    return map;
+  };
+  /** A baked sheet as a PNG data URL, for the page's list. */
+  const sheetUrl = (sheet: ImageData) => {
+    const canvas = makeCanvas(sheet.width, sheet.height);
+    canvas.getContext("2d")!.putImageData(sheet, 0, 0);
+    return canvas.toDataURL();
+  };
   const geometryOf = (buf: Buffers) => {
     const geometry = track(new THREE.BufferGeometry());
     geometry.setAttribute("position", new THREE.BufferAttribute(Float32Array.from(buf.pos), 3));
@@ -359,16 +378,17 @@ export function mount(ctx: WorldContext): () => void {
   };
   const holder = new THREE.Group();
   scene.add(holder);
-  // The shovel is a placeholder of two boxes. It hangs in the rig's grip socket: the origin is the grip, +z runs down the shaft to the blade.
+  // The shovel hangs in the rig's grip socket: the origin is the grip, +z runs down the shaft to the blade.
   const shovel = new THREE.Group();
-  part(shovel, new THREE.BoxGeometry(0.07, 0.07, 0.9), lambert({ color: "#8a6a3b" }), 0, 0, 0.2);
-  part(shovel, new THREE.BoxGeometry(0.28, 0.06, 0.3), lambert({ color: "#b9c0c7" }), 0, 0, 0.78);
+  const shovelBuilt = shovelModel(ctx.shovel);
+  part(shovel, shovelBuilt.geometry, lambert({ map: sheetTexture(shovelBuilt.sheet), alphaTest: 0.5, side: THREE.DoubleSide }), 0, 0, 0);
   let actor: Actor | null = null;
   let def: CharacterDef | undefined;
   let rig: Rig | null = null;
   let body: ReturnType<typeof drawBody> | null = null;
   let gone = false;
   ctx.onSheet({ key: "character", source: ctx.spine.textureUrls, baked: null });
+  ctx.onSheet({ key: "shovel", source: [SHOVEL_SRC], baked: sheetUrl(shovelBuilt.sheet) });
   // The slot's file arrives as source and runs outside the bundle: one that is missing or broken costs only this character its body.
   const settled = (async () => {
     actor = await loadActor(ctx.spine);
@@ -383,9 +403,7 @@ export function mount(ctx: WorldContext): () => void {
     rig = track(built);
     holder.add(rig.root);
     rig.shovel.add(shovel);
-    const sheet = makeCanvas(rig.sheet.width, rig.sheet.height);
-    sheet.getContext("2d")!.putImageData(rig.sheet, 0, 0);
-    ctx.onSheet({ key: "character", source: ctx.spine.textureUrls, baked: sheet.toDataURL() });
+    ctx.onSheet({ key: "character", source: ctx.spine.textureUrls, baked: sheetUrl(rig.sheet) });
   })().catch((reason: unknown) => console.warn(`dig world: ${ctx.slot} has no body`, reason));
   // shortcut: an opaque blob shadow (no blending allowed here); upgrade to a shadow map if the world gets real lighting.
   const shadow = part(land, new THREE.CircleGeometry(0.36, 32), track(new THREE.MeshBasicMaterial({ color: "#16220f" })), 0, 0, 0);

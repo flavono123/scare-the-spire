@@ -71,7 +71,8 @@ function DigStage({ relics, slot, seed, spine, character }: Omit<Props, "names">
           shovel,
           relicIcon,
           onChange: () => redraw((n) => n + 1),
-          onSheet: (entry) => setSheets((list) => [...list.filter((other) => other.key !== entry.key), entry]),
+          // A model keeps its row when its sheet arrives later, so the character's stays the first.
+          onSheet: (entry) => setSheets((list) => (list.some((other) => other.key === entry.key) ? list.map((other) => (other.key === entry.key ? entry : other)) : [...list, entry])),
         });
       })
       .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
