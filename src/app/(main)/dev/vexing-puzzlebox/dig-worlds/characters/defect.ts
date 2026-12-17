@@ -24,7 +24,8 @@ const defect: CharacterDef = {
     cowl: { bone: "torso_upper", parent: "torso", up: 90, slots: ["cowl 2", "cowl 1"], cell: 112, rings: 11 },
     // The eye must not repeat on the back of the head plate.
     head: { bone: "head", parent: "torso", slots: ["head", "eye", "eye shine"], cell: 72, rings: 8, paintBack: true },
-    // up: 90 where the bone lies across what it carries (the hoses, the feet): along it they would stand on end.
+    // up: 90 keeps a part as the pose shows it. The hoses need it: their bone lies across them, and along it
+    // they would stand on end.
     hose: { bone: "head_pipe_attach", parent: "head", up: 90, slots: ["pipe 2", "pipe 1"], cell: 36, rings: 5 },
     upperArmL: { bone: "arm_upper_l", parent: "torso", slots: ["l upper arm"], cell: 48, rings: 4 },
     forearmL: { bone: "arm_lower_l", parent: "upperArmL", slots: ["l lower arm"], cell: 44, rings: 4 },
@@ -70,12 +71,12 @@ const defect: CharacterDef = {
       cowl: { depth: 40, turn: [0, 0, -0.15] },
       // The hoses leave the back of the head: the sprite's sideways loop, turned a quarter to arc backward.
       hose: { at: [70, 153, 0], turn: [0, -Math.PI / 2, 0] },
-      // Elbows out, wrists back in, as the sprite holds its arms.
+      // Elbows out, as the sprite holds its arms, and the free wrist back in.
       upperArmL: { turn: [0.4, 0, 0] },
-      // The shovel arm is folded: arms this long, hanging, would run the shaft through the cowl and bury the blade.
-      forearmL: { turn: [0.1, 0, -2.23] },
       upperArmR: { turn: [-0.4, 0, 0] },
       forearmR: { turn: [0.25, 0, 0] },
+      // The shovel arm is folded: arms this long, hanging, would run the shaft through the cowl and bury the blade.
+      forearmL: { turn: [0.1, 0, -2.23] },
       // The sprite's perspective draws the near leg longer and lower. Level hips and a near foot tucked 100 up
       // its shin stand both feet on the ground.
       thighR: { at: [0, -8, 278] },
