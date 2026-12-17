@@ -17,7 +17,7 @@ type Vec2 = readonly [number, number];
 type Vec3 = readonly [number, number, number];
 /** A triangle's corner: its place, then its sheet px. */
 type Corner = readonly [number, number, number, number, number];
-type Triangle = readonly [group: number, a: Corner, b: Corner, c: Corner];
+type Triangle = readonly [group: number, a: Corner, b: Corner, c: Corner, flat?: boolean];
 
 export type PropModel = { geometry: THREE.BufferGeometry; sheet: ImageData };
 
@@ -127,24 +127,27 @@ function pack(sizes: readonly Vec2[], side: number): Vec2[] {
 
 /**
  * The model of a painted sheet and its triangles. Corners at one place in one group share a normal, so a group
- * shades smooth and two groups meet in a crease.
+ * shades smooth and two groups meet in a crease. A flat triangle keeps its own normal, a panel creased all round;
+ * the rest of its group still leans on it where they meet.
  */
 function modelOf(sheet: CanvasRenderingContext2D, triangles: readonly Triangle[]): PropModel {
   const { width, height } = sheet.canvas;
   const image = sheet.getImageData(0, 0, width, height);
   bleed(image);
   const sums = new Map<string, THREE.Vector3>();
-  const keys: string[] = [];
+  /** Per corner: the key of the normal it shares, or its triangle's own. */
+  const normals: (string | THREE.Vector3)[] = [];
   const position: number[] = [];
   const uv: number[] = [];
-  for (const [group, ...corners] of triangles) {
+  for (const [group, first, second, third, flat] of triangles) {
+    const corners = [first, second, third];
     const [a, b, c] = corners.map(([x, y, z]) => new THREE.Vector3(x, y, z));
     // Not normalized: a larger face weighs more.
     const normal = b.sub(a).cross(c.sub(a));
     for (const [x, y, z, u, v] of corners) {
       const key = `${group}:${[x, y, z].map((n) => Math.round(n * 1e4)).join()}`;
-      keys.push(key);
       sums.set(key, (sums.get(key) ?? new THREE.Vector3()).add(normal));
+      normals.push(flat ? normal : key);
       position.push(x, y, z);
       uv.push(u / width, v / height);
     }
@@ -152,7 +155,7 @@ function modelOf(sheet: CanvasRenderingContext2D, triangles: readonly Triangle[]
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
   geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(keys.flatMap((key) => sums.get(key)!.clone().normalize().toArray()), 3));
+  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals.flatMap((normal) => (typeof normal === "string" ? sums.get(normal)! : normal).clone().normalize().toArray()), 3));
   return { geometry, sheet: image };
 }
 
@@ -240,14 +243,15 @@ export function shovelModel(icon: HTMLImageElement): PropModel {
     for (let side = 0; side < 4; side += 1) quad(1, onShaft(ring, side), onShaft(ring, side + 1), onShaft(ring + 1, side + 1), onShaft(ring + 1, side));
   }
 
-  // Cutout cards along the shaft: the crescent guard flat with the blade, the D handle as two crossed cards.
-  const card = (group: number, cell: number, [u0, v0, u1, v1]: readonly number[], upright: boolean) => {
-    const at = (u: number, v: number) => corner(cell, u, v, upright ? 0 : v * unit, upright ? v * unit : 0);
-    quad(group, at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1));
+  // Cutout cards along the shaft, each crossed with a second one so none is ever a line: the crescent guard and the D handle.
+  const cards = (group: number, cell: number, [u0, v0, u1, v1]: readonly number[]) => {
+    for (const upright of [false, true]) {
+      const at = (u: number, v: number) => corner(cell, u, v, upright ? 0 : v * unit, upright ? v * unit : 0);
+      quad(group + Number(upright), at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1));
+    }
   };
-  card(2, SHAFT, [72, -24, 98, 24], false);
-  card(3, HANDLE, SHOVEL_CELLS[HANDLE], false);
-  card(4, HANDLE, SHOVEL_CELLS[HANDLE], true);
+  cards(2, SHAFT, [72, -24, 98, 24]);
+  cards(4, HANDLE, SHOVEL_CELLS[HANDLE]);
   return modelOf(sheet, triangles);
 }
 
@@ -277,11 +281,21 @@ const foot = (k: number) => around(FOOT, 0, k);
 const APEX: Vec3 = [0, APEX_Y, 0];
 /** Where a front roof panel ends beside the door, on the tent's right: on the plane of the apex, the side eave and the door's apex, where the icon has the eave's low corner. */
 const LOW: Vec3 = [1.07, 0.54, 0.69];
+/** The share of a back panel's eave its seam takes: as wide there as the icon draws a stitched seam with a little canvas beside it. */
+const SEAM = 0.13;
+/** The place a share t of the way along the eave from corner k to the next. */
+const alongEave = (k: number, t: number): Vec3 => {
+  const [x0, y0, z0] = eave(k);
+  const [x1, y1, z1] = eave(k + 1);
+  return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t];
+};
 /**
  * The corners the icon shows, as [place, icon px]: the apex P, the door's apex A, and on the left and the right the
  * eave beside the door (V) and at the side (S) with the foot of the wall under them (W, G). The px sit a little
- * inside the icon's outline. K is a stretch of plain canvas between the door and the right stripe, shaped as one
- * roof panel of the back; L is the plain part of the right wall under its hem, shaped as the wall under that panel.
+ * inside the icon's outline. For the back, which the icon does not show: J is the stitched seam that runs down
+ * from the apex right of the ridge, with the canvas beside it, shaped as the edge of a roof panel; K is a stretch
+ * of plain canvas between the door and the right stripe, shaped as the rest of that panel; L is the plain part of
+ * the right wall from just above its eave seam, shaped as the wall under the panel.
  */
 const TENT_CORNERS: Record<string, readonly [Vec3, Vec2]> = {
   P: [APEX, [130, 18]],
@@ -294,11 +308,14 @@ const TENT_CORNERS: Record<string, readonly [Vec3, Vec2]> = {
   SR: [eave(2), [241, 151]],
   WR: [foot(1), [178, 220]],
   GR: [foot(2), [236, 201]],
+  JP: [APEX, [129.4, 20]],
+  J1: [eave(2), [136.2, 66]],
+  J2: [alongEave(2, SEAM), [143.2, 65]],
   KP: [APEX, [128, 75]],
   K1: [eave(3), [164, 142]],
-  K2: [eave(2), [184, 142]],
-  L0: [eave(3), [203, 180]],
-  L1: [eave(2), [238, 172]],
+  K2: [alongEave(2, SEAM), [184, 142]],
+  L0: [eave(3), [203, 176.5]],
+  L1: [eave(2), [238, 170.5]],
   L2: [foot(2), [234, 202]],
   L3: [foot(3), [214, 224]],
 };
@@ -309,28 +326,34 @@ const TENT_CORNERS: Record<string, readonly [Vec3, Vec2]> = {
 const TENT_CELLS = {
   // The two front roof panels, each with its red stripe, joined along the ridge.
   roof: { fan: ["P", "SL", "VL", "A", "VR", "SR"], level: [1, 5] },
-  // A plain roof panel.
+  // A roof panel of the back in two parts: the seam along one edge (laid along it, it packs small), and plain canvas for the rest.
+  seam: { fan: ["JP", "J1", "J2"], level: [0, 1] },
   back: { fan: ["KP", "K1", "K2"], level: [1, 2] },
   // The door and the cheeks beside it: the dark inside (painted: three bands) in its pale frame, and the flaps folded back.
   front: { fan: ["A", "VL", "WL", "WR", "VR"], level: [2, 3] },
   // The walls under the front roof panels, as the icon has them.
   wallL: { fan: ["SL", "VL", "WL", "GL"], level: [0, 1] },
   wallR: { fan: ["SR", "GR", "WR", "VR"], level: [3, 0] },
-  // A plain wall panel.
+  // A plain wall panel, the eave seam along its top.
   skirt: { fan: ["L0", "L1", "L2", "L3"], level: [0, 1] },
 } as const;
 type TentCell = keyof typeof TENT_CELLS;
 /**
- * Faces as [smoothing group, cell, places of the cell's corners]; without places a cell stands where the icon
- * shows it. The icon does not show the back half: the plain roof panel and the plain wall panel go round it, each
- * wall next to its own mirror image.
+ * Faces as [smoothing group, cell, places of the cell's corners, flat]; without places a cell stands where the icon
+ * shows it. The icon does not show the back half: four flat roof panels go round it, a stitched seam down every
+ * edge between two panels (the last panel has one down both edges), over flat wall panels, each next to its own
+ * mirror image.
  */
-const TENT_FACES: readonly (readonly [number, TentCell, (readonly Vec3[])?])[] = [
+const TENT_FACES: readonly (readonly [number, TentCell, (readonly Vec3[])?, boolean?])[] = [
   [0, "roof"],
-  ...[2, 3, 4, 5].map((k) => [0, "back", [APEX, eave(k + 1), eave(k)]] as const),
+  ...[2, 3, 4, 5].flatMap((k) => [
+    [0, "seam", [APEX, eave(k), alongEave(k, SEAM)], true] as const,
+    [0, "back", [APEX, alongEave(k, k === 5 ? 1 - SEAM : 1), alongEave(k, SEAM)], true] as const,
+  ]),
+  [0, "seam", [APEX, eave(6), alongEave(5, 1 - SEAM)], true],
   [1, "wallL"],
   [1, "wallR"],
-  ...[2, 3, 4, 5].map((k) => [1, "skirt", [eave(k + (k % 2)), eave(k + 1 - (k % 2)), foot(k + 1 - (k % 2)), foot(k + (k % 2))]] as const),
+  ...[2, 3, 4, 5].map((k) => [1, "skirt", [eave(k + (k % 2)), eave(k + 1 - (k % 2)), foot(k + 1 - (k % 2)), foot(k + (k % 2))], true] as const),
   [2, "front"],
 ];
 
@@ -366,13 +389,13 @@ export function tentModel(icon: HTMLImageElement): PropModel {
 
   const inside = new THREE.Vector3(0, EAVE_Y / 2, 0);
   const triangles: Triangle[] = [];
-  for (const [group, name, stands = TENT_CELLS[name].fan.map((corner) => TENT_CORNERS[corner][0])] of TENT_FACES) {
+  for (const [group, name, stands = TENT_CELLS[name].fan.map((corner) => TENT_CORNERS[corner][0]), flat] of TENT_FACES) {
     for (let n = 1; n + 1 < stands.length; n += 1) {
       const [a, b, c] = [0, n, n + 1].map((k): Corner => [...stands[k], ...cells[name][k]]);
       // Wound to face away from the tent's inside, whichever way the panel was mirrored.
       const [pa, pb, pc] = [a, b, c].map(([x, y, z]) => new THREE.Vector3(x, y, z));
       const out = pb.clone().sub(pa).cross(pc.clone().sub(pa)).dot(pa.add(pb).add(pc).divideScalar(3).sub(inside)) > 0;
-      triangles.push(out ? [group, a, b, c] : [group, a, c, b]);
+      triangles.push(out ? [group, a, b, c, flat] : [group, a, c, b, flat]);
     }
   }
   const model = modelOf(sheet, triangles);
