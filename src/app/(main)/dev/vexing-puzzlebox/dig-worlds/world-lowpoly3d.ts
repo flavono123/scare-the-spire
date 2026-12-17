@@ -17,20 +17,15 @@
  *   row 1: light soil 0..1 (partly dug tops, hole walls, plateau skirt), dark soil 0..1 (fully dug floors)
  * Stone (blocked cells, far ruin columns) and grass are separate 128x128 repeating textures (2 units).
  *
- * Digger model (an original placeholder, box/cylinder/sphere primitives, faces +Z,
- * feet at y = 0, about 1.6 units tall):
- *   root
- *   ├─ legA / legB   pivot at the hip (y 0.5): thigh box + boot box
- *   └─ upper         pivot at the hip, leans as one piece
- *      ├─ torso box, round head, two eye boxes
- *      ├─ hat: wide brim cylinder + crown cylinder + lamp box (unlit) + lamp point light
- *      ├─ armShovel  pivot at the shoulder: sleeve + hand, and the shovel (shaft + blade) on a wrist pivot
- *      └─ armFree    pivot at the shoulder: sleeve + hand
- * Poses are stepped at 8 fps (idle held twice as long): idle 4, walk 4, dig 6 (the hit lands on
- * the fourth), found 2 looped for 1 s. Position, turning and the camera move at the 60 Hz tick.
+ * Character: a rig character-kit.ts builds from the slot's own file in ./characters (the game's Spine art baked
+ * into one sheet, each part lofted and hung on the skeleton's joints). It faces +Z with its feet at y = 0, and
+ * the placeholder shovel (two boxes) hangs in the rig's grip socket. A slot without a file keeps only the shadow.
+ * The pose table has 8 rows a second (idle half as fast): idle 4, walk 4, dig 6 (the hit lands on the fourth),
+ * found 2 looped for 1 s. The shown pose eases toward the table between its rows and across mode changes.
+ * Position, turning and the camera move at the 60 Hz tick.
  *
  * Where this leaves the research numbers, and why:
- *   - The digger is a model, not a right-facing billboard sheet, so it has every facing and a walk cycle;
+ *   - The character is a model, not a right-facing billboard sheet, so it has every facing and a walk cycle;
  *     that also frees the camera to orbit (Q/E) instead of holding a fixed yaw.
  *   - Space digs the cell DIG_REACH ahead (outlined), not the one under the feet, where the body would hide it.
  *   - The field is the contract's 16x16, not 32x32.
@@ -38,10 +33,10 @@
  *     is past the fog, so fogged stone columns around the field stand in for the ruins.
  *   - The relic icon is one 256 px texture redrawn per find, not an atlas of all of them, and it follows the
  *     page rule (1 s above the head, then gone) instead of bobbing over the hole.
- *   - A point light on the hat lamp is added to the one sun plus ambient.
  */
 import * as THREE from "three";
 import { cellAt, dig, isOpen } from "./core";
+import { buildRig, drawBody, loadActor, type Actor, type CharacterDef, type Pose, type Rig } from "./character-kit";
 import { createInput, cropTexture, makeCanvas, OVERGROWTH_CROPS, startLoop, type WorldContext } from "./shared";
 
 /** Texels per unit, and the side of a terrain tile. */
@@ -91,8 +86,9 @@ const DIG_HIT_TICK = Math.ceil(3 * POSE_TICKS);
 const FOUND_TICKS = 60;
 
 type Mode = "idle" | "walk" | "dig" | "found";
-/** [legA, legB, armShovel, armFree, shovelPitch, lean, bob]: radians about X, bob in units. */
-type Pose = readonly [number, number, number, number, number, number, number];
+/** Share of the way to the table's pose the shown pose covers each tick. */
+const POSE_EASE = 0.35;
+/** Rows are [legA, legB, armShovel, armFree, shovelPitch, lean, bob]: radians about X, bob in units. A character file says which joints the channels turn. */
 const CARRY = -2.07;
 const POSES: Record<Mode, readonly Pose[]> = {
   idle: [
@@ -120,6 +116,19 @@ const POSES: Record<Mode, readonly Pose[]> = {
     [0.2, -0.2, -2.9, -2.9, -Math.PI / 2, -0.14, 0.1],
   ],
 };
+
+/** The pose table between its rows: looping modes wrap, a dig holds its last row. */
+function poseAt(mode: Mode, ticks: number): Pose {
+  const rows = POSES[mode];
+  const at = ticks / (mode === "idle" ? POSE_TICKS * 2 : POSE_TICKS);
+  const row = (n: number) => rows[mode === "dig" ? Math.min(n, rows.length - 1) : n % rows.length];
+  const from = row(Math.floor(at));
+  const to = row(Math.floor(at) + 1);
+  return from.map((value, channel) => value + (to[channel] - value) * (at % 1)) as unknown as Pose;
+}
+
+/** Dev handle of capture scripts: the game frozen on a pose ("ref" is the sprite's own) and a view. */
+type Staged = { mode?: Mode | "ref"; tick?: number; heading?: number; side?: boolean };
 
 /** Colour grade in place: pull saturation toward grey, then multiply the channels. */
 function grade(canvas: HTMLCanvasElement, [saturation, ...tint]: readonly number[]): void {
@@ -170,7 +179,7 @@ const SIDES = [
 ] as const;
 
 export function mount(ctx: WorldContext): () => void {
-  const { state, look } = ctx;
+  const { state } = ctx;
   const disposables: { dispose: () => void }[] = [];
   const track = <T extends { dispose: () => void }>(item: T): T => {
     disposables.push(item);
@@ -196,6 +205,9 @@ export function mount(ctx: WorldContext): () => void {
   // draw() fits the drawing buffer and this aspect to the canvas whenever its shown size changes.
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.5, 80);
   let fitted = "";
+  // Everything but the character, so a staged side view can show the character alone.
+  const land = new THREE.Group();
+  scene.add(land);
 
   /** Filters stay three's defaults: Linear magnification, LinearMipmapLinear minification, generated mipmaps. */
   const texture = (canvas: HTMLCanvasElement, repeat = false) => {
@@ -286,7 +298,7 @@ export function mount(ctx: WorldContext): () => void {
     for (const name of ["position", "normal", "uv"]) terrainGeometry.attributes[name].needsUpdate = true;
   };
   rebuildTerrain();
-  scene.add(new THREE.Mesh(terrainGeometry, lambert({ map: texture(atlas) })));
+  land.add(new THREE.Mesh(terrainGeometry, lambert({ map: texture(atlas) })));
 
   // --- Static stone: blocked cells inside the field, ruin stubs and columns around it. The texture spans 2 units.
   const stoneCanvas = cropTexture(ctx.overgrowth, OVERGROWTH_CROPS.stone[0], TILE * 2, { mirror: true, level: true });
@@ -324,7 +336,7 @@ export function mount(ctx: WorldContext): () => void {
     const z = Math.round(centerZ + Math.cos(angle) * ring);
     stoneBox(x - 1, z - 1, x + 1, z + 1, 5 + (n % 4));
   }
-  scene.add(new THREE.Mesh(geometryOf(stone), lambert({ map: texture(stoneCanvas, true) })));
+  land.add(new THREE.Mesh(geometryOf(stone), lambert({ map: texture(stoneCanvas, true) })));
 
   // --- Grass plane around the plateau.
   const grassCanvas = cropTexture(ctx.overgrowth, GRASS_CROP, TILE * 2, { mirror: true });
@@ -335,67 +347,53 @@ export function mount(ctx: WorldContext): () => void {
   const grass = new THREE.Mesh(track(new THREE.PlaneGeometry(GRASS_SIZE, GRASS_SIZE)), lambert({ map: grassMap }));
   grass.rotation.x = -Math.PI / 2;
   grass.position.set(centerX, GROUND_Y, centerZ);
-  scene.add(grass);
+  land.add(grass);
 
-  // --- Digger model.
-  const flatMaterials = new Map<string, THREE.MeshLambertMaterial>();
-  const flat = (color: string) => {
-    if (!flatMaterials.has(color)) flatMaterials.set(color, lambert({ color }));
-    return flatMaterials.get(color)!;
-  };
+  // --- Character.
   const part = (parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => {
     const mesh = new THREE.Mesh(track(geometry), material);
     mesh.position.set(x, y, z);
     parent.add(mesh);
     return mesh;
   };
-  const pivot = (parent: THREE.Object3D, x: number, y: number, z: number) => {
-    const group = new THREE.Group();
-    group.position.set(x, y, z);
-    parent.add(group);
-    return group;
-  };
-  const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
-  const digger = pivot(scene, 0, 0, 0);
-  const legs = [0.13, -0.13].map((x) => {
-    const leg = pivot(digger, x, 0.5, 0);
-    part(leg, box(0.2, 0.32, 0.22), flat(look.bodyDark), 0, -0.16, 0);
-    part(leg, box(0.22, 0.2, 0.3), flat(look.boots), 0, -0.4, 0.03);
-    return leg;
-  });
-  const upper = pivot(digger, 0, 0.5, 0);
-  part(upper, box(0.52, 0.5, 0.34), flat(look.body), 0, 0.25, 0);
-  part(upper, new THREE.SphereGeometry(0.24, 8, 5), flat(look.skin), 0, 0.7, 0);
-  for (const x of [0.09, -0.09]) part(upper, box(0.05, 0.07, 0.04), flat(look.outline), x, 0.72, 0.22);
-  part(upper, new THREE.CylinderGeometry(0.42, 0.42, 0.05, 8), flat(look.hat), 0, 0.88, 0);
-  part(upper, new THREE.CylinderGeometry(0.19, 0.24, 0.2, 8), flat(look.hat), 0, 1, 0);
-  const lampMaterial = track(new THREE.MeshBasicMaterial({ color: "#ffe9a0", fog: false }));
-  part(upper, box(0.13, 0.11, 0.08), lampMaterial, 0, 0.99, 0.24);
-  const lamp = new THREE.PointLight(0xffd890, 3, 5, 1.5);
-  lamp.position.set(0, 0.9, 0.9);
-  upper.add(lamp);
-  const arms = [0.33, -0.33].map((x) => {
-    const arm = pivot(upper, x, 0.45, 0);
-    part(arm, box(0.15, 0.3, 0.15), flat(look.bodyDark), 0, -0.15, 0);
-    part(arm, box(0.13, 0.12, 0.13), flat(look.skin), 0, -0.36, 0);
-    return arm;
-  });
-  const shovel = pivot(arms[0], 0, -0.36, 0);
-  part(shovel, box(0.07, 0.07, 0.9), flat(look.handle), 0, 0, 0.2);
-  part(shovel, box(0.28, 0.06, 0.3), flat(look.blade), 0, 0, 0.78);
+  const holder = new THREE.Group();
+  scene.add(holder);
+  // The shovel is a placeholder of two boxes. It hangs in the rig's grip socket: the origin is the grip, +z runs down the shaft to the blade.
+  const shovel = new THREE.Group();
+  part(shovel, new THREE.BoxGeometry(0.07, 0.07, 0.9), lambert({ color: "#8a6a3b" }), 0, 0, 0.2);
+  part(shovel, new THREE.BoxGeometry(0.28, 0.06, 0.3), lambert({ color: "#b9c0c7" }), 0, 0, 0.78);
+  let actor: Actor | null = null;
+  let def: CharacterDef | undefined;
+  let rig: Rig | null = null;
+  let body: ReturnType<typeof drawBody> | null = null;
+  let gone = false;
+  ctx.onSheet({ key: "character", source: ctx.spine.textureUrls, baked: null });
+  // The slot's file loads on its own: one that is missing or broken costs only this character its body.
+  const settled = (async () => {
+    actor = await loadActor(ctx.spine);
+    def = ((await import(`./characters/${ctx.slot.toLowerCase()}`)) as { default: CharacterDef }).default;
+    const built = buildRig(actor, def);
+    if (gone) return built.dispose();
+    rig = track(built);
+    holder.add(rig.root);
+    rig.shovel.add(shovel);
+    const sheet = makeCanvas(rig.sheet.width, rig.sheet.height);
+    sheet.getContext("2d")!.putImageData(rig.sheet, 0, 0);
+    ctx.onSheet({ key: "character", source: ctx.spine.textureUrls, baked: sheet.toDataURL() });
+  })().catch((reason: unknown) => console.warn(`dig world: ${ctx.slot} has no body`, reason));
   // shortcut: an opaque blob shadow (no blending allowed here); upgrade to a shadow map if the world gets real lighting.
-  const shadow = part(scene, new THREE.CircleGeometry(0.36, 8), track(new THREE.MeshBasicMaterial({ color: "#16220f" })), 0, 0, 0);
+  const shadow = part(land, new THREE.CircleGeometry(0.36, 32), track(new THREE.MeshBasicMaterial({ color: "#16220f" })), 0, 0, 0);
   shadow.rotation.x = -Math.PI / 2;
 
   // --- Dig cursor (the cell Space will hit) and the found relic quad.
   // A four-sided ring is a square frame (0.82 to 0.9 of the cell): a line would stay one pixel wide at any resolution.
-  const cursor = part(scene, new THREE.RingGeometry(0.41 * Math.SQRT2, 0.45 * Math.SQRT2, 4, 1, Math.PI / 4), track(new THREE.MeshBasicMaterial({ color: "#ffe9a0", fog: false })), 0, 0, 0);
+  const cursor = part(land, new THREE.RingGeometry(0.41 * Math.SQRT2, 0.45 * Math.SQRT2, 4, 1, Math.PI / 4), track(new THREE.MeshBasicMaterial({ color: "#ffe9a0", fog: false })), 0, 0, 0);
   cursor.rotation.x = -Math.PI / 2;
   const iconCanvas = makeCanvas(ICON, ICON);
   const iconMap = texture(iconCanvas);
   // shortcut: one icon texture redrawn per find (only one relic shows at a time); bake an atlas if relics ever stay in the world.
   const iconMaterial = track(new THREE.MeshBasicMaterial({ map: iconMap, alphaTest: 0.5, side: THREE.DoubleSide, fog: false }));
-  const icon = part(scene, new THREE.PlaneGeometry(1, 1), iconMaterial, 0, 0, 0);
+  const icon = part(land, new THREE.PlaneGeometry(1, 1), iconMaterial, 0, 0, 0);
   icon.visible = false;
 
   // --- Simulation.
@@ -409,6 +407,23 @@ export function mount(ctx: WorldContext): () => void {
   const cameraTarget = new THREE.Vector3(px, 0.9, pz);
   let mode: Mode = "idle";
   let modeTicks = 0;
+  const pose = [...POSES.idle[0]];
+  let staged: Staged | null = null;
+  const side = new THREE.OrthographicCamera();
+  const handle = {
+    /** Freezes the game on a pose and a view; null resumes it. A side view shows the character alone from where the sprite is seen, framed like body(). */
+    stage: (next: Staged | null) => {
+      staged = next;
+    },
+    /** The character's slots drawn as one lump at the reference pose, as a PNG data URL. */
+    body: async () => {
+      await settled;
+      if (actor) body ??= drawBody(actor, def);
+      return body?.canvas.toDataURL() ?? null;
+    },
+    built: () => settled.then(() => (rig ? { triangles: rig.triangles } : null)),
+  };
+  Object.assign(window, { __dig: handle });
   let targetX = 0;
   let targetY = 0;
   let foundRelic: string | null = null;
@@ -425,6 +440,7 @@ export function mount(ctx: WorldContext): () => void {
   const canDig = (x: number, y: number) => cellAt(state, x, y)?.blocked === false && !isOpen(state, x, y);
 
   const tick = () => {
+    if (staged) return;
     if (input.codeHeld("KeyQ")) cameraYaw -= ORBIT_PER_TICK;
     if (input.codeHeld("KeyE")) cameraYaw += ORBIT_PER_TICK;
     modeTicks += 1;
@@ -461,24 +477,21 @@ export function mount(ctx: WorldContext): () => void {
     }
     const turn = Math.atan2(Math.sin(heading - modelYaw), Math.cos(heading - modelYaw));
     modelYaw += turn * 0.3;
+    poseAt(mode, modeTicks).forEach((value, channel) => {
+      pose[channel] += (value - pose[channel]) * POSE_EASE;
+    });
     footY += (cellHeight(Math.floor(px), Math.floor(pz)) - footY) * 0.3;
     cameraTarget.x += (px - cameraTarget.x) * 0.15;
     cameraTarget.z += (pz - cameraTarget.z) * 0.15;
   };
 
   const draw = () => {
-    const frames = POSES[mode];
-    const [legA, legB, armShovel, armFree, shovelPitch, lean, bob] = frames[Math.floor(modeTicks / (mode === "idle" ? POSE_TICKS * 2 : POSE_TICKS)) % frames.length];
-    digger.position.set(px, footY + bob, pz);
-    digger.rotation.y = modelYaw;
-    legs[0].rotation.x = legA;
-    legs[1].rotation.x = legB;
-    upper.rotation.x = lean;
-    arms[0].rotation.x = armShovel;
-    arms[1].rotation.x = armFree;
-    arms[0].rotation.z = mode === "found" ? 0.4 : 0;
-    arms[1].rotation.z = mode === "found" ? -0.4 : 0;
-    shovel.rotation.x = shovelPitch - armShovel;
+    holder.position.set(px, footY, pz);
+    holder.rotation.y = staged ? staged.heading ?? 0 : modelYaw;
+    if (!staged) rig?.apply(pose as unknown as Pose, mode, modeTicks / 60);
+    else rig?.apply(staged.mode === "ref" ? null : poseAt(staged.mode ?? "idle", staged.tick ?? 0), staged.mode, (staged.tick ?? 0) / 60);
+    land.visible = !staged?.side;
+    shovel.visible = staged?.mode !== "ref";
     shadow.position.set(px, footY + 0.03, pz);
 
     cursor.visible = mode !== "found" && canDig(targetX, targetY);
@@ -524,13 +537,30 @@ export function mount(ctx: WorldContext): () => void {
       cameraTarget.z + Math.cos(cameraYaw) * flatDistance,
     );
     camera.lookAt(cameraTarget);
-    renderer.render(scene, camera);
+    if (staged?.side && actor && rig) {
+      // The rectangle body() draws, seen from where the sprite's viewer stands: -x of a side view, +z of a front view.
+      const [x, y, width, height] = (body ??= drawBody(actor, def)).rect;
+      const half = (height * rig.unit) / 2;
+      const across = (x + width / 2) * rig.unit;
+      const front = def?.view === "front";
+      side.left = (-half * clientWidth) / clientHeight;
+      side.right = -side.left;
+      side.top = half;
+      side.bottom = -half;
+      side.far = 20;
+      side.updateProjectionMatrix();
+      side.position.set(px + (front ? across : -10), footY + (y + height / 2) * rig.unit, pz + (front ? 10 : across));
+      side.lookAt(px + (front ? across : 0), side.position.y, pz + (front ? 0 : across));
+    }
+    renderer.render(scene, staged?.side ? side : camera);
   };
 
   const stopLoop = startLoop(tick, draw);
   return () => {
     stopLoop();
     input.dispose();
+    gone = true;
+    Reflect.deleteProperty(window, "__dig");
     for (const item of disposables) item.dispose();
     // The page can mount again on this same canvas (Fast Refresh): hand the context back in its default state.
     renderer.resetState();

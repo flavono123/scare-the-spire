@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { notFound } from "next/navigation";
 import { CHARACTER_SLOTS, type CharacterSlot, type DigRelic, type RelicRarity } from "./core";
+import type { SpineArt } from "./shared";
 
 export const metadata = {
   title: "삽질 월드 — DEV",
@@ -14,6 +15,8 @@ const RARITIES: Record<string, RelicRarity> = { "Common Relic": "Common", "Uncom
 
 type RawRelic = { id: string; name: string; rarity: string; pool: string };
 type RawCharacter = { id: string; name: string };
+/** The merchant room's manifest lists each character's sharpest atlas with the combat skeleton it dresses. */
+type MerchantManifest = { spine: { characters: Record<CharacterSlot, SpineArt> } };
 
 async function readData<T>(file: string): Promise<T> {
   return JSON.parse(await readFile(path.join(process.cwd(), "data/sts2", file), "utf8")) as T;
@@ -26,11 +29,12 @@ export default async function DevDigWorldsPage({
 }) {
   // DEV_TOOLS_BUILD is inlined at build time, so production builds drop this branch.
   if (process.env.DEV_TOOLS_BUILD === "1") {
-    const [{ default: DigWorldsDevPage }, eng, kor, characters, { char, seed }] = await Promise.all([
+    const [{ default: DigWorldsDevPage }, eng, kor, characters, merchant, { char, seed }] = await Promise.all([
       import("./dig-worlds-dev-page"),
       readData<RawRelic[]>("eng/relics.json"),
       readData<RawRelic[]>("kor/relics.json"),
       readData<RawCharacter[]>("kor/characters.json"),
+      readData<MerchantManifest>("blitz-merchant.json"),
       searchParams,
     ]);
     const korName = new Map(kor.map((relic) => [relic.id, relic.name]));
@@ -42,7 +46,8 @@ export default async function DevDigWorldsPage({
     });
     const names = Object.fromEntries(characters.map((character) => [character.id, character.name])) as Record<CharacterSlot, string>;
     const slot = CHARACTER_SLOTS.find((id) => id === char) ?? "IRONCLAD";
-    return <DigWorldsDevPage relics={relics} names={names} slot={slot} seed={Number(seed) || 1} />;
+    const { atlasUrl, binaryUrl, textureUrls } = merchant.spine.characters[slot];
+    return <DigWorldsDevPage relics={relics} names={names} slot={slot} seed={Number(seed) || 1} spine={{ atlasUrl, binaryUrl, textureUrls }} />;
   }
   notFound();
 }

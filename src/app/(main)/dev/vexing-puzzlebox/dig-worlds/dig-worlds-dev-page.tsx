@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { buriedCount, CHARACTER_SLOTS, createDigState, SLOT_COLORS, type CharacterSlot, type DigRelic } from "./core";
-import { diggerLook, loadImage, OVERGROWTH_SRC, SHOVEL_SRC } from "./shared";
+import { loadImage, OVERGROWTH_SRC, SHOVEL_SRC, type SheetEntry, type SpineArt } from "./shared";
 
-type Props = { relics: DigRelic[]; names: Record<CharacterSlot, string>; slot: CharacterSlot; seed: number };
+type Props = { relics: DigRelic[]; names: Record<CharacterSlot, string>; slot: CharacterSlot; seed: number; spine: SpineArt };
 
-export default function DigWorldsDevPage({ relics, names, slot, seed }: Props) {
+export default function DigWorldsDevPage({ relics, names, slot, seed, spine }: Props) {
   const href = (next: { slot?: CharacterSlot; seed?: number }) => `?char=${next.slot ?? slot}&seed=${next.seed ?? seed}`;
   const tab = "rounded border px-3 py-1 text-sm";
   return (
@@ -29,16 +29,17 @@ export default function DigWorldsDevPage({ relics, names, slot, seed }: Props) {
           새 땅
         </Link>
       </nav>
-      <DigStage key={`${slot}:${seed}`} relics={relics} slot={slot} seed={seed} />
+      <DigStage key={`${slot}:${seed}`} relics={relics} slot={slot} seed={seed} spine={spine} />
     </main>
   );
 }
 
-function DigStage({ relics, slot, seed }: { relics: DigRelic[]; slot: CharacterSlot; seed: number }) {
+function DigStage({ relics, slot, seed, spine }: Omit<Props, "names">) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [state] = useState(() => createDigState({ seed, slot, relics }));
   const [, redraw] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [sheets, setSheets] = useState<SheetEntry[]>([]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -64,11 +65,12 @@ function DigStage({ relics, slot, seed }: { relics: DigRelic[]; slot: CharacterS
           canvas,
           state,
           slot,
-          look: diggerLook(slot),
+          spine,
           overgrowth,
           shovel,
           relicIcon,
           onChange: () => redraw((n) => n + 1),
+          onSheet: (entry) => setSheets((list) => [...list.filter((other) => other.key !== entry.key), entry]),
         });
       })
       .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
@@ -76,7 +78,7 @@ function DigStage({ relics, slot, seed }: { relics: DigRelic[]; slot: CharacterS
       cancelled = true;
       dispose?.();
     };
-  }, [relics, slot, state]);
+  }, [relics, slot, spine, state]);
 
   const byId = new Map(relics.map((relic) => [relic.id, relic]));
   return (
@@ -93,6 +95,25 @@ function DigStage({ relics, slot, seed }: { relics: DigRelic[]; slot: CharacterS
         {state.found.map((id) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={id} src={byId.get(id)?.icon} alt={byId.get(id)?.name ?? id} title={byId.get(id)?.name ?? id} className="h-10 w-10 object-contain" />
+        ))}
+      </div>
+      {/* Each model's original sheets beside the dig sheet baked from them, texel for texel. */}
+      <div className="mt-6 grid grid-cols-2 items-start gap-3 text-sm text-zinc-400">
+        <h2>원본 시트</h2>
+        <h2>삽질 월드 시트</h2>
+        {sheets.map((sheet) => (
+          <div key={sheet.key} data-dig-sheet={sheet.key} className="col-span-2 grid grid-cols-subgrid">
+            <div className="flex flex-col items-start gap-2 bg-zinc-600 p-2">
+              {sheet.source.map((src) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={src} src={src} alt="" className="max-w-full" />
+              ))}
+            </div>
+            <div className="bg-zinc-600 p-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {sheet.baked ? <img src={sheet.baked} alt="" className="w-full max-w-lg [image-rendering:pixelated]" /> : null}
+            </div>
+          </div>
         ))}
       </div>
     </section>

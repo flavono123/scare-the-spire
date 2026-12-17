@@ -1,5 +1,5 @@
 /** Browser helpers of the dig world: the mount context, art loading, texture crops, input. */
-import { SLOT_COLORS, type CharacterSlot, type DigState } from "./core";
+import type { CharacterSlot, DigState } from "./core";
 
 export const OVERGROWTH_SRC = "/images/sts2/encounter-scenes/overgrowth-a.webp";
 export const SHOVEL_SRC = "/images/sts2/relics/shovel.webp";
@@ -15,37 +15,18 @@ export const OVERGROWTH_CROPS = {
   stone: [[120, 220, 160]],
 } as const satisfies Record<string, readonly (readonly [number, number, number])[]>;
 
-/** Colors of the placeholder digger; the world builds its box model from these. */
-type DiggerLook = {
-  body: string;
-  bodyDark: string;
-  hat: string;
-  skin: string;
-  boots: string;
-  handle: string;
-  blade: string;
-  outline: string;
+/** A character's Spine source art, as data/sts2/blitz-merchant.json lists it: the combat skeleton wearing the merchant-room atlas. */
+export type SpineArt = { atlasUrl: string; binaryUrl: string; textureUrls: string[] };
+
+/** One row under the stage: the original sheets a model was made from, beside the dig sheet baked from them. */
+export type SheetEntry = {
+  /** A later entry with the same key replaces this one. */
+  key: string;
+  /** Image URLs of the original sheets. */
+  source: string[];
+  /** Data URL of the baked sheet, or null while there is none. */
+  baked: string | null;
 };
-
-function shadeHex(hex: string, factor: number): string {
-  const value = parseInt(hex.slice(1), 16);
-  const channel = (shift: number) => Math.max(0, Math.min(255, Math.round(((value >> shift) & 255) * factor)));
-  return `#${((channel(16) << 16) | (channel(8) << 8) | channel(0)).toString(16).padStart(6, "0")}`;
-}
-
-export function diggerLook(slot: CharacterSlot): DiggerLook {
-  const body = SLOT_COLORS[slot];
-  return {
-    body,
-    bodyDark: shadeHex(body, 0.68),
-    hat: shadeHex(body, 0.45),
-    skin: "#e8c9a0",
-    boots: "#2b2420",
-    handle: "#8a6a3b",
-    blade: "#b9c0c7",
-    outline: "#15120f",
-  };
-}
 
 export type WorldContext = {
   /** A fresh canvas. The world sets its internal size and takes its webgl context. */
@@ -53,13 +34,15 @@ export type WorldContext = {
   /** Mutable game state; change it only through dig() from core. */
   state: DigState;
   slot: CharacterSlot;
-  look: DiggerLook;
+  spine: SpineArt;
   overgrowth: HTMLImageElement;
   shovel: HTMLImageElement;
   /** A relic's 256px icon, or null while it is still loading. */
   relicIcon: (id: string) => HTMLImageElement | null;
   /** Call after every dig() that returned a result, so the HUD redraws. */
   onChange: () => void;
+  /** Lists a model's sheets under the stage. */
+  onSheet: (entry: SheetEntry) => void;
 };
 
 export function loadImage(src: string): Promise<HTMLImageElement> {
