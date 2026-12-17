@@ -47,7 +47,9 @@ const defect: CharacterDef = {
     // The feet take the leg's swing back out: wide and flat, they stay level and the robot stomps.
     legA: { thighL: 0.8, shinL: [0, 0.7], footL: [-0.8, -1.5] },
     legB: { thighR: 0.8, shinR: [0, 0.7], footR: [-0.8, -1.5] },
-    armShovel: { upperArmL: 1, forearmL: [0.25, 0] },
+    // The shovel elbow starts folded (see place) and opens as the arm rises: the hand carries the shovel at the
+    // shoulder, strikes from chest height so the blade lands on the ground, and is straight when held up high.
+    armShovel: { upperArmL: 1, forearmL: [-0.76, 0] },
     armFree: { upperArmR: 1, forearmR: [0.25, 0] },
     // The orb leans on the hips and carries everything above it.
     lean: { orb: 1 },
@@ -70,7 +72,8 @@ const defect: CharacterDef = {
       hose: { at: [70, 153, 0], turn: [0, -Math.PI / 2, 0] },
       // Elbows out, wrists back in, as the sprite holds its arms.
       upperArmL: { turn: [0.4, 0, 0] },
-      forearmL: { turn: [-0.25, 0, 0] },
+      // The shovel arm is folded: arms this long, hanging, would run the shaft through the cowl and bury the blade.
+      forearmL: { turn: [0.1, 0, -2.23] },
       upperArmR: { turn: [-0.4, 0, 0] },
       forearmR: { turn: [0.25, 0, 0] },
       // The sprite's perspective draws the near leg longer and lower. Level hips and a near foot tucked 100 up
@@ -100,11 +103,6 @@ const defect: CharacterDef = {
       cape.material = cape.material.clone();
       cape.material.vertexColors = true;
     }
-    // Arms this long would bury the blade. The harder the body leans into a dig, the more the shovel elbow bends,
-    // so the hand stays as high above the ground as the shaft is long.
-    return ({ pose }) => {
-      parts.forearmL.rotation.z -= 3 * Math.max(0, pose[5]);
-    };
   },
 };
 
