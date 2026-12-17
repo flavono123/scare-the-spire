@@ -3,6 +3,7 @@ import type { CharacterSlot, DigState } from "./core";
 
 export const OVERGROWTH_SRC = "/images/sts2/encounter-scenes/overgrowth-a.webp";
 export const SHOVEL_SRC = "/images/sts2/relics/shovel.webp";
+export const TENT_SRC = "/images/sts2/relics/miniature_tent.webp";
 
 /** Square crops of overgrowth-a.webp (2048x960) as [x, y, size], measured on the image. */
 export const OVERGROWTH_CROPS = {
@@ -38,7 +39,9 @@ export type WorldContext = {
   /** The slot's file in ./characters as the source of a browser module; it throws when the file is missing or broken. */
   character: string;
   overgrowth: HTMLImageElement;
+  /** The relic icons the props are made from. */
   shovel: HTMLImageElement;
+  tent: HTMLImageElement;
   /** A relic's 256px icon, or null while it is still loading. */
   relicIcon: (id: string) => HTMLImageElement | null;
   /** Call after every dig() that returned a result, so the HUD redraws. */

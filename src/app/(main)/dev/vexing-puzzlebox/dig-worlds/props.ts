@@ -1,10 +1,10 @@
 /**
- * Props of the dig world: the shovel, made from its relic icon the way character-kit.ts makes a character from
- * Spine art. The art rule is .codex/skills/painted-lowpoly/SKILL.md.
+ * Props of the dig world: the shovel and the tent, each made from its relic icon the way character-kit.ts makes a
+ * character from Spine art. The art rule is .codex/skills/painted-lowpoly/SKILL.md.
  *
  *   source  the relic's icon as the site serves it (256 px)
- *   sheet   baked at mount: regions of the icon redrawn into cells (the shovel straightened along its shaft), each
- *           with 2 px clear around it
+ *   sheet   baked at mount: regions of the icon redrawn into cells (the shovel straightened along its shaft, the
+ *           tent's faces unfolded flat), each with 2 px clear around it
  *   model   one geometry wearing the sheet; the world gives it the texture and the material
  *
  * A sheet is ImageData for a data texture: the colours bled under its transparent texels survive there, and a
@@ -14,6 +14,7 @@ import * as THREE from "three";
 import { makeCanvas } from "./shared";
 
 type Vec2 = readonly [number, number];
+type Vec3 = readonly [number, number, number];
 /** A triangle's corner: its place, then its sheet px. */
 type Corner = readonly [number, number, number, number, number];
 type Triangle = readonly [group: number, a: Corner, b: Corner, c: Corner];
@@ -105,7 +106,7 @@ function bleed({ data, width, height }: ImageData, reach = 8): void {
   }
 }
 
-/** Skyline packing as character-kit.ts packs its cells, but largest first: where each [width, height] lands in a square sheet, PAD clear around it. */
+/** Skyline packing as character-kit.ts packs its cells, but largest first (the tent's roof is a wide fan, not a tall one): where each [width, height] lands in a square sheet, PAD clear around it. */
 function pack(sizes: readonly Vec2[], side: number): Vec2[] {
   const skyline = new Int16Array(side);
   const places: Vec2[] = [];
@@ -248,4 +249,133 @@ export function shovelModel(icon: HTMLImageElement): PropModel {
   card(3, HANDLE, SHOVEL_CELLS[HANDLE], false);
   card(4, HANDLE, SHOVEL_CELLS[HANDLE], true);
   return modelOf(sheet, triangles);
+}
+
+// --- Tent.
+
+const TENT_SHEET = 256;
+/** Sheet px per world unit (the terrain has 64). */
+const TENT_TEXELS = 56;
+/**
+ * The icon read as a bell tent seen from the front, about 20 degrees up and a little from the right: an octagon
+ * whose front corner an upright door cuts off, under two flat roof panels that meet in a ridge from the tent's apex
+ * to the door's. Eave radius and height, apex height, the radius the wall narrows to on the ground, and the height
+ * of the door's apex.
+ */
+const EAVE = 1.4;
+const EAVE_Y = 0.65;
+const APEX_Y = 2.4;
+const FOOT = 1.16;
+const DOOR_Y = 1.78;
+/** The cut front leaves the octagon's middle this far behind the middle of the tent's footprint. */
+const TENT_BACK = 0.29;
+
+/** Corner k of the octagon at a radius and height: 0 is the front (+z), 2 the tent's right (+x). */
+const around = (radius: number, y: number, k: number): Vec3 => [radius * Math.sin((k * Math.PI) / 4), y, radius * Math.cos((k * Math.PI) / 4)];
+const eave = (k: number) => around(EAVE, EAVE_Y, k);
+const foot = (k: number) => around(FOOT, 0, k);
+const APEX: Vec3 = [0, APEX_Y, 0];
+/** Where a front roof panel ends beside the door, on the tent's right: on the plane of the apex, the side eave and the door's apex, where the icon has the eave's low corner. */
+const LOW: Vec3 = [1.07, 0.54, 0.69];
+/**
+ * The corners the icon shows, as [place, icon px]: the apex P, the door's apex A, and on the left and the right the
+ * eave beside the door (V) and at the side (S) with the foot of the wall under them (W, G). The px sit a little
+ * inside the icon's outline. K is a stretch of plain canvas between the door and the right stripe, shaped as one
+ * roof panel of the back; L is the plain part of the right wall under its hem, shaped as the wall under that panel.
+ */
+const TENT_CORNERS: Record<string, readonly [Vec3, Vec2]> = {
+  P: [APEX, [130, 18]],
+  A: [[0, DOOR_Y, foot(1)[2]], [115, 86]],
+  VL: [[-LOW[0], LOW[1], LOW[2]], [33, 175]],
+  SL: [eave(6), [20, 151]],
+  WL: [foot(7), [54, 218]],
+  GL: [foot(6), [21, 199]],
+  VR: [LOW, [200, 179]],
+  SR: [eave(2), [241, 151]],
+  WR: [foot(1), [178, 220]],
+  GR: [foot(2), [236, 201]],
+  KP: [APEX, [128, 75]],
+  K1: [eave(3), [164, 142]],
+  K2: [eave(2), [184, 142]],
+  L0: [eave(3), [203, 180]],
+  L1: [eave(2), [238, 172]],
+  L2: [foot(2), [234, 202]],
+  L3: [foot(3), [214, 224]],
+};
+/**
+ * Cells: fans of corners round the first one, unfolded flat. `level` names two corners the cell is turned to put
+ * side by side, left to right as the icon has them.
+ */
+const TENT_CELLS = {
+  // The two front roof panels, each with its red stripe, joined along the ridge.
+  roof: { fan: ["P", "SL", "VL", "A", "VR", "SR"], level: [1, 5] },
+  // A plain roof panel.
+  back: { fan: ["KP", "K1", "K2"], level: [1, 2] },
+  // The door and the cheeks beside it: the dark inside (painted: three bands) in its pale frame, and the flaps folded back.
+  front: { fan: ["A", "VL", "WL", "WR", "VR"], level: [2, 3] },
+  // The walls under the front roof panels, as the icon has them.
+  wallL: { fan: ["SL", "VL", "WL", "GL"], level: [0, 1] },
+  wallR: { fan: ["SR", "GR", "WR", "VR"], level: [3, 0] },
+  // A plain wall panel.
+  skirt: { fan: ["L0", "L1", "L2", "L3"], level: [0, 1] },
+} as const;
+type TentCell = keyof typeof TENT_CELLS;
+/**
+ * Faces as [smoothing group, cell, places of the cell's corners]; without places a cell stands where the icon
+ * shows it. The icon does not show the back half: the plain roof panel and the plain wall panel go round it, each
+ * wall next to its own mirror image.
+ */
+const TENT_FACES: readonly (readonly [number, TentCell, (readonly Vec3[])?])[] = [
+  [0, "roof"],
+  ...[2, 3, 4, 5].map((k) => [0, "back", [APEX, eave(k + 1), eave(k)]] as const),
+  [1, "wallL"],
+  [1, "wallR"],
+  ...[2, 3, 4, 5].map((k) => [1, "skirt", [eave(k + (k % 2)), eave(k + 1 - (k % 2)), foot(k + 1 - (k % 2)), foot(k + (k % 2))]] as const),
+  [2, "front"],
+];
+
+/** The tent, standing on y = 0 round the middle of its footprint with the door toward +z. The material is opaque and one-sided. */
+export function tentModel(icon: HTMLImageElement): PropModel {
+  const names = Object.keys(TENT_CELLS) as TentCell[];
+  const flats = names.map((name) => {
+    const { fan, level } = TENT_CELLS[name];
+    const [origin, ...rest] = fan.map((corner) => new THREE.Vector3(...TENT_CORNERS[corner][0]));
+    const [[x0, y0], [x1, y1], [x2, y2]] = fan.map((corner) => TENT_CORNERS[corner][1]);
+    // The fan opens the way the icon turns, so the sheet is not the icon's mirror image.
+    const turns = Math.sign((x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0));
+    let angle = 0;
+    const flat = rest.map((point, n) => {
+      if (n > 0) angle += turns * rest[n - 1].clone().sub(origin).angleTo(point.clone().sub(origin));
+      const reach = point.distanceTo(origin) * TENT_TEXELS;
+      return [reach * Math.cos(angle), reach * Math.sin(angle)];
+    });
+    flat.unshift([0, 0]);
+    const tilt = -Math.atan2(flat[level[1]][1] - flat[level[0]][1], flat[level[1]][0] - flat[level[0]][0]);
+    return flat.map(([x, y]) => [x * Math.cos(tilt) - y * Math.sin(tilt), x * Math.sin(tilt) + y * Math.cos(tilt)]);
+  });
+  const lows = flats.map((flat) => [Math.min(...flat.map(([x]) => x)), Math.min(...flat.map(([, y]) => y))]);
+  const places = pack(flats.map((flat, n) => [Math.max(...flat.map(([x]) => x)) - lows[n][0], Math.max(...flat.map(([, y]) => y)) - lows[n][1]]), TENT_SHEET);
+  const cells = Object.fromEntries(names.map((name, n) => [name, flats[n].map(([x, y]): Vec2 => [x - lows[n][0] + places[n][0], y - lows[n][1] + places[n][1]])])) as Record<TentCell, Vec2[]>;
+
+  const sheet = sheetOf(TENT_SHEET);
+  const art = artOf(icon);
+  for (const name of names) {
+    const seen = TENT_CELLS[name].fan.map((corner) => TENT_CORNERS[corner][1]);
+    for (let n = 1; n + 1 < seen.length; n += 1) warp(sheet, art, [seen[0], seen[n], seen[n + 1]], [cells[name][0], cells[name][n], cells[name][n + 1]]);
+  }
+
+  const inside = new THREE.Vector3(0, EAVE_Y / 2, 0);
+  const triangles: Triangle[] = [];
+  for (const [group, name, stands = TENT_CELLS[name].fan.map((corner) => TENT_CORNERS[corner][0])] of TENT_FACES) {
+    for (let n = 1; n + 1 < stands.length; n += 1) {
+      const [a, b, c] = [0, n, n + 1].map((k): Corner => [...stands[k], ...cells[name][k]]);
+      // Wound to face away from the tent's inside, whichever way the panel was mirrored.
+      const [pa, pb, pc] = [a, b, c].map(([x, y, z]) => new THREE.Vector3(x, y, z));
+      const out = pb.clone().sub(pa).cross(pc.clone().sub(pa)).dot(pa.add(pb).add(pc).divideScalar(3).sub(inside)) > 0;
+      triangles.push(out ? [group, a, b, c] : [group, a, c, b]);
+    }
+  }
+  const model = modelOf(sheet, triangles);
+  model.geometry.translate(0, 0, TENT_BACK);
+  return model;
 }

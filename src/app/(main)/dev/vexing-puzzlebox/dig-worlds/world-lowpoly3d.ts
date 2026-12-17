@@ -25,7 +25,9 @@
  * found 2 looped for 1 s. The shown pose eases toward the table between its rows and across mode changes.
  * Position, turning and the camera move at the 60 Hz tick.
  *
- * Props: props.ts makes the shovel from its relic icon, a sheet baked at mount and one mesh.
+ * Props: props.ts makes the shovel and the tent from their relic icons, each a sheet baked at mount and one mesh.
+ * The tent stands on the cells the state keeps for it: they block like pillars but keep their ground. A staged
+ * capture looks at the character without it.
  *
  * Where this leaves the research numbers, and why:
  *   - The character is a model, not a right-facing billboard sheet, so it has every facing and a walk cycle;
@@ -38,10 +40,10 @@
  *     page rule (1 s above the head, then gone) instead of bobbing over the hole.
  */
 import * as THREE from "three";
-import { cellAt, dig, isOpen } from "./core";
+import { cellAt, dig, inTent, isOpen } from "./core";
 import { buildRig, drawBody, loadActor, type Actor, type CharacterDef, type Pose, type Rig } from "./character-kit";
-import { shovelModel } from "./props";
-import { createInput, cropTexture, makeCanvas, OVERGROWTH_CROPS, SHOVEL_SRC, startLoop, type WorldContext } from "./shared";
+import { shovelModel, tentModel } from "./props";
+import { createInput, cropTexture, makeCanvas, OVERGROWTH_CROPS, SHOVEL_SRC, startLoop, TENT_SRC, type WorldContext } from "./shared";
 
 /** Texels per unit, and the side of a terrain tile. */
 const TILE = 64;
@@ -282,6 +284,8 @@ export function mount(ctx: WorldContext): () => void {
     return { u0: u, u1: u + TILE / atlas.width, top: v, bottom: v - TILE / atlas.height };
   };
   const cellHeight = (x: number, y: number) => -DIG_STEP * (cellAt(state, x, y)?.hits ?? 0);
+  /** A pillar stands on the cell: it is blocked, and not the ground under the tent. */
+  const pillar = (x: number, y: number) => cellAt(state, x, y)?.blocked === true && !inTent(state, x, y);
   const terrain: Buffers = {
     pos: new Float32Array(state.cells.length * 5 * 18),
     uv: new Float32Array(state.cells.length * 5 * 12),
@@ -297,14 +301,14 @@ export function mount(ctx: WorldContext): () => void {
         const h = cellHeight(x, y);
         const wall = tileUv(4 + (cell.variant & 1));
         const top = tileUv(cell.hits === 0 ? cell.variant : cell.hits === 1 ? 4 + (cell.variant & 1) : 6 + (cell.variant & 1));
-        // Blocked cells are stone boxes in the static mesh, so their terrain quads stay collapsed.
-        if (cell.blocked) for (let n = 0; n < 5; n += 1) writeQuad(terrain, quad + n, none, none, none, none, 0, 0, 0, 0);
+        // Pillars are stone boxes in the static mesh, so their terrain quads stay collapsed.
+        if (pillar(x, y)) for (let n = 0; n < 5; n += 1) writeQuad(terrain, quad + n, none, none, none, none, 0, 0, 0, 0);
         else writeQuad(terrain, quad, [x, h, y + 1], [x + 1, h, y + 1], [x + 1, h, y], [x, h, y], top.u0, top.bottom, top.u1, top.top);
-        if (cell.blocked) continue;
+        if (pillar(x, y)) continue;
         SIDES.forEach(([dx, dy, [xa, za, xb, zb]], n) => {
           const neighbour = cellAt(state, x + dx, y + dy);
           // Outside the field: a skirt facing out, down to the grass. Inside: a hole wall up to a higher neighbour.
-          const [lo, hi] = neighbour ? [h, neighbour.blocked ? h : cellHeight(x + dx, y + dy)] : [GROUND_Y, h];
+          const [lo, hi] = neighbour ? [h, pillar(x + dx, y + dy) ? h : cellHeight(x + dx, y + dy)] : [GROUND_Y, h];
           const seg = neighbour ? [x + xa, y + za, x + xb, y + zb] : [x + xb, y + zb, x + xa, y + za];
           const span = Math.max(0, hi - lo);
           if (span === 0) writeQuad(terrain, quad + 1 + n, none, none, none, none, 0, 0, 0, 0);
@@ -320,7 +324,7 @@ export function mount(ctx: WorldContext): () => void {
   rebuildTerrain();
   land.add(new THREE.Mesh(terrainGeometry, lambert({ map: texture(atlas) })));
 
-  // --- Static stone: blocked cells inside the field, ruin stubs and columns around it. The texture spans 2 units.
+  // --- Static stone: pillars inside the field, ruin stubs and columns around it. The texture spans 2 units.
   const stoneCanvas = cropTexture(ctx.overgrowth, OVERGROWTH_CROPS.stone[0], TILE * 2, { mirror: true, level: true });
   grade(stoneCanvas, STONE_GRADE);
   const stone: Buffers = { pos: [], uv: [], nor: [] };
@@ -343,7 +347,7 @@ export function mount(ctx: WorldContext): () => void {
   state.cells.forEach((cell, index) => {
     const x = index % state.width;
     const y = Math.floor(index / state.width);
-    if (cell.blocked) stoneBox(x, y, x + 1, y + 1, 0.6 + cell.variant * 0.3);
+    if (pillar(x, y)) stoneBox(x, y, x + 1, y + 1, 0.6 + cell.variant * 0.3);
   });
   const centerX = state.width / 2;
   const centerZ = state.height / 2;
@@ -405,9 +409,21 @@ export function mount(ctx: WorldContext): () => void {
     rig.shovel.add(shovel);
     ctx.onSheet({ key: "character", source: ctx.spine.textureUrls, baked: sheetUrl(rig.sheet) });
   })().catch((reason: unknown) => console.warn(`dig world: ${ctx.slot} has no body`, reason));
-  // shortcut: an opaque blob shadow (no blending allowed here); upgrade to a shadow map if the world gets real lighting.
-  const shadow = part(land, new THREE.CircleGeometry(0.36, 32), track(new THREE.MeshBasicMaterial({ color: "#16220f" })), 0, 0, 0);
+  // shortcut: opaque blob shadows (no blending allowed here); upgrade to a shadow map if the world gets real lighting.
+  const shade = track(new THREE.MeshBasicMaterial({ color: "#16220f" }));
+  const shadow = part(land, new THREE.CircleGeometry(0.36, 32), shade, 0, 0, 0);
   shadow.rotation.x = -Math.PI / 2;
+
+  // --- Tent: a landmark in the middle of the cells the state keeps for it, its door toward the start.
+  // shortcut: it blocks its whole square of cells (the pillars' collision), so the character stops 0.4 short of the door; give it its own outline once something happens at the door.
+  const tent = new THREE.Group();
+  tent.position.set(state.tent.x + state.tent.size / 2, 0, state.tent.y + state.tent.size / 2);
+  land.add(tent);
+  const tentBuilt = tentModel(ctx.tent);
+  part(tent, tentBuilt.geometry, lambert({ map: sheetTexture(tentBuilt.sheet) }), 0, 0, 0);
+  // Its shadow lies just under the character's.
+  part(tent, new THREE.CircleGeometry(1.3, 8), shade, 0, 0.02, 0).rotation.x = -Math.PI / 2;
+  ctx.onSheet({ key: "tent", source: [TENT_SRC], baked: sheetUrl(tentBuilt.sheet) });
 
   // --- Dig cursor (the cell Space will hit) and the found relic quad.
   // A four-sided ring is a square frame (0.82 to 0.9 of the cell): a line would stay one pixel wide at any resolution.
@@ -435,7 +451,7 @@ export function mount(ctx: WorldContext): () => void {
   let staged: Staged | null = null;
   const side = new THREE.OrthographicCamera();
   const handle = {
-    /** Freezes the game on a pose and a view; null resumes it. A side view shows the character alone from where the sprite is seen, framed like body(). */
+    /** Freezes the game on a pose and a view; null resumes it. The tent leaves meanwhile. A side view shows the character alone from where the sprite is seen, framed like body(). */
     stage: (next: Staged | null) => {
       staged = next;
     },
@@ -519,6 +535,8 @@ export function mount(ctx: WorldContext): () => void {
     if (!staged) rig?.apply(pose as unknown as Pose, mode, modeTicks / 60);
     else rig?.apply(staged.mode === "ref" ? null : poseAt(staged.mode ?? "idle", staged.tick ?? 0), staged.mode, (staged.tick ?? 0) / 60);
     land.visible = !staged?.side;
+    // A staged capture is of the character, and the tent would stand right behind its head.
+    tent.visible = !staged;
     shovel.visible = staged?.mode !== "ref";
     shadow.position.set(px, footY + 0.03, pz);
 

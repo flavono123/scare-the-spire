@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { buriedCount, CHARACTER_SLOTS, createDigState, SLOT_COLORS, type CharacterSlot, type DigRelic } from "./core";
-import { loadImage, OVERGROWTH_SRC, SHOVEL_SRC, type SheetEntry, type SpineArt } from "./shared";
+import { loadImage, OVERGROWTH_SRC, SHOVEL_SRC, TENT_SRC, type SheetEntry, type SpineArt } from "./shared";
 
 type Props = { relics: DigRelic[]; names: Record<CharacterSlot, string>; slot: CharacterSlot; seed: number; spine: SpineArt; character: string };
 
@@ -58,8 +58,8 @@ function DigStage({ relics, slot, seed, spine, character }: Omit<Props, "names">
     };
     for (const cell of state.cells) if (cell.relic) relicIcon(cell.relic);
     // Loaded here, not imported above: that keeps three out of the page bundle.
-    Promise.all([import("./world-lowpoly3d"), loadImage(OVERGROWTH_SRC), loadImage(SHOVEL_SRC)])
-      .then(([module, overgrowth, shovel]) => {
+    Promise.all([import("./world-lowpoly3d"), loadImage(OVERGROWTH_SRC), loadImage(SHOVEL_SRC), loadImage(TENT_SRC)])
+      .then(([module, overgrowth, shovel, tent]) => {
         if (cancelled) return;
         dispose = module.mount({
           canvas,
@@ -69,6 +69,7 @@ function DigStage({ relics, slot, seed, spine, character }: Omit<Props, "names">
           character,
           overgrowth,
           shovel,
+          tent,
           relicIcon,
           onChange: () => redraw((n) => n + 1),
           // A model keeps its row when its sheet arrives later, so the character's stays the first.

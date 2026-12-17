@@ -23,7 +23,7 @@ export type DigRelic = { id: string; name: string; rarity: RelicRarity; pool: st
 export const DIG_HITS = 2;
 
 type DigCell = {
-  /** Cannot be dug or entered (a ruin pillar). */
+  /** Cannot be dug or entered (a ruin pillar, or the ground under the tent). */
   blocked: boolean;
   /** 0 untouched .. DIG_HITS fully dug. */
   hits: number;
@@ -40,6 +40,8 @@ export type DigState = {
   /** Relic ids in the order they were dug up. */
   found: string[];
   start: { x: number; y: number };
+  /** The tent's square of cells, from its north-west one: a landmark just north of the start, its door toward it. Blocked, with no pillar and nothing buried. */
+  tent: { x: number; y: number; size: number };
 };
 
 function mulberry32(seed: number): () => number {
@@ -83,6 +85,8 @@ export function createDigState(opts: {
   const { seed, slot, relics, width = 16, height = 16, buried = 30 } = opts;
   const random = mulberry32(seed);
   const start = { x: width >> 1, y: height >> 1 };
+  // North of the start's 3x3, which stays free between them.
+  const tent = { x: start.x - 1, y: start.y - 4, size: 3 };
   const cells: DigCell[] = [];
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -100,14 +104,27 @@ export function createDigState(opts: {
   const free = cells
     .map((cell, index) => ({ cell, index }))
     .filter(({ cell, index }) => !cell.blocked && index !== start.y * width + start.x);
+  // The tent takes its cells only now, and what the draws below bury under it moves elsewhere afterwards: around the
+  // tent a seed gives the pillars and relics it gave before there was one.
+  const pitched = new Set(cells.filter((_, index) => inTent({ tent }, index % width, Math.floor(index / width))));
+  for (const cell of pitched) cell.blocked = true;
+  const moved: string[] = [];
   for (let n = 0; n < buried && free.length > 0; n += 1) {
     const bucket = RARITY_FALLBACK[rollRarity(random())].map((rarity) => byRarity[rarity]).find((list) => list.length > 0);
     if (!bucket) break;
     const [relic] = bucket.splice(Math.floor(random() * bucket.length), 1);
     const [{ cell }] = free.splice(Math.floor(random() * free.length), 1);
-    cell.relic = relic.id;
+    if (pitched.has(cell)) moved.push(relic.id);
+    else cell.relic = relic.id;
   }
-  return { width, height, cells, found: [], start };
+  const open = free.filter(({ cell }) => !pitched.has(cell));
+  for (const id of moved.slice(0, open.length)) open.splice(Math.floor(random() * open.length), 1)[0].cell.relic = id;
+  return { width, height, cells, found: [], start, tent };
+}
+
+/** True for a cell under the tent. */
+export function inTent({ tent }: Pick<DigState, "tent">, x: number, y: number): boolean {
+  return x >= tent.x && x < tent.x + tent.size && y >= tent.y && y < tent.y + tent.size;
 }
 
 export function cellAt(state: DigState, x: number, y: number): DigCell | null {

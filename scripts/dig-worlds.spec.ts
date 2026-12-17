@@ -8,6 +8,7 @@ import {
   createDigState,
   dig,
   DIG_HITS,
+  inTent,
   isOpen,
   rollRarity,
   type DigRelic,
@@ -41,6 +42,19 @@ assert.ok(a.cells.every((cell) => !(cell.blocked && cell.relic)), "nothing under
 const start = cellAt(a, a.start.x, a.start.y)!;
 assert.ok(!start.blocked && !start.relic);
 assert.ok(!isOpen(a, a.start.x, a.start.y), "the start cell is not dug yet");
+
+// The tent: 3x3 just north of the start's 3x3. Nothing is buried, dug or walked under it, and it is no pillar.
+assert.deepEqual(a.tent, { x: a.start.x - 1, y: a.start.y - 4, size: 3 });
+const under = a.cells.map((cell, at) => ({ cell, x: at % a.width, y: Math.floor(at / a.width) })).filter(({ x, y }) => inTent(a, x, y));
+assert.equal(under.length, 9);
+for (const { cell, x, y } of under) {
+  assert.ok(cell.blocked && !cell.relic, "the tent's cells are blocked and empty");
+  assert.equal(dig(a, x, y), null, "the ground under the tent cannot be dug");
+  assert.ok(!isOpen(a, x, y));
+}
+assert.ok(!inTent(a, a.start.x, a.start.y) && !inTent(a, a.start.x, a.start.y - 1), "the tent stops short of the start's 3x3");
+for (const dx of [-1, 0, 1]) assert.ok(!cellAt(a, a.start.x + dx, a.start.y - 1)!.blocked, "the row before the tent's door is free");
+assert.ok(a.cells.some((cell, at) => cell.blocked && !inTent(a, at % a.width, Math.floor(at / a.width))), "pillars still stand elsewhere");
 
 const state = createDigState({ seed: 3, slot: "IRONCLAD", relics });
 const index = state.cells.findIndex((cell) => cell.relic);
