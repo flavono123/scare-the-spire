@@ -37,7 +37,7 @@ type Vec3 = readonly [number, number, number];
 
 /** One row of the world's pose table: [legA, legB, armShovel, armFree, shovelPitch, lean, bob]; radians, bob in world units. */
 export type Pose = readonly [number, number, number, number, number, number, number];
-/** The channels a character maps to its joints. A negative value swings a hanging limb forward. */
+/** The channels a character maps to its joints. A negative value swings a hanging limb forward; a positive lean pitches forward. */
 export type JointChannel = "legA" | "legB" | "armShovel" | "armFree" | "lean";
 const CHANNEL_INDEX: Record<JointChannel, number> = { legA: 0, legB: 1, armShovel: 2, armFree: 3, lean: 5 };
 
@@ -50,7 +50,11 @@ export type PartDef = {
   slots: string[];
   /** Parent part, listed before this one. Exactly one part, the root, has none. */
   parent?: string;
-  /** Direction that stands upright in the cell and in the rest pose, as a world angle in degrees at the reference pose. Default: along `bone`, toward its higher end. */
+  /**
+   * Direction that stands upright in the cell and in the rest pose, as a world angle in degrees at the reference
+   * pose (90 keeps the part as the pose shows it). Default: along `bone`, toward whichever end is higher, so a
+   * limb hangs and a trunk stands; a limb the pose holds raised needs its bone's angle + 180 to hang.
+   */
   up?: number;
   /** Long side of the cell in sheet px. */
   cell: number;

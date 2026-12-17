@@ -98,11 +98,11 @@ function DigStage({ relics, slot, seed, spine }: Omit<Props, "names">) {
         ))}
       </div>
       {/* Each model's original sheets beside the dig sheet baked from them, texel for texel. */}
-      <div className="mt-6 grid grid-cols-2 items-start gap-3 text-sm text-zinc-400">
+      <div className="mt-6 grid grid-cols-2 gap-3 text-sm text-zinc-400">
         <h2>원본 시트</h2>
         <h2>삽질 월드 시트</h2>
         {sheets.map((sheet) => (
-          <div key={sheet.key} data-dig-sheet={sheet.key} className="col-span-2 grid grid-cols-subgrid">
+          <div key={sheet.key} data-dig-sheet={sheet.key} className="col-span-2 grid grid-cols-subgrid items-start">
             <div className="flex flex-col items-start gap-2 bg-zinc-600 p-2">
               {sheet.source.map((src) => (
                 // eslint-disable-next-line @next/next/no-img-element
