@@ -68,9 +68,13 @@ export type HandSet = {
   thick: Record<string, number>;
   /** Near/far pairs of a side view: both joints move to their mean and `gap` apart in depth to either side. */
   pairs?: [near: string, far: string, gap: number][];
-  /** Rest placement in the parent's frame: `at` replaces the joint the skeleton gives; `turn` spins in the sprite's plane (x), then yaws about up (y), then rolls about the sprite's right (z). */
-  place?: Record<string, { at?: Vec3; turn?: Vec3 }>;
-  /** Height the lowest point hovers above the ground. */
+  /**
+   * Rest placement in the parent's frame. `depth` pushes the joint the skeleton gives away from the sprite's
+   * viewer (negative: toward); `at` replaces that joint outright; `turn` spins in the sprite's plane (x), then
+   * yaws about up (y), then rolls about the sprite's right (z).
+   */
+  place?: Record<string, { depth?: number; at?: Vec3; turn?: Vec3 }>;
+  /** Height the lowest point of the parts hovers above the ground; they stand on it when omitted. */
   lift?: number;
 };
 
@@ -86,12 +90,18 @@ export type CharacterDef = {
   /** Slots that show at the reference pose and are left out (shadow, effects). Every other showing slot belongs in a part. */
   skip: string[];
   parts: Record<string, PartDef>;
-  /** Parts each joint channel turns, with the share of the channel's value each takes. */
-  drive: Partial<Record<JointChannel, Record<string, number>>>;
+  /**
+   * Parts each joint channel turns, with the share of the channel's value each takes. A joint that bends one way
+   * (a knee, an elbow) takes [share of a negative value, share of a positive value].
+   */
+  drive: Partial<Record<JointChannel, Record<string, number | readonly [number, number]>>>;
   /** The hand that holds the shovel: the socket sits at `bone`'s origin and rides `part`. */
   shovel: { part: string; bone: string };
   handSet: HandSet;
-  /** The one escape hatch: runs once on the assembled rig, and may return a hook that runs every frame after the pose table. */
+  /**
+   * The one escape hatch: runs once on the assembled rig, and may return a hook that runs every frame after the
+   * pose table has turned the joints and before the rig is stood on the ground.
+   */
   custom?: (rig: Rig) => void | ((frame: Frame) => void);
 };
 
@@ -110,7 +120,7 @@ export type Rig = {
   /** World units per Spine unit. */
   unit: number;
   triangles: number;
-  /** Poses the rig from a row of the pose table, or as the sprite's reference pose when `pose` is null. */
+  /** Poses the rig from a row of the pose table and stands it on the ground, or poses it as the sprite's reference pose when `pose` is null. */
   apply: (pose: Pose | null, mode?: string, t?: number) => void;
   dispose: () => void;
 };
@@ -596,7 +606,7 @@ export function buildRig(actor: Actor, def: CharacterDef): Rig {
     const base = parent < 0 ? { origin: [0, 0], up: [0, 1], radians: Math.PI / 2 } : frames[parent];
     const offset = [origin[0] - base.origin[0], origin[1] - base.origin[1]];
     const at = [offset[0] * base.up[1] - offset[1] * base.up[0], offset[0] * base.up[0] + offset[1] * base.up[1]];
-    return { name, node, parent, at, ref: new THREE.Vector3(0, at[1], at[0]), refTurn: base.radians - radians, rest: new THREE.Vector3(0, at[1], at[0]), turn: [0, 0, 0] as Vec3, swing: [] as [number, number][] };
+    return { name, node, parent, at, ref: new THREE.Vector3(0, at[1], at[0]), refTurn: base.radians - radians, rest: new THREE.Vector3(0, at[1], at[0]), turn: [0, 0, 0] as Vec3, swing: [] as [number, number, number][] };
   });
   for (const [near, far, gap] of handSet.pairs ?? []) {
     const a = joints.find((joint) => joint.name === near);
@@ -612,13 +622,15 @@ export function buildRig(actor: Actor, def: CharacterDef): Rig {
     const place = handSet.place?.[joint.name];
     if (joint.parent < 0) joint.rest.set(0, 0, 0);
     if (place?.at) joint.rest.set(...place.at);
+    joint.rest.x += place?.depth ?? 0;
+    joint.ref.x += place?.depth ?? 0;
     if (place?.turn) joint.turn = place.turn;
   }
-  for (const [channel, shares] of Object.entries(def.drive) as [JointChannel, Record<string, number>][]) {
+  for (const [channel, shares] of Object.entries(def.drive) as [JointChannel, Record<string, number | readonly [number, number]>][]) {
     for (const [name, share] of Object.entries(shares)) {
       const joint = joints.find((candidate) => candidate.name === name);
       if (!joint) throw new Error(`drive ${channel}: no part "${name}"`);
-      joint.swing.push([CHANNEL_INDEX[channel], share]);
+      joint.swing.push([CHANNEL_INDEX[channel], ...(typeof share === "number" ? [share, share] : share)] as [number, number, number]);
     }
   }
 
@@ -633,10 +645,12 @@ export function buildRig(actor: Actor, def: CharacterDef): Rig {
 
   const rig: Rig = { root, parts, shovel, sheet, loft, card, unit, triangles: 0, apply: () => {}, dispose: () => {} };
   const hook = def.custom?.(rig);
-  let floor = 0;
+  const meshes = joints.map((joint) => joint.node.children[0]);
+  const bounds = new THREE.Box3();
   const held = new THREE.Quaternion();
   const aim = new THREE.Quaternion();
-  const pitch = new THREE.Euler();
+  const pitch = new THREE.Quaternion();
+  const point = new THREE.Vector3();
   rig.apply = (pose, mode = "", t = 0) => {
     for (const joint of joints) {
       if (!pose) {
@@ -645,32 +659,37 @@ export function buildRig(actor: Actor, def: CharacterDef): Rig {
         continue;
       }
       // A swing turns about the model's left-right axis: build x for a side view, build z for a front view.
-      const swing = joint.swing.reduce((sum, [channel, share]) => sum + pose[channel] * share, 0);
+      const swing = joint.swing.reduce((sum, [channel, back, fore]) => sum + pose[channel] * (pose[channel] < 0 ? back : fore), 0);
       joint.node.position.copy(joint.rest);
       joint.node.rotation.set(joint.turn[0] + (front ? 0 : swing), joint.turn[1], joint.turn[2] + (front ? swing : 0));
     }
-    root.position.y = pose ? floor + pose[6] : 0;
+    root.position.y = 0;
     shovel.quaternion.identity();
     if (!pose) return;
+    hook?.({ pose, mode, t });
+    // Stand it on the ground: whatever the legs do, the lowest point of the parts rests there (plus lift and bob).
+    root.updateWorldMatrix(true, true);
+    bounds.makeEmpty();
+    for (const mesh of meshes) bounds.expandByObject(mesh, true);
+    const ground = root.parent ? point.setFromMatrixPosition(root.parent.matrixWorld).y : 0;
+    root.position.y = (handSet.lift ?? 0) * unit + pose[6] - (bounds.min.y - ground);
     // The shaft keeps its pitch against the body's facing whatever the arm does: lean plus the shovel's own channel.
     shovel.parent!.getWorldQuaternion(held);
     if (root.parent) root.parent.getWorldQuaternion(aim);
     else aim.identity();
-    shovel.quaternion.copy(held.invert()).multiply(aim).multiply(new THREE.Quaternion().setFromEuler(pitch.set(pose[5] + pose[4], 0, 0)));
-    hook?.({ pose, mode, t });
+    shovel.quaternion.copy(held.invert()).multiply(aim).multiply(pitch.setFromAxisAngle(point.set(1, 0, 0), pose[5] + pose[4]));
   };
 
-  // Stand it on the ground, and say so when a part does not reach its parent: the usual way a built model fails.
-  const rest: Pose = [0, 0, 0, 0, 0, 0, 0];
-  rig.apply(rest);
-  root.updateMatrixWorld(true);
-  floor = (handSet.lift ?? 0) * unit - new THREE.Box3().setFromObject(root).min.y;
-  rig.apply(rest);
+  // Say so when a part does not reach its parent at rest: the usual way a built model fails.
+  rig.apply([0, 0, 0, 0, 0, 0, 0]);
   root.updateMatrixWorld(true);
   for (const joint of joints) {
     if (joint.parent < 0) continue;
-    const own = new THREE.Box3().setFromObject(joint.node.children[0]);
-    if (!own.intersectsBox(new THREE.Box3().setFromObject(parts[names[joint.parent]].children[0]))) console.warn(`character kit: part "${joint.name}" does not touch its parent "${names[joint.parent]}"`);
+    const own = new THREE.Box3().setFromObject(meshes[joints.indexOf(joint)]);
+    const base = new THREE.Box3().setFromObject(meshes[joint.parent]);
+    // The gap between the two bounding boxes, in Spine units as the rig is turned in the world.
+    const gap = (["x", "y", "z"] as const).map((axis) => Math.round(Math.max(0, own.min[axis] - base.max[axis], base.min[axis] - own.max[axis]) / unit));
+    if (gap.some(Boolean)) console.warn(`character kit: part "${joint.name}" does not touch its parent "${names[joint.parent]}": ${gap.join(", ")} apart in x, y, z`);
   }
   root.traverse((object) => {
     const geometry = (object as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;

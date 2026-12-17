@@ -421,7 +421,11 @@ export function mount(ctx: WorldContext): () => void {
       if (actor) body ??= drawBody(actor, def);
       return body?.canvas.toDataURL() ?? null;
     },
-    built: () => settled.then(() => (rig ? { triangles: rig.triangles } : null)),
+    /** Resolves once the character has loaded or failed: its triangle count and each part's joint in its parent's frame, or null without a body. */
+    built: async () => {
+      await settled;
+      return rig && { triangles: rig.triangles, joints: Object.fromEntries(Object.entries(rig.parts).map(([name, node]) => [name, node.position.toArray().map(Math.round)])) };
+    },
   };
   Object.assign(window, { __dig: handle });
   let targetX = 0;
