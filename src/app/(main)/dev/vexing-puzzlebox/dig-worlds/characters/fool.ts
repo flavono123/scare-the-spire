@@ -37,7 +37,7 @@ const fool: CharacterDef = {
     // This shoe points at the viewer and is drawn foreshortened, toe down: its bone's angle + 270 lays the sole flat.
     footL: { bone: "foot_1_l", parent: "shinL", up: 132, slots: ["l_foot"], cell: 28, rings: 3 },
     // The mustard panel behind the legs, the striped cloth with the orange band on the left hip, the plain strip on the right.
-    skirt: { bone: "yellow_skirt_base", parent: "hips", up: 90, slots: ["yellow_skirt"], cell: 44, rings: 3 },
+    skirt: { bone: "yellow_skirt_base", parent: "hips", up: 90, slots: ["yellow_skirt"], cell: 44, rings: 4 },
     sash: { bone: "white_stripes", parent: "hips", up: 90, slots: ["white_fabric_beads_2", "white_fabric_1", "white_fabric_beads_1", "orange_fabric"], cell: 48, rings: 4 },
     cloth: { bone: "white_cloth1", parent: "hips", slots: ["white_fabric_2"], cell: 36, rings: 4 },
     // One round body: the shirt, the vest over it, the shawl around the neck, and the teal back panel, whose
@@ -46,15 +46,15 @@ const fool: CharacterDef = {
     // The head reads first from above, so it gets the largest cell and the most rings; the face stays on the front.
     head: { bone: "head", parent: "torso", up: 90, slots: ["veil", "eyes", "hood"], cell: 88, rings: 9, paintBack: true },
     // A horn is lofted along the line from its root to its tip, so its rings cut it square; place.turn lays it back down.
-    earL: { bone: "ear_l1", parent: "head", up: 46, slots: ["top_ear"], cell: 44, rings: 4 },
+    earL: { bone: "ear_l1", parent: "head", up: 46, slots: ["top_ear"], cell: 44, rings: 5 },
     bellL: { bone: "bell_l", parent: "earL", slots: ["bell_1"], cell: 12, rings: 3 },
-    earR: { bone: "ear_r1", parent: "head", up: 129, slots: ["bottom_ear"], cell: 44, rings: 4 },
+    earR: { bone: "ear_r1", parent: "head", up: 129, slots: ["bottom_ear"], cell: 44, rings: 5 },
     bellR: { bone: "bell_r", parent: "earR", slots: ["bell_2"], cell: 12, rings: 3 },
     // The teal cap sleeve and the puff under it turn with the upper arm; the lower puff, the cuff and the glove with the forearm.
     upperArmR: { bone: "arm_upper_r", parent: "torso", slots: ["r_sleeve_short_bottom", "r_sleeve_long", "r_sleeve_short"], cell: 52, rings: 5 },
-    forearmR: { bone: "arm_lower_r", parent: "upperArmR", slots: ["r_hand", "r_cuff_a", "r_arm_a"], cell: 48, rings: 6 },
+    forearmR: { bone: "arm_lower_r", parent: "upperArmR", slots: ["r_hand", "r_cuff_a", "r_arm_a"], cell: 48, rings: 5 },
     upperArmL: { bone: "arm_upper_l", parent: "torso", slots: ["l_sleeve_long", "l_sleeve_short"], cell: 48, rings: 5 },
-    forearmL: { bone: "arm_lower_l", parent: "upperArmL", slots: ["l_sleeve_hole", "l_hand_a", "l_cuff_a", "l_arm_a"], cell: 48, rings: 6 },
+    forearmL: { bone: "arm_lower_l", parent: "upperArmL", slots: ["l_sleeve_hole", "l_hand_a", "l_cuff_a", "l_arm_a"], cell: 48, rings: 5 },
     // The cape hangs from the shoulders and leans with the torso. A thin loft, not a card: it must show edge-on.
     cape: { bone: "cape_base", parent: "torso", up: 90, slots: ["back_cape"], cell: 72, rings: 6 },
     // A cutout keeps the notched limbs and the leaves. The strings are too thin for the sheet: custom strings them again.
