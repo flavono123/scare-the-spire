@@ -81,8 +81,8 @@ const regent: CharacterDef = {
       body: { depth: -21, turn: riding() },
       // The star faces where he goes: a quarter yaw. Written as three quarter turns it can also tip back, 0.2 toward the camera above.
       head: { turn: [Math.PI / 2, Math.PI / 2 + 0.2, Math.PI / 2] },
-      // His far hand is at his chin. His near hand hangs over the arm of the throne, before it in the sprite: `depth`
-      // says so for the reference pose and `at` takes it back, since at rest the forearm leans out over the arm instead.
+      // His far hand is at his chin. His near hand hangs over the armrest, before it in the sprite: `depth` says so
+      // for the reference pose and `at` takes it back, since at rest the forearm leans out over the armrest instead.
       forearmN: { depth: -100, at: [100, -138, 0], turn: [0, 0, 0.5] },
       sleeveF: { turn: [-0.8, 0, 0] },
       forearmF: { turn: [0.9, 0, 0.5] },
@@ -127,10 +127,10 @@ const regent: CharacterDef = {
     };
     /** A ring's top. The sprite shows tops edge-on, so `wear` says which paint they get. */
     const cap = ([y, n, f, b, t]: Ring, wear: (point: Point) => number[]) => face([[n, y, t], [f, y, t], [f, y, b], [n, y, b]], wear);
-    // Measured on the sprite's outline and unturned by YAW: a block with a flared foot, a seat between two arms, and
-    // an obelisk of a back that thins and narrows to a ridge. Its recess is paint.
+    // Measured on the sprite's outline and unturned by YAW: a block with a flared foot, a seat between two armrests,
+    // and an obelisk of a back that thins and narrows to a ridge. Its recess is paint.
     const SEAT = 530;
-    const ARMS = 574;
+    const ARMREST = 574;
     const foot: Ring = [125, -190, 190, -183, 198];
     const waist: Ring = [400, -166, 166, -155, 177];
     const seat: Ring = [SEAT, -175, 175, -163, 186];
@@ -139,8 +139,8 @@ const regent: CharacterDef = {
     // The seat is as dark as the recess behind it.
     cap(seat, ([x, , z]) => [-20 + x * 0.2, 700 + z * 0.4]);
     for (const [near, far] of [[-175, -130], [130, 175]]) {
-      walls([SEAT, near, far, -30, 180], [ARMS, near, far, -30, 180]);
-      cap([ARMS, near, far, -30, 180], ([x, y, z]) => [-Math.abs(x) * SIN + z * COS, y - 8 - (175 - Math.abs(x)) * 0.7]);
+      walls([SEAT, near, far, -30, 180], [ARMREST, near, far, -30, 180]);
+      cap([ARMREST, near, far, -30, 180], ([x, y, z]) => [-Math.abs(x) * SIN + z * COS, y - 8 - (175 - Math.abs(x)) * 0.7]);
     }
     // The back of the obelisk wears the middle of the base's near side, clear of the shadows the minions cast on it.
     const behind = (x: number, y: number): Point => [-175, 170 + (y - SEAT) * 0.45, x * 0.65 + 5];
