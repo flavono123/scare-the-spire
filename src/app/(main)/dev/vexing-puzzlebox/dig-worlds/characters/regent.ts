@@ -7,6 +7,7 @@
  * line of sight that lands it on the squared throne, and its turn takes the YAW back out.
  * In this skeleton "top" names the near side (his right), "bottom" the far side; the "left guy" carries the
  * back of the throne and the "right guy" its front.
+ * He never leaves the throne: the front minion holds the shovel and digs, and the king points.
  */
 import type { CharacterDef } from "../character-kit";
 
@@ -30,10 +31,13 @@ const regent: CharacterDef = {
   parts: {
     // A card only to get the throne's cell on the sheet: custom() builds the stone from it.
     throne: { bone: "root", up: 90, slots: ["throne_bottom", "throne shadows", "throne top"], cell: 192, card: true },
-    // A minion is one mesh, legs and all: it is lofted whole and custom() cuts the loft out along the art.
-    minionB: { bone: "minion_l_cog", parent: "throne", up: 90, slots: ["left guy"], cell: 72, rings: 8 },
+    // A minion is one mesh, legs and all, and its slot is drawn twice: a loft that custom() closes under the belly
+    // is the body, a cutout that custom() crosses with a twin is the legs a loft would fill in.
+    minionB: { bone: "minion_l_cog", parent: "throne", up: 90, slots: ["left guy"], cell: 64, rings: 8 },
+    legsB: { bone: "minion_l_cog", parent: "minionB", up: 90, slots: ["left guy"], cell: 72, card: true },
     armB: { bone: "minion_l_arm_1", parent: "minionB", up: 90, slots: ["left guy top arm"], cell: 32, rings: 4 },
-    minionF: { bone: "minion_r_cog", parent: "throne", up: 90, slots: ["right guy"], cell: 72, rings: 8 },
+    minionF: { bone: "minion_r_cog", parent: "throne", up: 90, slots: ["right guy"], cell: 64, rings: 8 },
+    legsF: { bone: "minion_r_cog", parent: "minionF", up: 90, slots: ["right guy"], cell: 72, card: true },
     armF: { bone: "minion_r_arm_1", parent: "minionF", up: 90, slots: ["right guy bottom arm"], cell: 32, rings: 4 },
     // The arm that holds the shovel: the pose raises it along 115 degrees, so +180 lets it hang and swing.
     shovelArm: { bone: "minion_r_arm_3", parent: "minionF", up: 295, slots: ["right guy top arm"], cell: 32, rings: 4 },
@@ -52,8 +56,8 @@ const regent: CharacterDef = {
   },
   drive: {
     // The bearers rock in turn; custom() rolls the throne with them.
-    legA: { minionF: 0.12 },
-    legB: { minionB: 0.12 },
+    legA: { minionF: 0.25 },
+    legB: { minionB: 0.25 },
     // The front minion digs. The king points: his bent arm turns at the shoulder.
     armShovel: { shovelArm: 0.6 },
     armFree: { sleeveN: 0.45 },
@@ -61,23 +65,24 @@ const regent: CharacterDef = {
   },
   shovel: { part: "shovelArm", bone: "minion_r_ik1_const" },
   handSet: {
-    thick: { minionB: 1, minionF: 1, armB: 0.6, armF: 0.6, shovelArm: 0.6, body: 0.85, head: 0.75, sleeveN: 0.9, sleeveF: 0.9, forearmN: 0.7, forearmF: 0.7, shinN: 0.7, shinF: 0.7 },
+    thick: { minionB: 1, minionF: 1, armB: 0.6, armF: 0.6, shovelArm: 0.6, body: 0.85, head: 0.55, sleeveN: 0.9, sleeveF: 0.9, forearmN: 0.7, forearmF: 0.7, shinN: 0.7, shinF: 0.7 },
     pairs: [["sleeveN", "sleeveF", 75]],
     place: {
       throne: { turn: [0, YAW, 0] },
       // The bearers stand at opposite corners, as the sprite layers them: the front one before the throne, the back one behind it.
-      minionF: { depth: -245, turn: riding() },
+      minionF: { depth: -252, turn: riding() },
       // The sprite looks down a little and draws the far minion higher: both stand on one ground.
       minionB: { depth: 150, at: [0, 103, -178], turn: riding() },
-      // Its arm reaches round to the near side in the sprite; at rest it stays on its minion.
-      armB: { depth: -290, at: [205, 23, -30] },
-      armF: { depth: 85, at: [0, 60, -30] },
-      // Carried before the minion, clear of the throne's side.
-      shovelArm: { depth: -98, turn: [-1.1, 0, 0] },
+      // Their free arms hold the throne. The back one's reaches round to the near side in the sprite; at rest it stays on its minion.
+      armB: { depth: -290, at: [230, 23, -50] },
+      armF: { depth: 60, at: [0, 78, -60] },
+      // On the minion's outer side, held out before it: the shovel swings past the throne's side, clear of it.
+      shovelArm: { depth: -100, turn: [-1.1, 0, 0] },
       body: { depth: -21, turn: riding() },
-      // The star faces where he goes.
-      head: { turn: [0, Math.PI / 2, 0] },
-      // His near hand hangs over the arm of the throne, his far hand is at his chin.
+      // The star faces where he goes: a quarter yaw. Written as three quarter turns it can also tip back, 0.2 toward the camera above.
+      head: { turn: [Math.PI / 2, Math.PI / 2 + 0.2, Math.PI / 2] },
+      // His far hand is at his chin. His near hand hangs over the arm of the throne, before it in the sprite: `depth`
+      // says so for the reference pose and `at` takes it back, since at rest the forearm leans out over the arm instead.
       forearmN: { depth: -100, at: [100, -138, 0], turn: [0, 0, 0.5] },
       sleeveF: { turn: [-0.8, 0, 0] },
       forearmF: { turn: [0.9, 0, 0.5] },
@@ -125,7 +130,7 @@ const regent: CharacterDef = {
     // Measured on the sprite's outline and unturned by YAW: a block with a flared foot, a seat between two arms, and
     // an obelisk of a back that thins and narrows to a ridge. Its recess is paint.
     const SEAT = 530;
-    const ARMS = 583;
+    const ARMS = 574;
     const foot: Ring = [125, -190, 190, -183, 198];
     const waist: Ring = [400, -166, 166, -155, 177];
     const seat: Ring = [SEAT, -175, 175, -163, 186];
@@ -152,15 +157,24 @@ const regent: CharacterDef = {
     // As the sprite shows it; the joint's rest turn squares it.
     throne.rotation.y = -YAW;
 
-    // --- The minions: cut along the art, the loft that filled the gaps between their legs leaves legs standing.
-    for (const part of ["minionB", "minionF"]) meshOf(part).material = rig.card;
+    // --- The minions: the rings below the belly close into its underside, and the cutout gets a twin across it.
+    for (const [body, legs, belly] of [["minionB", "legsB", -33], ["minionF", "legsF", -25]] as const) {
+      const ring = meshOf(body).geometry.attributes.position;
+      for (let n = 0; n < ring.count; n += 1) if (ring.getY(n) < belly) ring.setXYZ(n, 0, belly, 0);
+      const twin = meshOf(legs).clone();
+      twin.rotation.y = Math.PI / 2;
+      rig.parts[legs].add(twin);
+    }
 
-    // --- A minion's shovel.
-    rig.shovel.scale.multiplyScalar(0.5);
+    // --- A minion's shovel: at full size it is nearly three times its bearer's height.
+    rig.shovel.scale.multiplyScalar(0.45);
 
     return ({ pose }) => {
       // The bearers waddle: the litter rolls with the stride.
-      rig.parts.throne.rotation.z = pose[0] * 0.05;
+      rig.parts.throne.rotation.z = pose[0] * 0.06;
+      // The shovel rides beside the throne, clear of it. Only the blow (the one time its pitch is positive) swings
+      // inward, to land before the throne where the world digs.
+      rig.parts.shovelArm.rotation.y = Math.max(0, pose[4]) * 0.8;
     };
   },
 };
