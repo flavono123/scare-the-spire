@@ -1,6 +1,7 @@
 /**
  * Character kit of the dig world: turns a character's Spine art into a painted low-poly rig.
- * The art rule is .codex/skills/painted-lowpoly/SKILL.md. One character is one file in ./characters.
+ * The art rule is .codex/skills/painted-lowpoly/SKILL.md. One character is one file in ./characters, which the
+ * page reads as source and the world runs outside the bundle: such a file imports types only.
  *
  *   source sheet  the game's Spine actor: the combat skeleton wearing the merchant-room atlas (its sharpest)
  *   dig sheet     one 256 px sheet baked at mount: each part's slots drawn upright into a cell, with edge
@@ -118,9 +119,10 @@ export type Rig = {
   shovel: THREE.Group;
   /** The baked dig sheet. */
   sheet: ImageData;
-  /** The sheet's materials, for meshes a `custom` hook adds. */
+  /** The sheet's materials and three itself, for meshes a `custom` hook adds (a character file cannot import). */
   loft: THREE.Material;
   card: THREE.Material;
+  three: typeof THREE;
   /** World units per Spine unit. */
   unit: number;
   triangles: number;
@@ -647,7 +649,7 @@ export function buildRig(actor: Actor, def: CharacterDef): Rig {
   shovel.position.set(0, reach[0] * frames[hand].up[0] + reach[1] * frames[hand].up[1], reach[0] * frames[hand].up[1] - reach[1] * frames[hand].up[0]);
   parts[def.shovel.part].add(shovel);
 
-  const rig: Rig = { root, parts, shovel, sheet, loft, card, unit, triangles: 0, apply: () => {}, dispose: () => {} };
+  const rig: Rig = { root, parts, shovel, sheet, loft, card, three: THREE, unit, triangles: 0, apply: () => {}, dispose: () => {} };
   const hook = def.custom?.(rig);
   const meshes = joints.map((joint) => joint.node.children[0]);
   const bounds = new THREE.Box3();

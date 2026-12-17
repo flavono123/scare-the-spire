@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { buriedCount, CHARACTER_SLOTS, createDigState, SLOT_COLORS, type CharacterSlot, type DigRelic } from "./core";
 import { loadImage, OVERGROWTH_SRC, SHOVEL_SRC, type SheetEntry, type SpineArt } from "./shared";
 
-type Props = { relics: DigRelic[]; names: Record<CharacterSlot, string>; slot: CharacterSlot; seed: number; spine: SpineArt };
+type Props = { relics: DigRelic[]; names: Record<CharacterSlot, string>; slot: CharacterSlot; seed: number; spine: SpineArt; character: string };
 
-export default function DigWorldsDevPage({ relics, names, slot, seed, spine }: Props) {
+export default function DigWorldsDevPage({ relics, names, slot, seed, spine, character }: Props) {
   const href = (next: { slot?: CharacterSlot; seed?: number }) => `?char=${next.slot ?? slot}&seed=${next.seed ?? seed}`;
   const tab = "rounded border px-3 py-1 text-sm";
   return (
@@ -29,12 +29,12 @@ export default function DigWorldsDevPage({ relics, names, slot, seed, spine }: P
           새 땅
         </Link>
       </nav>
-      <DigStage key={`${slot}:${seed}`} relics={relics} slot={slot} seed={seed} spine={spine} />
+      <DigStage key={`${slot}:${seed}`} relics={relics} slot={slot} seed={seed} spine={spine} character={character} />
     </main>
   );
 }
 
-function DigStage({ relics, slot, seed, spine }: Omit<Props, "names">) {
+function DigStage({ relics, slot, seed, spine, character }: Omit<Props, "names">) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [state] = useState(() => createDigState({ seed, slot, relics }));
   const [, redraw] = useState(0);
@@ -66,6 +66,7 @@ function DigStage({ relics, slot, seed, spine }: Omit<Props, "names">) {
           state,
           slot,
           spine,
+          character,
           overgrowth,
           shovel,
           relicIcon,
@@ -78,7 +79,7 @@ function DigStage({ relics, slot, seed, spine }: Omit<Props, "names">) {
       cancelled = true;
       dispose?.();
     };
-  }, [relics, slot, spine, state]);
+  }, [character, relics, slot, spine, state]);
 
   const byId = new Map(relics.map((relic) => [relic.id, relic]));
   return (

@@ -35,6 +35,8 @@ export type WorldContext = {
   state: DigState;
   slot: CharacterSlot;
   spine: SpineArt;
+  /** The slot's file in ./characters as the source of a browser module; it throws when the file is missing or broken. */
+  character: string;
   overgrowth: HTMLImageElement;
   shovel: HTMLImageElement;
   /** A relic's 256px icon, or null while it is still loading. */

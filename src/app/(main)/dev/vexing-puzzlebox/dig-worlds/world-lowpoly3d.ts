@@ -19,7 +19,8 @@
  *
  * Character: a rig character-kit.ts builds from the slot's own file in ./characters (the game's Spine art baked
  * into one sheet, each part lofted and hung on the skeleton's joints). It faces +Z with its feet at y = 0, and
- * the placeholder shovel (two boxes) hangs in the rig's grip socket. A slot without a file keeps only the shadow.
+ * the placeholder shovel (two boxes) hangs in the rig's grip socket. The page hands the file over as source, so a
+ * slot whose file is missing or broken keeps only the shadow and every other slot is untouched.
  * The pose table has 8 rows a second (idle half as fast): idle 4, walk 4, dig 6 (the hit lands on the fourth),
  * found 2 looped for 1 s. The shown pose eases toward the table between its rows and across mode changes.
  * Position, turning and the camera move at the 60 Hz tick.
@@ -368,10 +369,15 @@ export function mount(ctx: WorldContext): () => void {
   let body: ReturnType<typeof drawBody> | null = null;
   let gone = false;
   ctx.onSheet({ key: "character", source: ctx.spine.textureUrls, baked: null });
-  // The slot's file loads on its own: one that is missing or broken costs only this character its body.
+  // The slot's file arrives as source and runs outside the bundle: one that is missing or broken costs only this character its body.
   const settled = (async () => {
     actor = await loadActor(ctx.spine);
-    def = ((await import(`./characters/${ctx.slot.toLowerCase()}`)) as { default: CharacterDef }).default;
+    const url = URL.createObjectURL(new Blob([ctx.character], { type: "text/javascript" }));
+    try {
+      def = ((await import(/* turbopackIgnore: true */ url)) as { default: CharacterDef }).default;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
     const built = buildRig(actor, def);
     if (gone) return built.dispose();
     rig = track(built);

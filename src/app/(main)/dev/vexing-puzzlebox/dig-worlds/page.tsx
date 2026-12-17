@@ -22,6 +22,22 @@ async function readData<T>(file: string): Promise<T> {
   return JSON.parse(await readFile(path.join(process.cwd(), "data/sts2", file), "utf8")) as T;
 }
 
+/**
+ * The slot's character file as the source of a browser module. It is read here and never bundled, so a file
+ * that is missing or does not parse costs only its own character, and saving one rebuilds nobody's page.
+ * Node strips the types (22.13 or later); the file may import nothing but types.
+ */
+async function characterModule(slot: CharacterSlot): Promise<string> {
+  const file = `${slot.toLowerCase()}.ts`;
+  try {
+    const source = await readFile(path.join(process.cwd(), "src/app/(main)/dev/vexing-puzzlebox/dig-worlds/characters", file), "utf8");
+    const { stripTypeScriptTypes } = (await import("node:module")) as unknown as { stripTypeScriptTypes: (code: string) => string };
+    return stripTypeScriptTypes(source);
+  } catch (reason) {
+    return `throw new Error(${JSON.stringify(`characters/${file}: ${reason instanceof Error ? reason.message : String(reason)}`)});`;
+  }
+}
+
 export default async function DevDigWorldsPage({
   searchParams,
 }: {
@@ -47,7 +63,9 @@ export default async function DevDigWorldsPage({
     const names = Object.fromEntries(characters.map((character) => [character.id, character.name])) as Record<CharacterSlot, string>;
     const slot = CHARACTER_SLOTS.find((id) => id === char) ?? "IRONCLAD";
     const { atlasUrl, binaryUrl, textureUrls } = merchant.spine.characters[slot];
-    return <DigWorldsDevPage relics={relics} names={names} slot={slot} seed={Number(seed) || 1} spine={{ atlasUrl, binaryUrl, textureUrls }} />;
+    return (
+      <DigWorldsDevPage relics={relics} names={names} slot={slot} seed={Number(seed) || 1} spine={{ atlasUrl, binaryUrl, textureUrls }} character={await characterModule(slot)} />
+    );
   }
   notFound();
 }
