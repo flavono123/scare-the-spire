@@ -39,9 +39,10 @@ const ironclad: CharacterDef = {
     sword: { bone: "sword", parent: "torso", slots: ["sword_handle", "sword blade"], cell: 160, card: true },
   },
   drive: {
-    // Long legs take a shorter stride than the table's; the trailing knee and the leading elbow bend.
-    legA: { thighR: 0.6, shinR: [0, 0.7] },
-    legB: { thighL: 0.6, shinL: [0, 0.7] },
+    // Long legs take a little less than the table's stride: at 0.8 a step covers about the ground the walk does,
+    // and the body bobs less. The trailing knee and the leading elbow bend.
+    legA: { thighR: 0.8, shinR: [0, 0.7] },
+    legB: { thighL: 0.8, shinL: [0, 0.7] },
     armShovel: { upperArmR: 1, forearmR: [0.25, 0] },
     armFree: { upperArmL: 1, forearmL: [0.25, 0] },
     lean: { torso: 1 },
