@@ -27,16 +27,18 @@ const silent: CharacterDef = {
     // The hood is a shell of its own. With its far rim every row reaches across the face, so the loft closes
     // around the sides and the back of the head; the rim's dark inside is what shows in the opening.
     head: { bone: "head", parent: "chest", slots: ["bottom hood", "hood top"], cell: 88, rings: 8 },
-    // Skull, face and throat are a second loft in that opening. It reads first from above: the largest cell.
+    // Skull, face and throat are a second loft in that opening. The head reads first from above: these two
+    // cells are the sharpest on the sheet.
     skull: { bone: "head", parent: "head", slots: ["neck bottom", "head", "skull", "eye"], cell: 96, rings: 7 },
     // The antlers are thin and forked: cutouts. Drawn along the head's bone, they keep the angle the head gives them.
     hornR: { bone: "head", joint: "head_twist", parent: "head", slots: ["top horn"], cell: 56, card: true },
     hornL: { bone: "head", joint: "antler_b", parent: "head", slots: ["bottom horn"], cell: 48, card: true },
     // The pose swings the braid out behind her: `up` is its chord, so it hangs.
     braid: { bone: "hair1", parent: "head", up: 63, slots: ["hair"], cell: 80, rings: 8 },
-    // The cloak is one shell of all its green cloth: both arm drapes and the tunic's long skirt. `up` lays its
-    // rings along the line of the shoulders, which the pose slants: rings square to the cloak's length would
-    // step from one shoulder to the other and fill the notch between its two tails. A turn below stands it up again.
+    // The cloak is one shell: both arm drapes, the sliver of lining behind the far arm and the tunic's long
+    // skirt. `up` lays its rings along the line of the shoulders, which the pose slants: rings square to the
+    // cloak's length would step from one shoulder to the other and fill the notch between its two tails. A turn
+    // below stands it up again.
     cloak: { bone: "capeBase", parent: "chest", up: 76, slots: ["back arm cloak back", "back arm cloak", "right cape", "top arm cloak"], cell: 128, rings: 13 },
     // Its lining, which the sprite shows from the front between the drapes: a dark cutout inside the opening.
     lining: { bone: "capeBase", parent: "cloak", up: 76, slots: ["cloak back"], cell: 60, card: true },
@@ -60,11 +62,11 @@ const silent: CharacterDef = {
     daggerL: { bone: "weapon_r", parent: "cloak", slots: ["back dagger"], cell: 56, card: true },
   },
   drive: {
-    // A step reaches further forward than back, and the far knee bends less than the table asks: the cloak
-    // trails right behind the heels. The apron rides the leading thigh and the braid sways with the step.
-    // The cloak's two shares have opposite signs, so it kicks back with a stride either way.
-    legA: { legR: [0.85, 0.6], apron: [0.8, 0], cloak: [-0.12, 0.12], braid: 0.15 },
-    legB: { thighL: [0.85, 0.6], shinL: [0, 0.4], apron: [0.8, 0] },
+    // A step reaches a little further forward than back, and the far knee bends less than the table asks:
+    // the cloak trails right behind the heels. The apron rides the leading thigh and the braid sways with the
+    // step. The cloak's two shares have opposite signs, so it kicks back with a stride either way.
+    legA: { legR: [0.85, 0.75], apron: [0.8, 0], cloak: [-0.12, 0.12], braid: 0.15 },
+    legB: { thighL: [0.85, 0.75], shinL: [0, 0.3], apron: [0.8, 0] },
     armShovel: { upperArmR: 1, forearmR: [0.25, 0] },
     armFree: { upperArmL: 1, forearmL: [0.25, 0] },
     // The cloak hangs from shoulders the lean carries, and gives most of the lean back: its hem stays behind the legs.
