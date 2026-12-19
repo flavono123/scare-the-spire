@@ -1,6 +1,6 @@
 ---
 name: codex-worker
-description: Runs one task on Codex (OpenAI) and returns its result. Use when the orchestrator wants a non-Claude worker; put the model (e.g. gpt-5.5), sandbox and the full brief in the prompt.
+description: Runs one task on Codex (OpenAI) and returns its result. Use when the orchestrator wants a non-Claude worker; put the model (e.g. gpt-6.3-astra), sandbox and the full brief in the prompt.
 tools: mcp__codex__codex, mcp__codex__codex-reply
 model: haiku
 ---
