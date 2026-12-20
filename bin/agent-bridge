@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""Async job bridge between an orchestrator agent and CLI worker agents.
+
+  agent-bridge serve            MCP stdio server for the orchestrator:
+                                dispatch_task, get_job_status, reply_job, cancel_job
+  agent-bridge serve --worker   MCP stdio server for workers: ask_orchestrator
+  agent-bridge _run <job_id>    internal: runs one worker turn (detached)
+
+Jobs live in SQLite (one per macOS profile), so a turn of any length never
+holds an MCP call open and a dead process still leaves its session id behind.
+"""
+import json, os, signal, sqlite3, subprocess, sys, time, uuid
+
+STATE = os.environ.get("AGENT_BRIDGE_HOME", os.path.expanduser("~/.local/state/agent-bridge"))
+DB = os.path.join(STATE, "jobs.db")
+SELF = os.path.abspath(__file__)
+WORKER_SERVER = "agent_bridge"
+
+PREAMBLE = (
+    "[agent-bridge] You are a worker for job {id}. If you need a decision from the "
+    "orchestrator, call the MCP tool ask_orchestrator with job_id=\"{id}\" and your "
+    "question, then end your turn at once; the answer arrives as your next message.\n\n"
+)
+
+
+def db():
+    os.makedirs(STATE, exist_ok=True)
+    c = sqlite3.connect(DB, timeout=30)
+    c.row_factory = sqlite3.Row
+    c.execute("""create table if not exists jobs(
+        id text primary key, provider text, model text, cwd text, status text,
+        session_id text, prompt text, question text, result text, error text,
+        pid integer, turns integer default 0, created real, updated real)""")
+    return c
+
+
+def update(job_id, **kv):
+    kv["updated"] = time.time()
+    with db() as c:
+        c.execute("update jobs set " + ",".join(k + "=?" for k in kv) + " where id=?",
+                  [*kv.values(), job_id])
+
+
+def get(job_id):
+    with db() as c:
+        row = c.execute("select * from jobs where id=?", (job_id,)).fetchone()
+    if not row:
+        raise ValueError("unknown job_id " + job_id)
+    return dict(row)
+
+
+def alive(pid):
+    if not pid:
+        return False
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    # A finished runner can linger as a zombie of this server; reap it.
+    try:
+        done, _ = os.waitpid(pid, os.WNOHANG)
+        return done == 0
+    except ChildProcessError:
+        return True
+
+
+# --- providers: argv for one turn, and how to read its output -------------
+
+def codex_argv(job, prompt):
+    mcp = ["-c", 'mcp_servers.%s.command="%s"' % (WORKER_SERVER, SELF),
+           "-c", 'mcp_servers.%s.args=["serve","--worker"]' % WORKER_SERVER,
+           # exec mode cancels MCP calls that would need interactive approval
+           "-c", 'mcp_servers.%s.default_tools_approval_mode="approve"' % WORKER_SERVER,
+           "-c", 'sandbox_mode="workspace-write"']
+    model = ["-m", job["model"]] if job["model"] else []
+    if job["session_id"]:
+        return ["codex", "exec", "resume", "--json", "--skip-git-repo-check", *model, *mcp,
+                job["session_id"], prompt]
+    return ["codex", "exec", "--json", "--skip-git-repo-check", *model, *mcp, prompt]
+
+
+def codex_parse(out):
+    sid = text = None
+    for line in out.splitlines():
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            continue
+        if ev.get("type") == "thread.started":
+            sid = ev.get("thread_id")
+        item = ev.get("item") or {}
+        if ev.get("type") == "item.completed" and item.get("type") == "agent_message":
+            text = item.get("text")
+    return sid, text
+
+
+def agy_argv(job, prompt):
+    # agy reads MCP servers from its own config: `agy mcp add agent_bridge <this> serve --worker`.
+    argv = ["agy", "-p", prompt, "--output-format", "json", "--print-timeout", "6h",
+            "--dangerously-skip-permissions"]
+    if job["model"]:
+        argv += ["--model", job["model"]]
+    if job["session_id"]:
+        argv += ["--conversation", job["session_id"]]
+    return argv
+
+
+def agy_parse(out):
+    d = json.loads(out[out.index("{"):])
+    return d.get("conversation_id"), d.get("response")
+
+
+def claude_argv(job, prompt):
+    cfg = {"mcpServers": {WORKER_SERVER: {"command": SELF, "args": ["serve", "--worker"]}}}
+    argv = ["claude", "-p", prompt, "--output-format", "json", "--permission-mode", "acceptEdits",
+            "--mcp-config", json.dumps(cfg),
+            "--allowedTools", "mcp__%s__ask_orchestrator" % WORKER_SERVER]
+    if job["model"]:
+        argv += ["--model", job["model"]]
+    if job["session_id"]:
+        argv += ["--resume", job["session_id"]]
+    return argv
+
+
+def claude_parse(out):
+    d = json.loads(out[out.index("{"):])
+    return d.get("session_id"), d.get("result")
+
+
+PROVIDERS = {"codex": (codex_argv, codex_parse),
+             "agy": (agy_argv, agy_parse),
+             "claude": (claude_argv, claude_parse)}
+
+
+def run_turn(job_id):
+    job = get(job_id)
+    argv_of, parse = PROVIDERS[job["provider"]]
+    log = os.path.join(STATE, job_id + ".log")
+    with open(log, "a") as f:
+        f.write("\n=== turn %d %s\n" % (job["turns"], time.ctime()))
+        f.flush()
+        p = subprocess.run(argv_of(job, job["prompt"]), cwd=job["cwd"], stdin=subprocess.DEVNULL,
+                           stdout=subprocess.PIPE, stderr=f, text=True)
+        f.write(p.stdout)
+    try:
+        sid, text = parse(p.stdout)
+    except ValueError:
+        sid, text = None, None
+    job = get(job_id)  # the worker may have asked a question during the turn
+    fields = {"session_id": sid or job["session_id"], "result": text, "pid": None}
+    if job["status"] == "cancelled":
+        pass
+    elif p.returncode != 0 and job["status"] != "needs_input":
+        with open(log) as f:
+            fields.update(status="failed", error=f.read()[-2000:])
+    elif job["status"] != "needs_input":
+        fields["status"] = "done"
+    update(job_id, **fields)
+
+
+def spawn(job_id):
+    p = subprocess.Popen([sys.executable, SELF, "_run", job_id], start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    update(job_id, pid=p.pid)
+
+
+# --- MCP tools -------------------------------------------------------------
+
+def dispatch_task(provider, prompt, cwd, model=None):
+    if provider not in PROVIDERS:
+        raise ValueError("provider must be one of " + ", ".join(PROVIDERS))
+    if not os.path.isdir(cwd):
+        raise ValueError("cwd is not a directory: " + cwd)
+    job_id = uuid.uuid4().hex[:12]
+    now = time.time()
+    with db() as c:
+        c.execute("insert into jobs(id,provider,model,cwd,status,prompt,turns,created,updated)"
+                  " values(?,?,?,?,?,?,1,?,?)",
+                  (job_id, provider, model, os.path.abspath(cwd), "running",
+                   PREAMBLE.format(id=job_id) + prompt, now, now))
+    spawn(job_id)
+    return {"job_id": job_id, "status": "running"}
+
+
+def get_job_status(job_id):
+    job = get(job_id)
+    busy = alive(job["pid"])
+    if job["status"] == "running" and not busy:
+        job["status"] = "lost"  # runner died without writing a result; reply_job can resume
+    elif job["status"] == "needs_input" and busy:
+        job["status"] = "running"  # question recorded, worker is still ending its turn
+    return {k: job[k] for k in ("id", "provider", "model", "status",
+                                "session_id", "question", "result", "error", "turns")}
+
+
+def reply_job(job_id, message):
+    job = get(job_id)
+    if alive(job["pid"]):
+        raise ValueError("worker is still finishing its turn; check get_job_status again")
+    if not job["session_id"]:
+        raise ValueError("job has no session to resume (status %s)" % job["status"])
+    update(job_id, status="running", prompt=message, question=None, result=None, error=None,
+           turns=job["turns"] + 1)
+    spawn(job_id)
+    return {"job_id": job_id, "status": "running"}
+
+
+def cancel_job(job_id):
+    job = get(job_id)
+    if alive(job["pid"]):
+        os.killpg(job["pid"], signal.SIGTERM)
+    update(job_id, status="cancelled", pid=None)
+    return {"job_id": job_id, "status": "cancelled"}
+
+
+def ask_orchestrator(job_id, question):
+    get(job_id)
+    update(job_id, status="needs_input", question=question)
+    return "Question recorded. End your turn now and wait; the answer arrives as your next message."
+
+
+S = {"type": "string"}
+ORCHESTRATOR_TOOLS = {
+    "dispatch_task": (dispatch_task, "Start a worker agent in the background and return its job_id at once.",
+                      {"provider": {"type": "string", "enum": list(PROVIDERS)}, "model": S,
+                       "prompt": S, "cwd": S}, ["provider", "prompt", "cwd"]),
+    "get_job_status": (get_job_status, "Status (running/needs_input/done/failed/cancelled/lost), "
+                       "session_id, the worker's open question and its last reply.",
+                       {"job_id": S}, ["job_id"]),
+    "reply_job": (reply_job, "Answer a worker's question or give it another turn; resumes its session.",
+                  {"job_id": S, "message": S}, ["job_id", "message"]),
+    "cancel_job": (cancel_job, "Kill a running worker.", {"job_id": S}, ["job_id"]),
+}
+WORKER_TOOLS = {
+    "ask_orchestrator": (ask_orchestrator, "Ask the orchestrator a question. After calling, end your turn.",
+                         {"job_id": S, "question": S}, ["job_id", "question"]),
+}
+
+
+def serve(tools):
+    def reply(id_, result=None, error=None):
+        msg = {"jsonrpc": "2.0", "id": id_}
+        msg.update({"error": error} if error else {"result": result})
+        sys.stdout.write(json.dumps(msg) + "\n")
+        sys.stdout.flush()
+
+    for line in sys.stdin:
+        try:
+            req = json.loads(line)
+        except ValueError:
+            continue
+        method, id_ = req.get("method"), req.get("id")
+        if id_ is None:
+            continue  # notification
+        if method == "initialize":
+            reply(id_, {"protocolVersion": req["params"].get("protocolVersion", "2025-06-18"),
+                        "capabilities": {"tools": {}},
+                        "serverInfo": {"name": "agent-bridge", "version": "0.1"}})
+        elif method == "ping":
+            reply(id_, {})
+        elif method == "tools/list":
+            reply(id_, {"tools": [{"name": n, "description": d,
+                                   "inputSchema": {"type": "object", "properties": p, "required": r}}
+                                  for n, (_, d, p, r) in tools.items()]})
+        elif method == "tools/call":
+            name, args = req["params"]["name"], req["params"].get("arguments") or {}
+            try:
+                out = tools[name][0](**args)
+                text = out if isinstance(out, str) else json.dumps(out, ensure_ascii=False)
+                reply(id_, {"content": [{"type": "text", "text": text}]})
+            except Exception as e:  # report tool errors to the caller instead of dying
+                reply(id_, {"content": [{"type": "text", "text": "error: %s" % e}], "isError": True})
+        else:
+            reply(id_, error={"code": -32601, "message": "unknown method " + str(method)})
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a[:1] == ["serve"]:
+        serve(WORKER_TOOLS if "--worker" in a else ORCHESTRATOR_TOOLS)
+    elif a[:1] == ["_run"] and len(a) == 2:
+        run_turn(a[1])
+    else:
+        sys.exit(__doc__)

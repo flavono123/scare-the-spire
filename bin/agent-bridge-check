@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""End-to-end check of bin/agent-bridge: dispatch -> worker asks -> reply -> done.
+
+  bin/agent-bridge-check <provider> [model]
+
+Drives `agent-bridge serve` over MCP stdio the way the orchestrator does, in a
+throwaway directory, and asserts the worker asked first and kept its context.
+"""
+import json, os, subprocess, sys, tempfile, time
+
+BRIDGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agent-bridge")
+provider = sys.argv[1] if len(sys.argv) > 1 else "codex"
+model = sys.argv[2] if len(sys.argv) > 2 else None
+
+p = subprocess.Popen([BRIDGE, "serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+n = 0
+
+
+def rpc(method, params=None):
+    global n
+    n += 1
+    p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": n, "method": method, "params": params or {}}) + "\n")
+    p.stdin.flush()
+    return json.loads(p.stdout.readline())["result"]
+
+
+def call(name, **args):
+    r = rpc("tools/call", {"name": name, "arguments": args})
+    assert not r.get("isError"), r
+    return json.loads(r["content"][0]["text"])
+
+
+def wait(job_id, until, limit=900):
+    end = time.time() + limit
+    while time.time() < end:
+        s = call("get_job_status", job_id=job_id)
+        if s["status"] in until:
+            return s
+        assert s["status"] == "running", s
+        time.sleep(5)
+    raise AssertionError("timeout waiting for %s" % until)
+
+
+rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "check", "version": "0"}})
+tools = {t["name"] for t in rpc("tools/list")["tools"]}
+assert tools == {"dispatch_task", "get_job_status", "reply_job", "cancel_job"}, tools
+
+work = tempfile.mkdtemp(prefix="agent-bridge-check-")
+open(os.path.join(work, "README.md"), "w").write("# demo\n")
+job = call("dispatch_task", provider=provider, model=model, cwd=work, prompt=(
+    "Create a tiny config loader in this directory (one file). The config file format "
+    "(YAML, TOML or JSON) is undecided: do not guess, ask the orchestrator which one first."))
+print("dispatched", job)
+
+s = wait(job["job_id"], {"needs_input", "done", "failed"})
+print("turn 1:", s["status"], "| question:", s["question"])
+assert s["status"] == "needs_input", s
+
+call("reply_job", job_id=job["job_id"], message=(
+    "Use TOML. Also tell me in your final reply which question you asked me, word for word."))
+s = wait(job["job_id"], {"needs_input", "done", "failed"})
+print("turn 2:", s["status"], "| result:", (s["result"] or "")[:300])
+assert s["status"] == "done", s
+
+files = os.listdir(work)
+print("files:", files)
+assert any(f != "README.md" for f in files), "worker wrote nothing"
+assert "toml" in (s["result"] or "").lower() + " ".join(open(os.path.join(work, f)).read().lower()
+                                                     for f in files), "TOML answer not used"
+p.kill()
+print("PASS", provider)
