@@ -1,0 +1,39 @@
+#!/bin/sh
+# Install agent-bridge for the current macOS profile (idempotent; rerun to update).
+#   - copies agent-bridge and agent-bridge-check to ~/.local/bin
+#   - registers it as a user-scope MCP server in Claude Code (every project, every account of this profile)
+#   - registers the worker side in agy; codex gets it per run, nothing to install
+#   - makes sure codex can use ctx too
+# Jobs stay per profile in ~/.local/state/agent-bridge.
+set -e
+src=$(cd "$(dirname "$0")" && pwd)
+bin="$HOME/.local/bin"
+bridge="$bin/agent-bridge"
+mkdir -p "$bin"
+install -m 755 "$src/agent-bridge" "$src/agent-bridge-check" "$bin/"
+echo "installed $bridge"
+
+claude=$(command -v claude || true)
+if [ -z "$claude" ]; then
+  # Claude desktop bundles the CLI without putting it on PATH.
+  claude=$(find "$HOME/Library/Application Support/Claude/claude-code" "$HOME/ClaudeWork/claude-code" \
+    -path '*claude.app/Contents/MacOS/claude' -type f 2>/dev/null | sort | tail -1)
+fi
+if [ -n "$claude" ]; then
+  "$claude" mcp remove -s user agent-bridge >/dev/null 2>&1 || true
+  "$claude" mcp add -s user agent-bridge -- "$bridge" serve
+else
+  echo "skip claude: no Claude Code CLI found"
+fi
+
+if command -v agy >/dev/null; then
+  agy mcp add agent_bridge "$bridge" serve --worker
+else
+  echo "skip agy: not installed"
+fi
+
+if command -v ctx >/dev/null && command -v codex >/dev/null; then
+  ctx integrations install mcp --agent codex --quiet
+  ctx integrations install skill --agent codex --quiet
+fi
+echo "done. check: $bin/agent-bridge-check codex gpt-6.3-astra"
