@@ -1,11 +1,27 @@
 [
   {
+    "id": "2026-12",
+    "issue": 29,
+    "date": "2026-12-22",
+    "addedAt": "2026-12-23T00:00:00.000Z",
+    "title": "The Neowsletter - December 2026",
+    "titleKo": "니오우스레터 — 2026년 12월",
+    "sourceUrl": "https://megacrit.com/news/2026-12-22-neowsletter-issue-29/",
+    "steamUrl": "https://store.steampowered.com/news/app/2868840/view/737064457493022192",
+    "imageUrl": "/images/neowsletters/2026-12/cover.png",
+    "imageAlt": "The Neowsletter - December 2026",
+    "imageAltKo": "니오우스레터 — 2026년 12월",
+    "summary": "The last issue of the year: new modding rules, a Q&A on enemy intents and Blitz, two Steam Awards nominations, Slay the Spire in Secret Level Season 2, Mega Critmas, Mapsterpieces, Connections #29, and Fool fan art.",
+    "summaryKo": "올해의 마지막 호로, 새 모딩 규칙, 적의 의도와 블리츠에 관한 C&A Q&A, Steam 어워드 두 부문 후보, 시크릿 레벨 시즌 2 출연, 메가 크릿마스, 지도작품, 커넥션스 #29, 풀 팬아트를 다룹니다."
+  },
+  {
     "id": "2026-11",
     "issue": 28,
     "date": "2026-11-30",
     "addedAt": "2026-12-01T00:00:00.000Z",
     "title": "The Neowsletter - November 2026",
     "titleKo": "니오우스레터 — 2026년 11월",
+    "sourceUrl": "https://megacrit.com/news/2026-11-30-neowsletter-issue-28/",
     "steamUrl": "https://store.steampowered.com/news/app/2868840/view/680768104678031993",
     "imageUrl": "/images/neowsletters/2026-11/cover.png",
     "imageAlt": "The Neowsletter - November 2026",

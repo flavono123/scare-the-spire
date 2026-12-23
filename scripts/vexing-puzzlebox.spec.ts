@@ -6,8 +6,8 @@ import { CONNECTIONS_FIRST_ISSUE } from "../src/lib/nav-seen";
 import { buildBetaArtQuizSets } from "../src/lib/beta-art-quiz";
 import type { BetaArtEntry } from "../src/lib/vexing-puzzlebox-types";
 
-assert.equal(connectionsPayload.length, 27, "every Neowsletter puzzle (#22 was never published)");
-assert.equal(new Set(connectionsPayload.map((puzzle) => puzzle.number)).size, 27);
+assert.equal(connectionsPayload.length, 28, "every Neowsletter puzzle (#22 was never published)");
+assert.equal(new Set(connectionsPayload.map((puzzle) => puzzle.number)).size, 28);
 // The nav dot reads Connections from Neowsletter addedAt, so every issue since #1 needs its puzzle.
 for (const issue of neowsletterIssues.filter((item) => item.id >= CONNECTIONS_FIRST_ISSUE)) {
   assert.ok(connectionsPayload.some((puzzle) => puzzle.issueId === issue.id), `Neowsletter ${issue.id} has no Connections puzzle`);

@@ -4576,5 +4576,175 @@
         ]
       }
     ]
+  },
+  {
+    "number": 29,
+    "issueId": "2026-12",
+    "issueNumber": 29,
+    "claimId": "connections-29",
+    "slug": "Z44rGJ26pK8SxCmFpHJD",
+    "era": "sts2",
+    "categories": [
+      {
+        "level": 0,
+        "titleEn": "Relics one might wear in the winter",
+        "titleKo": "겨울에 입거나 걸칠 만한 유물",
+        "noteKo": null,
+        "members": [
+          {
+            "raw": "Fur Coat",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "FUR_COAT"
+            }
+          },
+          {
+            "raw": "Brilliant Scarf",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "BRILLIANT_SCARF"
+            }
+          },
+          {
+            "raw": "Distinguished Cape",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "DISTINGUISHED_CAPE"
+            }
+          },
+          {
+            "raw": "Toasty Mittens",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "TOASTY_MITTENS"
+            }
+          }
+        ]
+      },
+      {
+        "level": 1,
+        "titleEn": "Relics that depend on Power cards being played",
+        "titleKo": "파워 카드를 사용해야 효과가 나는 유물",
+        "noteKo": null,
+        "members": [
+          {
+            "raw": "Permafrost",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "PERMAFROST"
+            }
+          },
+          {
+            "raw": "Lost Wisp",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "LOST_WISP"
+            }
+          },
+          {
+            "raw": "Game Piece",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "GAME_PIECE"
+            }
+          },
+          {
+            "raw": "Mummified Hand",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "MUMMIFIED_HAND"
+            }
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "titleEn": "Cards that give allies Block",
+        "titleKo": "아군에게 방어도를 주는 카드",
+        "noteKo": null,
+        "members": [
+          {
+            "raw": "Hibernate",
+            "ref": {
+              "game": "sts2",
+              "type": "card",
+              "id": "HIBERNATE"
+            }
+          },
+          {
+            "raw": "Rally",
+            "ref": {
+              "game": "sts2",
+              "type": "card",
+              "id": "RALLY"
+            }
+          },
+          {
+            "raw": "Constellation",
+            "ref": {
+              "game": "sts2",
+              "type": "card",
+              "id": "CONSTELLATION"
+            }
+          },
+          {
+            "raw": "Demonic Shield",
+            "ref": {
+              "game": "sts2",
+              "type": "card",
+              "id": "DEMONIC_SHIELD"
+            }
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "titleEn": "Items that affect Power cards",
+        "titleKo": "파워 카드에 영향을 주는 것",
+        "noteKo": null,
+        "members": [
+          {
+            "raw": "Frozen Egg",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "FROZEN_EGG"
+            }
+          },
+          {
+            "raw": "Synthesis",
+            "ref": {
+              "game": "sts2",
+              "type": "card",
+              "id": "SYNTHESIS"
+            }
+          },
+          {
+            "raw": "Spiked Gauntlet",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "SPIKED_GAUNTLETS"
+            }
+          },
+          {
+            "raw": "Jeweled Mask",
+            "ref": {
+              "game": "sts2",
+              "type": "relic",
+              "id": "JEWELED_MASK"
+            }
+          }
+        ]
+      }
+    ]
   }
 ]
